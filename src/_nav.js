@@ -4,6 +4,12 @@ export default [
     name: 'Dashboard',
     to: '/dashboard',
     icon: 'cil-speedometer',
+  },
+  {
+    component: 'CNavItem',
+    name: 'Agencies',
+    to: '/agencies',
+    icon: 'cil-people',
     badge: {
       color: 'primary',
       text: 'NEW',
