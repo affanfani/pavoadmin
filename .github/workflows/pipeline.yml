@@ -27,7 +27,6 @@ jobs:
         uses: actions/checkout@v2
 
       # cache jq to avoid downloading it every time
-
       - name: Install jq
         run: |
           if ! command -v jq &> /dev/null
