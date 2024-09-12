@@ -1,6 +1,6 @@
 node_modules
 .env.env
-
+.env
 # Logs
 logs
 *.log
@@ -31,3 +31,5 @@ Terraform/.auto.tfvars
 Terraform/.terraform/
 Terraform/.terraform.lock.hcl
 Terraform/*state*
+
+dist
