@@ -8,7 +8,7 @@ import admindashoard from "../views/pages/AdminDashboard.vue";
 import { useAuthStore } from "../stores/authStore";
 import { useSessionStore } from "../stores/sessionStore";
 import MainLoader from "../components/Loader/MainLoader.vue";
-import PendingView from "@/views/Pages/Pending.vue";
+import PendingView from "../views/pages/Pending.vue";
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
