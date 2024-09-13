@@ -7,20 +7,12 @@ import { useToastStore } from "./toastStore";
 export const useAuthStore = defineStore("auth", {
   state: () => ({
     authIsLoading: false,
-    // Magiclink and login
+    
     magicLinkSent: false,
     emailLogin: null,
 
     // auth Session
     authToken: null,
-    isApproved: false,
-    isAdmin: false,
-    accountExists: false,
-    user: {
-      name: "",
-      email: "",
-      agencyUid: "",
-    },
   }),
 
   actions: {
@@ -38,7 +30,7 @@ export const useAuthStore = defineStore("auth", {
         })
         .catch((e) => {
           console.log(e)
-          toast.showToastNotification('Login Error', 'Invalid email')
+          toast.showToastNotification('Login Error', e?.response?.statusText ?? 'Unauthorized')
         });
       return true;
     },
@@ -61,7 +53,7 @@ export const useAuthStore = defineStore("auth", {
       }
       await axios
         // Post to API to check session auth data
-        .post(import.meta.env.VITE_PAVO_API_URL + "/api/v1/session/check", "", {
+        .post(import.meta.env.VITE_PAVO_API_URL + "/api/v1/admin/session/check", "", {
           headers: {
             Authorization: "Bearer " + this.authToken,
           },
@@ -79,12 +71,6 @@ export const useAuthStore = defineStore("auth", {
       return;
     },
 
-    async buildAuth(sessionData) {
-      this.isAdmin = sessionData.isAdmin;
-      this.isApproved = sessionData.isApproved;
-      this.accountExists = sessionData.accountExists;
-      this.user = sessionData.user;
-    },
 
     // Signout User
     signOutUser() {
@@ -102,20 +88,8 @@ export const useAuthStore = defineStore("auth", {
     getMagicLinkSent(state) {
       return state.magicLinkSent;
     },
-    getIsApproved(state) {
-      return state.isApproved;
-    },
-    getIsAdmin(state) {
-      return state.isAdmin;
-    },
-    getAuthUser(state) {
-      return state.user;
-    },
     getAuthToken(state) {
       return state.authToken;
-    },
-    getAccountExists(state) {
-      return state.accountExists;
     },
     getAuthIsLoading(state) {
       return state.authIsLoading;
