@@ -33,3 +33,4 @@ Terraform/.terraform.lock.hcl
 Terraform/*state*
 
 dist
+.DS_Store
