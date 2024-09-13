@@ -12,7 +12,8 @@ on:
       - main
 
 env:
-  TEST_NAME: "TEST VALUE"
+  VITE_PAVO_API_URL_STAGING: "https://sub2.portal.api.pavoinsure.com"
+  VITE_PAVO_API_URL_PROD: "https://sub2.portal.api.pavoinsure.com"
 
 permissions:
   id-token: write # This is required for requesting the JWT
@@ -54,7 +55,21 @@ jobs:
             touch .env && true > .env
           fi
 
+      - name: Update .env file for develop branch
+        if: github.ref == 'refs/heads/develop'
+        run: |
+          true > .env
+          echo "VITE_PAVO_API_URL = $VITE_PAVO_API_URL_STAGING" >> .env
+          
+      - name: Update .env file for main branch
+        if: github.ref == 'refs/heads/main'
+        run: |
+          true > .env
+          echo "VITE_PAVO_API_URL = $VITE_PAVO_API_URL_PROD" >> .env
 
+      - name: list .env file
+        run: ls -l .env
+          
       - name: Cache Node.js setup
         uses: actions/cache@v2
         with:
