@@ -9,6 +9,8 @@ import { useAuthStore } from "../stores/authStore";
 import { useSessionStore } from "../stores/sessionStore";
 import MainLoader from "../components/Loader/MainLoader.vue";
 import PendingView from "../views/pages/Pending.vue";
+import DefaultLayout from  "../layouts/DefaultLayout.vue";
+import Agencytable from "../views/agencytable/Agencytable.vue"
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -16,7 +18,8 @@ const router = createRouter({
     {
       path: "/",
       name: "home",
-      component: admindashoard,
+      component: DefaultLayout,
+      redirect: '/dashboard',
     },
     {
       path: "/login",
@@ -42,7 +45,22 @@ const router = createRouter({
     {
       path: "/dashboard",
       name: "dashboard",
-      component: admindashoard,
+      component: DefaultLayout,
+      children: [
+        {
+          path: '/dashboard',
+          name: 'Dashboard',
+          component: () =>
+            import(
+              /* webpackChunkName: "dashboard" */ '@/views/dashboard/Dashboard.vue'
+            ),
+        },
+        {
+          path: '/agencies',
+          name: 'agency',
+          component: Agencytable
+        },
+      ]
     },
     {
       path: "/pending",

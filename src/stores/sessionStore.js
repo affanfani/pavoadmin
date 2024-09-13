@@ -29,7 +29,6 @@ export const useSessionStore = defineStore("session", {
           }
         })
         .catch((e) => {
-          console.log(e);
           authStore.signOutUser();
         });
       return;

@@ -65,7 +65,6 @@ export const useAuthStore = defineStore("auth", {
           }
         })
         .catch((e) => {
-          console.log(e);
           this.signOutUser();
         });
       return;
