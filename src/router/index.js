@@ -88,7 +88,7 @@ router.beforeEach(async (to) => {
 
   if (
     authStore.authToken !== null &&
-    !authStore.isApproved &&
+    authStore.authIsLoading &&
     !waitingRoutes.includes(to.name)
   ) {
     return { name: "pending" };
@@ -98,11 +98,14 @@ router.beforeEach(async (to) => {
 
   if (
     authStore.authToken !== null &&
-    authStore.isApproved &&
+    !authStore.authIsLoading &&
     waitingRoutes.includes(to.name)
   ) {
-    console.log("coming here")
     return { name: "dashboard" };
+  }
+
+  if  (authStore.authToken !== null && !authStore.authIsLoading && to.name === 'login') {
+    return { name: 'dashboard'};
   }
 
 });
