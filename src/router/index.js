@@ -68,6 +68,7 @@ const router = createRouter({
           // props: true
         },
       ],
+      redirect: { name: "Agencies" },
     },
     {
       path: "/pending",
