@@ -52,7 +52,7 @@ const filteredAgencies = computed(() => {
 });
 
 function handleEdit(id) {
-  router.push({ name: 'agencies', params: { id } });
+  router.push({ name: 'agencies-details', params: { id } });
 }
 </script>
 
