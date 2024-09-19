@@ -5,7 +5,7 @@ import { useToastStore } from "./toastStore";
 
 export const useAgencyStore = defineStore("agency", {
   state: () => ({
-    Allagencies: [],
+    allAgencies: [],
     isLoading: false,
   }),
 
@@ -19,7 +19,7 @@ export const useAgencyStore = defineStore("agency", {
 
       try {
         const response = await axios.get(
-          `${import.meta.env.VITE_PAVO_API_URL}/api/v1/agencies/admin/agencies`,
+          `${import.meta.env.VITE_PAVO_API_URL}/api/v1/admin/agencies`,
           {
             headers: {
               Authorization: "Bearer " + authToken,
@@ -28,7 +28,7 @@ export const useAgencyStore = defineStore("agency", {
         );
 
         if (response.status === 200) {
-          this.Allagencies = response.data;
+          this.allAgencies = response.data;
         }
       } catch (e) {
         if (e.response && e.response.status === 401) {
@@ -53,7 +53,7 @@ export const useAgencyStore = defineStore("agency", {
         const response = await axios.patch(
           `${
             import.meta.env.VITE_PAVO_API_URL
-          }/api/v1/agencies/admin/agencies/${agencyId}`,
+          }/api/v1/admin/agencies/${agencyId}`,
           { approved: isApproved },
           {
             headers: {
@@ -65,7 +65,7 @@ export const useAgencyStore = defineStore("agency", {
         if (response.status === 200) {
           // Update local agency state
           const updatedAgency = response.data.approved;
-          this.Allagencies = this.Allagencies.map((agency) =>
+          this.allAgencies = this.allAgencies.map((agency) =>
             agency.id === agencyId
               ? { ...agency, approved: updatedAgency }
               : agency
@@ -91,8 +91,8 @@ export const useAgencyStore = defineStore("agency", {
   },
 
   getters: {
-    getAllagencies(state) {
-      return state.Allagencies;
+    getAllAgencies(state) {
+      return state.allAgencies;
     },
   },
 });

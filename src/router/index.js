@@ -9,8 +9,9 @@ import { useAuthStore } from "../stores/authStore";
 import { useSessionStore } from "../stores/sessionStore";
 import MainLoader from "../components/Loader/MainLoader.vue";
 import PendingView from "../views/pages/Pending.vue";
-import DefaultLayout from  "../layouts/DefaultLayout.vue";
-import Agencytable from "../views/agencytable/Agencytable.vue"
+import DefaultLayout from "../layouts/DefaultLayout.vue";
+import Agencytable from "../views/agency/Agencytable.vue";
+import AgencyDetails from "../views/agency/AgencyDetails.vue";
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -19,7 +20,7 @@ const router = createRouter({
       path: "/",
       name: "home",
       component: DefaultLayout,
-      redirect: '/dashboard',
+      redirect: "/agencies",
     },
     {
       path: "/login",
@@ -43,24 +44,31 @@ const router = createRouter({
       component: MainLoader,
     },
     {
-      path: "/dashboard",
+      path: "/agencies",
       name: "dashboard",
       component: DefaultLayout,
       children: [
+        // {
+        //   path: "/dashboard",
+        //   name: "Dashboard",
+        //   component: () =>
+        //     import(
+        //       /* webpackChunkName: "dashboard" */ "@/views/dashboard/Dashboard.vue"
+        //     ),
+        // },
         {
-          path: '/dashboard',
-          name: 'Dashboard',
-          component: () =>
-            import(
-              /* webpackChunkName: "dashboard" */ '@/views/dashboard/Dashboard.vue'
-            ),
+          path: "/agencies",
+          name: "Agencies",
+          component: Agencytable,
         },
         {
-          path: '/agencies',
-          name: 'agency',
-          component: Agencytable
+          path: "/agencies/:id",
+          name: "agencies",
+          component: AgencyDetails,
+          // props: true
         },
-      ]
+      ],
+      redirect: { name: "Agencies" },
     },
     {
       path: "/pending",
@@ -94,11 +102,10 @@ router.beforeEach(async (to) => {
   var openRoutes = ["login", "authMagicLink"];
   var waitingRoutes = ["pending", "agencycreate"];
 
-
   // User hasn't login nor click magic link
 
   if (authStore.authToken === null && !openRoutes.includes(to.name)) {
-      return { name: "login" };
+    return { name: "login" };
   }
 
   // User has clicked on magic link and is pending
@@ -122,10 +129,13 @@ router.beforeEach(async (to) => {
     return { name: "dashboard" };
   }
 
-  if  (authStore.authToken !== null && !authStore.authIsLoading && to.name === 'login') {
-    return { name: 'dashboard'};
+  if (
+    authStore.authToken !== null &&
+    !authStore.authIsLoading &&
+    to.name === "login"
+  ) {
+    return { name: "dashboard" };
   }
-
 });
 
 export default router;
