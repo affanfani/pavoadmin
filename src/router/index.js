@@ -20,7 +20,7 @@ const router = createRouter({
       path: "/",
       name: "home",
       component: DefaultLayout,
-      redirect: "/agencies",
+      redirect: "dashboard",
     },
     {
       path: "/login",
@@ -44,31 +44,30 @@ const router = createRouter({
       component: MainLoader,
     },
     {
-      path: "/agencies",
+      path: "/dashboard",
       name: "dashboard",
       component: DefaultLayout,
       children: [
-        // {
-        //   path: "/dashboard",
-        //   name: "Dashboard",
-        //   component: () =>
-        //     import(
-        //       /* webpackChunkName: "dashboard" */ "@/views/dashboard/Dashboard.vue"
-        //     ),
-        // },
+        {
+          path: "/welcome",
+          name: "welcome",
+          component: () =>
+            import(
+              /* webpackChunkName: "dashboard" */ "@/views/dashboard/Welcome.vue"
+            ),
+        },
         {
           path: "/agencies",
-          name: "Agencies",
+          name: "agencies",
           component: Agencytable,
         },
         {
           path: "/agencies/:id",
-          name: "agencies",
+          name: "agencies-details",
           component: AgencyDetails,
-          // props: true
         },
       ],
-      redirect: { name: "Agencies" },
+      redirect: { name: "welcome" },
     },
     {
       path: "/pending",

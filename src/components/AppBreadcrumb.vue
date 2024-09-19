@@ -6,6 +6,14 @@ const breadcrumbs = ref()
 
 const getBreadcrumbs = () => {
   return router.currentRoute.value.matched.map((route) => {
+
+    if(route.path.includes(":id")){
+      return {
+      active: true,
+      name: route.name,
+      path: `${router.options.history.base}${route.path}`,
+    }
+    }
     return {
       active: route.path === router.currentRoute.value.fullPath,
       name: route.name,
