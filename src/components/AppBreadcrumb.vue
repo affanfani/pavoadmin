@@ -39,7 +39,8 @@ onMounted(() => {
       :href="item.active ? '' : item.path"
       :active="item.active"
     >
-      {{ item.name }}
+    <RouterLink :to="item.path" v-if="!item.active">{{ item.name }}</RouterLink>
+    <span v-else>{{ item.name }}</span>
     </CBreadcrumbItem>
   </CBreadcrumb>
 </template>
