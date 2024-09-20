@@ -19,6 +19,11 @@ body {
   margin-left: 3px;
 }
 
+.router-link-active {
+  color: unset;
+  text-decoration: none;
+}
+
 .sidebar-header {
   .nav-underline-border {
     --cui-nav-underline-border-link-padding-x: 1rem;
