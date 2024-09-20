@@ -6,9 +6,20 @@ export default [
     icon: 'cil-speedometer',
   },
   {
+      component: 'CNavTitle',
+      name: 'Pavo Insurance',
+    },
+  {
     component: 'CNavItem',
     name: 'Agencies',
     to: '/agencies',
+    icon: 'cil-people',
+
+  },
+  {
+    component: 'CNavItem',
+    name: 'Applications',
+    to: '/applications',
     icon: 'cil-people',
     badge: {
       color: 'primary',

@@ -12,6 +12,7 @@ import PendingView from "../views/pages/Pending.vue";
 import DefaultLayout from "../layouts/DefaultLayout.vue";
 import Agencytable from "../views/agency/Agencytable.vue";
 import AgencyDetails from "../views/agency/AgencyDetails.vue";
+import applications from "../views/applications/applications.vue";
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -66,6 +67,11 @@ const router = createRouter({
           name: "agencies-details",
           component: AgencyDetails,
         },
+        {
+          path:"/applications",
+          name:"applications",
+          component: applications
+        }
       ],
       redirect: { name: "welcome" },
     },

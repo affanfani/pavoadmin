@@ -3,9 +3,20 @@ import vue from '@vitejs/plugin-vue'
 import path from 'node:path'
 import autoprefixer from 'autoprefixer'
 
-export default defineConfig(() => {
-  return {
-    plugins: [vue()],
+export default defineConfig(({ command }) => {
+  const config = {
+    plugins: [vue(),       {
+      name: 'html-transform',
+      transformIndexHtml(html) {
+        if (command === 'build') {
+          return html.replace(
+            '</head>',
+            '  <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">\n</head>'
+          )
+        }
+        return html
+      }
+    }],
     base: '/',
     css: {
       postcss: {
@@ -42,4 +53,6 @@ export default defineConfig(() => {
       port: 3000,
     },
   }
+
+  return config
 })
