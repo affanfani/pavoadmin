@@ -13,7 +13,7 @@ import DefaultLayout from "../layouts/DefaultLayout.vue";
 import Agencytable from "../views/agency/Agencytable.vue";
 import AgencyDetails from "../views/agency/AgencyDetails.vue";
 import applications from "../views/applications/applications.vue";
-
+import ApplicationsDetails from "../views/applications/ApplicationsDetails.vue";
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -71,6 +71,11 @@ const router = createRouter({
           path:"/applications",
           name:"applications",
           component: applications
+        },
+        {
+          path:"/applications/:id",
+          name:"applications-details",
+          component: ApplicationsDetails
         }
       ],
       redirect: { name: "welcome" },
