@@ -6,6 +6,7 @@ import { useToastStore } from "./toastStore";
 export const useApplicationStore = defineStore("application", {
   state: () => ({
     allApplications: [],
+    applicationDetails: null,
     isLoading: false,
   }),
 
@@ -42,13 +43,49 @@ export const useApplicationStore = defineStore("application", {
       } finally {
         this.isLoading = false;
       }
-      console.log(this.allApplications);
+    },
+    async fetchApplicationDetails(id) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+
+      this.isLoading = true;
+
+      try {
+        const response = await axios.get(
+          `${
+            import.meta.env.VITE_PAVO_API_URL
+          }/api/v1/admin/applications/${id}`,
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        );
+        if (response.status === 200) {
+          this.applicationDetails = response.data;
+        }
+      } catch (e) {
+        if (e.response && e.response.status === 401) {
+          const toastStore = useToastStore();
+          toastStore.showToastNotification(
+            "Session Expired",
+            "Your session has expired. Please sign in again."
+          );
+          authStore.signOutUser();
+        }
+      } finally {
+        this.isLoading = false;
+      }
+      console.log(this.applicationDetails);
     },
   },
 
   getters: {
     getAllApplications(state) {
       return state.allApplications;
+    },
+    getApplicationDetails(state) {
+      return state.applicationDetails;
     },
   },
 });

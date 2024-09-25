@@ -1,4 +1,3 @@
-
 <script setup>
 import { ref, onBeforeMount, computed } from "vue";
 import { useApplicationStore } from "../../stores/applicationStore";
@@ -13,7 +12,6 @@ const isLoading = ref(true);
 onBeforeMount(async () => {
   try {
     await applicationStore.fetchApplication();
-    console.log(applicationStore.allApplications);
   } catch (error) {
     const toastStore = useToastStore();
     toastStore.showToastNotification("Error fetching applications:", error);
@@ -54,8 +52,11 @@ const filteredApplications = computed(() => {
     );
   });
 });
-</script>
 
+function handleDetails(id) {
+    router.push({ name: 'applications-details', params: { id } });
+}
+</script>
 
 <template>
   <div class="container my-2 border">
@@ -63,32 +64,84 @@ const filteredApplications = computed(() => {
       <CTableHead>
         <CTableRow>
           <CTableHeaderCell class="text-center" scope="col">#</CTableHeaderCell>
-          <CTableHeaderCell class="text-center" scope="col">Version</CTableHeaderCell>
-          <CTableHeaderCell class="text-center" scope="col">
-            <div>Insured Name</div>
-          </CTableHeaderCell>
-          <CTableHeaderCell class="text-center" scope="col">
-            <div>Agency Name</div>
-          </CTableHeaderCell>
+          <CTableHeaderCell class="text-center" scope="col"
+            >Version</CTableHeaderCell
+          >
+          <CTableHeaderCell class="text-center" scope="col">Insured Name</CTableHeaderCell>
+          <CTableHeaderCell class="text-center" scope="col">Agency Name</CTableHeaderCell>
           <CTableHeaderCell class="text-center" scope="col">Quotes</CTableHeaderCell>
           <CTableHeaderCell class="text-center" scope="col">Status</CTableHeaderCell>
           <CTableHeaderCell class="text-center" scope="col">Signup Date</CTableHeaderCell>
           <CTableHeaderCell class="text-center" scope="col">Details</CTableHeaderCell>
         </CTableRow>
       </CTableHead>
-      
+
       <CTableBody>
-        <!-- Loop through filtered applications and populate rows -->
-        <CTableRow v-for="(application, index) in filteredApplications" :key="application.uid">
-          <CTableDataCell class="text-center">{{ application.id }}</CTableDataCell>
-          <CTableDataCell class="text-center">{{ application.version }}</CTableDataCell>
-          <CTableDataCell class="text-center">{{ application.insured.name }}</CTableDataCell>
-          <CTableDataCell class="text-center">{{ application.agency.name }}</CTableDataCell>
-          <CTableDataCell class="text-center">{{ application.selectedQuotes }}</CTableDataCell>
-          <CTableDataCell class="text-center">{{ getStatusText(application.status) }}</CTableDataCell>
-          <CTableDataCell class="text-center">{{ new Date(application.createdAt).toLocaleDateString() }}</CTableDataCell>
+        <CTableRow>
+          <CTableDataCell></CTableDataCell>
+          <CTableDataCell></CTableDataCell>
           <CTableDataCell class="text-center">
-            <CButton color="primary" @click="goToDetails(application.uid)">Details</CButton>
+            <input
+              type="text"
+              class="form-control"
+              placeholder="Filter by insured name"
+              v-model="insuredFilter"
+              style="width: 100%"
+            />
+          </CTableDataCell>
+          <CTableDataCell class="text-center">
+            <input
+              type="text"
+              class="form-control"
+              placeholder="Filter by agency name"
+              v-model="agencyFilter"
+              style="width: 100%"
+            />
+          </CTableDataCell>
+          <CTableDataCell></CTableDataCell>
+          <CTableDataCell></CTableDataCell>
+          <CTableDataCell></CTableDataCell>
+          <CTableDataCell></CTableDataCell>
+        </CTableRow>
+
+        <CTableRow v-if="isLoading">
+          <CTableDataCell colspan="8" class="text-center">Loading...</CTableDataCell>
+        </CTableRow>
+
+        <CTableRow v-else-if="!filteredApplications.length">
+          <CTableDataCell colspan="8" class="text-center">No data to show</CTableDataCell>
+        </CTableRow>
+
+        <!-- Loop through filtered applications and populate rows -->
+        <CTableRow
+          v-for="(application, index) in filteredApplications"
+          :key="application.uid"
+        >
+          <CTableDataCell class="text-center">{{
+            application.id
+          }}</CTableDataCell>
+          <CTableDataCell class="text-center">{{
+            application.version
+          }}</CTableDataCell>
+          <CTableDataCell class="text-center">{{
+            application.insured.name
+          }}</CTableDataCell>
+          <CTableDataCell class="text-center">{{
+            application.agency.name
+          }}</CTableDataCell>
+          <CTableDataCell class="text-center">{{
+            application.selectedQuotes
+          }}</CTableDataCell>
+          <CTableDataCell class="text-center">{{
+            getStatusText(application.status)
+          }}</CTableDataCell>
+          <CTableDataCell class="text-center">{{
+            new Date(application.createdAt).toLocaleDateString()
+          }}</CTableDataCell>
+          <CTableDataCell class="text-center">
+            <CButton color="primary" @click="handleDetails(application.id)"
+              >Details</CButton
+            >
           </CTableDataCell>
         </CTableRow>
       </CTableBody>
@@ -102,6 +155,3 @@ const filteredApplications = computed(() => {
   font-size: 0.875rem;
 }
 </style>
-
-
-
