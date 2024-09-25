@@ -59,7 +59,7 @@ const applicationDetails = computed(() => applicationStore.applicationDetails);
                 <h6 class="mb-0">Created At:</h6>
               </CCol>
               <CCol sm="9">
-                <p class="text-muted mb-0">{{ new Date(applicationDetails.createdAt).toLocaleDateString() }}</p>
+                <p class="text-muted mb-0">{{ new Date(applicationDetails.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) }}</p>
               </CCol>
             </CRow>
           </CCardBody>
