@@ -22,6 +22,18 @@ onBeforeMount(async () => {
   }
 });
 
+const StatusText = {
+  created: "Select Quote",
+  quoteAccepted: "Awaiting Insured",
+  pendingApproval: "Pending Approval",
+  activated: "Active",
+  latePayment: "Late Payment",
+  intentToCancel: "Intent to Cancel",
+  canceled: "Canceled",
+};
+
+const getStatusText = (status) => StatusText[status] || status;
+
 // Computed property for all applications
 const allApplications = computed(() => applicationStore.allApplications);
 
@@ -51,95 +63,33 @@ const filteredApplications = computed(() => {
       <CTableHead>
         <CTableRow>
           <CTableHeaderCell class="text-center" scope="col">#</CTableHeaderCell>
+          <CTableHeaderCell class="text-center" scope="col">Version</CTableHeaderCell>
+          <CTableHeaderCell class="text-center" scope="col">
+            <div>Insured Name</div>
+          </CTableHeaderCell>
           <CTableHeaderCell class="text-center" scope="col">
             <div>Agency Name</div>
           </CTableHeaderCell>
-          <CTableHeaderCell class="text-center" scope="col">
-            <div>Insured Name</div>
-            
-          </CTableHeaderCell>
-          <CTableHeaderCell class="text-center" scope="col"
-            >Partner</CTableHeaderCell
-          >
-          <CTableHeaderCell class="text-center" scope="col"
-            >Broker Email</CTableHeaderCell
-          >
-          <CTableHeaderCell class="text-center" scope="col"
-            >Insured Email</CTableHeaderCell
-          >
-          <CTableHeaderCell class="text-center" scope="col"
-            >Status</CTableHeaderCell
-          >
-          <CTableHeaderCell class="text-center" scope="col"
-            >Type</CTableHeaderCell
-          >
-          <CTableHeaderCell class="text-center" scope="col"
-            >Is Deleted</CTableHeaderCell
-          >
+          <CTableHeaderCell class="text-center" scope="col">Quotes</CTableHeaderCell>
+          <CTableHeaderCell class="text-center" scope="col">Status</CTableHeaderCell>
+          <CTableHeaderCell class="text-center" scope="col">Signup Date</CTableHeaderCell>
+          <CTableHeaderCell class="text-center" scope="col">Details</CTableHeaderCell>
         </CTableRow>
       </CTableHead>
       
       <CTableBody>
-        <CTableHeaderCell></CTableHeaderCell>
-        <CTableHeaderCell class="text-center" scope="col">
-            <input
-              type="text"
-              class="form-control"
-              placeholder="Filter by Agency"
-              v-model="agencyFilter"
-            />
-        </CTableHeaderCell>
-        <CTableHeaderCell class="text-center" scope="col">
-          <input
-              type="text"
-              class="form-control"
-              placeholder="Filter by Insured"
-              v-model="insuredFilter"
-            />
-        </CTableHeaderCell>
-        <CTableRow v-if="isLoading">
-          <CTableDataCell colspan="8" class="text-center"
-            >Loading...</CTableDataCell
-          >
-        </CTableRow>
-
-        <CTableRow v-else-if="!filteredApplications.length">
-          <CTableDataCell colspan="8" class="text-center"
-            >No application data available</CTableDataCell
-          >
-        </CTableRow>
-
-        <CTableRow
-          v-for="(application, index) in filteredApplications"
-          :key="`${application.uid}-${index}`"
-        >
-          <CTableHeaderCell class="text-center" scope="row">{{
-            index + 1
-          }}</CTableHeaderCell>
-          <CTableDataCell class="text-center">{{
-            application.agency.name
-          }}</CTableDataCell>
-          <CTableDataCell class="text-center">{{
-            application.insured.name
-          }}</CTableDataCell>
-          <CTableDataCell class="text-center">{{
-            application.partner.name
-          }}</CTableDataCell>
-          <CTableDataCell class="text-center">{{
-            application.brokerSignatureEmail
-          }}</CTableDataCell>
-          <CTableDataCell class="text-center">{{
-            application.insuredSignatureEmail
-          }}</CTableDataCell>
-          <CTableDataCell class="text-center">{{
-            application.status
-          }}</CTableDataCell>
-          <CTableDataCell class="text-center">{{
-            application.type
-          }}</CTableDataCell>
-          <CTableDataCell class="text-center">{{
-            application.isDeleted
-          }}</CTableDataCell>
+        <!-- Loop through filtered applications and populate rows -->
+        <CTableRow v-for="(application, index) in filteredApplications" :key="application.uid">
+          <CTableDataCell class="text-center">{{ application.id }}</CTableDataCell>
+          <CTableDataCell class="text-center">{{ application.version }}</CTableDataCell>
+          <CTableDataCell class="text-center">{{ application.insured.name }}</CTableDataCell>
+          <CTableDataCell class="text-center">{{ application.agency.name }}</CTableDataCell>
+          <CTableDataCell class="text-center">{{ application.selectedQuotes }}</CTableDataCell>
+          <CTableDataCell class="text-center">{{ getStatusText(application.status) }}</CTableDataCell>
+          <CTableDataCell class="text-center">{{ new Date(application.createdAt).toLocaleDateString() }}</CTableDataCell>
+          <CTableDataCell class="text-center">
+            <CButton color="primary" @click="goToDetails(application.uid)">Details</CButton>
+          </CTableDataCell>
         </CTableRow>
       </CTableBody>
     </CTable>
