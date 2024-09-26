@@ -54,8 +54,9 @@ const filteredApplications = computed(() => {
 });
 
 function handleDetails(id) {
-    router.push({ name: 'applications-details', params: { id } });
+  router.push({ name:"applications-details", params: { id } });
 }
+
 </script>
 
 <template>
@@ -136,7 +137,14 @@ function handleDetails(id) {
             getStatusText(application.status)
           }}</CTableDataCell>
           <CTableDataCell class="text-center">{{
-            new Date(application.createdAt).toLocaleDateString()
+            new Date(application.createdAt).toLocaleString('en-US', { 
+              year: 'numeric', 
+              month: '2-digit', 
+              day: '2-digit',
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: false
+            }).replace(',', '')
           }}</CTableDataCell>
           <CTableDataCell class="text-center">
             <CButton color="primary" @click="handleDetails(application.id)"

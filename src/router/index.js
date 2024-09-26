@@ -10,6 +10,7 @@ import { useSessionStore } from "../stores/sessionStore";
 import MainLoader from "../components/Loader/MainLoader.vue";
 import PendingView from "../views/pages/Pending.vue";
 import DefaultLayout from "../layouts/DefaultLayout.vue";
+import ChildLayout from "../layouts/ChildLayout.vue";
 import Agencytable from "../views/agency/Agencytable.vue";
 import AgencyDetails from "../views/agency/AgencyDetails.vue";
 import applications from "../views/applications/applications.vue";
@@ -60,22 +61,38 @@ const router = createRouter({
         {
           path: "/agencies",
           name: "agencies",
-          component: Agencytable,
+          component: ChildLayout,
+          redirect: { name: "agencies-details" },
+          children: [
+            {
+              path: "",
+              name: "",
+              component: Agencytable,
+            },
+            {
+              path: ":id",
+              name: "agencies-details",
+              component: AgencyDetails,
+            }
+          ]
         },
         {
-          path: "/agencies/:id",
-          name: "agencies-details",
-          component: AgencyDetails,
-        },
-        {
-          path:"/applications",
-          name:"applications",
-          component: applications
-        },
-        {
-          path:"/applications/:id",
-          name:"applications-details",
-          component: ApplicationsDetails
+          path: "/applications",
+          name: "applications",
+          component: ChildLayout,
+          redirect: { name: "applications-details" }, 
+          children: [
+            {
+              path: "", 
+              name: "", 
+              component: applications, 
+            },
+            {
+              path: ":id", 
+              name: "applications-details",
+              component: ApplicationsDetails 
+            }
+          ]
         }
       ],
       redirect: { name: "welcome" },

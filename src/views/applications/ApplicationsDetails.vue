@@ -12,6 +12,8 @@ const id = route.params.id;
 const isLoading = ref(true);
 
 onBeforeMount(async () => {
+
+  console.log("Hello");
   try {
     await applicationStore.fetchApplicationDetails(id);
   } catch (error) {
@@ -36,6 +38,15 @@ const applicationDetails = computed(() => applicationStore.applicationDetails);
         <h1>Application Details</h1>
         <CCard class="mb-4">
           <CCardBody>
+            <CRow>
+              <CCol sm="3">
+                <h6 class="mb-0">Application_uid:</h6>
+              </CCol>
+              <CCol sm="9">
+                <p class="text-muted mb-0">{{ applicationDetails.applicationUid }}</p>
+              </CCol>
+            </CRow>
+            <hr>
             <CRow>
               <CCol sm="3">
                 <h6 class="mb-0">Agency Name:</h6>
