@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useTranslation } from 'i18next-vue'
 import { useColorModes } from '@coreui/vue-pro'
 
+import AppBreadcrumb from '@/components/AppBreadcrumb.vue'
 import AppHeaderDropdownAccnt from '@/components/AppHeaderDropdownAccnt.vue'
 import AppHeaderDropdownMssgs from '@/components/AppHeaderDropdownMssgs.vue'
 import AppHeaderDropdownNotif from '@/components/AppHeaderDropdownNotif.vue'
@@ -13,15 +14,15 @@ import { useSidebarStore } from '@/stores/sidebar.js'
 const { t, i18next } = useTranslation()
 const aside = useAsideStore()
 const sidebar = useSidebarStore()
-const headerClassNames = ref('mb-4 p-0')
+const headerClassNames = ref('mb-3 p-0')
 const { colorMode, setColorMode } = useColorModes('coreui-pro-vue-admin-template-theme-modern')
 
 onMounted(() => {
   document.addEventListener('scroll', () => {
     if (document.documentElement.scrollTop > 0) {
-      headerClassNames.value = 'mb-4 p-0 shadow-sm'
+      headerClassNames.value = 'mb-3 p-0 shadow-sm'
     } else {
-      headerClassNames.value = 'mb-4 p-0'
+      headerClassNames.value = 'mb-3 p-0'
     }
   })
 })
@@ -42,7 +43,7 @@ onMounted(() => {
           <CNavLink href="/agencies"> Dashboard </CNavLink>
         </CNavItem>
       </CHeaderNav>
-      <CHeaderNav>
+      <!-- <CHeaderNav>
         <li class="nav-item py-1">
           <div class="vr h-100 mx-2 text-body text-opacity-75"></div>
         </li>
@@ -116,13 +117,18 @@ onMounted(() => {
         <li class="nav-item py-1">
           <div class="vr h-100 mx-2 text-body text-opacity-75"></div>
         </li>
-      </CHeaderNav>
+      </CHeaderNav> -->
       <CHeaderNav>
         <AppHeaderDropdownAccnt />
       </CHeaderNav>
-      <CHeaderToggler @click="aside.toggleVisible()" style="margin-inline-end: -12px">
+      <!-- <CHeaderToggler @click="aside.toggleVisible()" style="margin-inline-end: -12px">
         <CIcon icon="cil-applications-settings" size="lg" />
-      </CHeaderToggler>
+      </CHeaderToggler> -->
     </CContainer>
+
   </CHeader>
+  <CContainer class="px-4" fluid>
+      <AppBreadcrumb />
+    </CContainer>
+    <hr class="m-0"/>
 </template>

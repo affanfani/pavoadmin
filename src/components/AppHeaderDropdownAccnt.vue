@@ -1,6 +1,6 @@
 <script setup>
 import { useTranslation } from 'i18next-vue'
-import avatar from '@/assets/images/avatars/8.jpg'
+import avatar from '@/assets/images/avatars/2.jpg'
 import { useAuthStore } from '../stores/authStore';
 
 const { t } = useTranslation()

@@ -4,7 +4,7 @@ import { createRouter, createWebHistory } from "vue-router";
 import MainLogin from "../views/pages/MainLogin.vue";
 import Page404 from "../views/pages/Page404.vue";
 import Page500 from "../views/pages/Page500.vue";
-import admindashoard from "../views/pages/AdminDashboard.vue";
+// import admindashoard from "../views/pages/AdminDashboard.vue";
 import { useAuthStore } from "../stores/authStore";
 import { useSessionStore } from "../stores/sessionStore";
 import MainLoader from "../components/Loader/MainLoader.vue";

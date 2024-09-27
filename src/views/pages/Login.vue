@@ -45,7 +45,7 @@ const onSubmit = async () => {
 </script>
 
 <template>
-  <div class="wrapper min-vh-100 d-flex flex-row align-items-center">
+  <div class="wrapper mt-5 d-flex flex-row align-items-center">
     <CContainer>
       <CRow class="justify-content-center">
         <CCol :md="8">
@@ -55,24 +55,12 @@ const onSubmit = async () => {
                 <CForm>
                   <CForm @submit.prevent="onSubmit"></CForm>
                   <h1>Login</h1>
-                  <p class="text-body-secondary">Sign In to your account</p>
+                  <p class="text-body-secondary">Sign In to Admin Dashboard</p>
                   <CInputGroup class="mb-3">
-                    <CInputGroupText>
-                      <CIcon icon="cil-user" />
-                    </CInputGroupText>
                     <CFormInput
-                      placeholder="Username"
-                      autocomplete="username"
-                    />
-                  </CInputGroup>
-                  <CInputGroup class="mb-4">
-                    <CInputGroupText>
-                      <CIcon icon="cil-lock-locked" />
-                    </CInputGroupText>
-                    <CFormInput
-                      type="password"
-                      placeholder="Password"
-                      autocomplete="current-password"
+                      v-model="email"
+                      placeholder="Email"
+                      autocomplete="email"
                     />
                   </CInputGroup>
                   <CFormText class="text-danger" v-if="errorMessage">
@@ -94,21 +82,7 @@ const onSubmit = async () => {
                 </CForm>
               </CCardBody>
             </CCard>
-            <CCard class="text-white bg-primary py-5" style="width: 44%">
-              <CCardBody class="text-center">
-                <div>
-                  <h2>Sign up</h2>
-                  <p>
-                    Lorem ipsum dolor sit amet, consectetur adipisicing elit,
-                    sed do eiusmod tempor incididunt ut labore et dolore magna
-                    aliqua.
-                  </p>
-                  <CButton color="light" variant="outline" class="mt-3">
-                    Register Now!
-                  </CButton>
-                </div>
-              </CCardBody>
-            </CCard>
+            <!-- Optionally add a sign-up card here -->
           </CCardGroup>
         </CCol>
       </CRow>

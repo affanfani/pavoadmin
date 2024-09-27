@@ -47,8 +47,8 @@ watch(
 </script>
 
 <template>
-  <div className="fs-2 fw-semibold">{{ currentBreadcrumb }}</div>
-  <CBreadcrumb class="mb-4">
+  <!-- <div className="fs-2 fw-semibold">{{ currentBreadcrumb }}</div> -->
+  <CBreadcrumb>
     <CBreadcrumbItem
       v-for="item in breadcrumbs"
       :key="item"
