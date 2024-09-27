@@ -1,23 +1,13 @@
 <script setup>
 import { onBeforeMount } from 'vue'
-import { useColorModes } from '@coreui/vue'
-import { computed } from "vue";
-import { useAuthStore } from "@/stores/authStore";
-import MainLoader from "@/components/Loader/MainLoader.vue";
-import ToastNotifications from "./components/ToastNotifications.vue";
+import { useColorModes } from '@coreui/vue-pro'
 
 import { useThemeStore } from '@/stores/theme.js'
 
 const { isColorModeSet, setColorMode } = useColorModes(
-  'coreui-free-vue-admin-template-theme',
+  'coreui-pro-vue-admin-template-theme-modern',
 )
 const currentTheme = useThemeStore()
-
-// Loading Stores
-const authStore = useAuthStore();
-
-// Check if user is loggedIn
-const authIsLoading = computed(() => authStore.getAuthIsLoading);
 
 onBeforeMount(() => {
   const urlParams = new URLSearchParams(window.location.href.split('?')[1])
@@ -41,9 +31,7 @@ onBeforeMount(() => {
 </script>
 
 <template>
-    <MainLoader v-if="authIsLoading" />
-    <ToastNotifications />
-    <router-view />
+  <router-view />
 </template>
 
 <style lang="scss">
