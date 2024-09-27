@@ -1,37 +1,39 @@
+import i18next from '@/i18n';
+
 export default [
   {
     component: 'CNavItem',
-    name: 'Dashboard',
+    name: () => i18next.t('dashboard'),
     to: '/dashboard',
     icon: 'cil-speedometer',
     badge: {
-      color: 'primary',
+      color: 'info',
       text: 'NEW',
     },
   },
   {
     component: 'CNavTitle',
-    name: 'Theme',
+    name: () => i18next.t('theme'),
   },
   {
     component: 'CNavItem',
-    name: 'Colors',
+    name: () => i18next.t('colors'),
     to: '/theme/colors',
     icon: 'cil-drop',
   },
   {
     component: 'CNavItem',
-    name: 'Typography',
+    name: () => i18next.t('typography'),
     to: '/theme/typography',
     icon: 'cil-pencil',
   },
   {
     component: 'CNavTitle',
-    name: 'Components',
+    name: () => i18next.t('components'),
   },
   {
     component: 'CNavGroup',
-    name: 'Base',
+    name: () => i18next.t('base'),
     to: '/base',
     icon: 'cil-puzzle',
     items: [
@@ -114,7 +116,7 @@ export default [
   },
   {
     component: 'CNavGroup',
-    name: 'Buttons',
+    name: () => i18next.t('buttons'),
     to: '/buttons',
     icon: 'cil-cursor',
     items: [
@@ -137,7 +139,7 @@ export default [
   },
   {
     component: 'CNavGroup',
-    name: 'Forms',
+    name: () => i18next.t('forms'),
     to: '/forms',
     icon: 'cil-notes',
     items: [
@@ -150,6 +152,15 @@ export default [
         component: 'CNavItem',
         name: 'Select',
         to: '/forms/select',
+      },
+      {
+        component: 'CNavItem',
+        name: 'Multi Select',
+        to: '/forms/multi-select',
+        badge: {
+          color: 'danger',
+          text: 'PRO',
+        },
       },
       {
         component: 'CNavItem',
@@ -173,6 +184,33 @@ export default [
       },
       {
         component: 'CNavItem',
+        name: 'Date Picker',
+        to: '/forms/date-picker',
+        badge: {
+          color: 'danger',
+          text: 'PRO',
+        },
+      },
+      {
+        component: 'CNavItem',
+        name: 'Date Range Picker',
+        to: '/forms/date-range-picker',
+        badge: {
+          color: 'danger',
+          text: 'PRO',
+        },
+      },
+      {
+        component: 'CNavItem',
+        name: 'Time Picker',
+        to: '/forms/time-picker',
+        badge: {
+          color: 'danger',
+          text: 'PRO',
+        },
+      },
+      {
+        component: 'CNavItem',
         name: 'Layout',
         to: '/forms/layout',
       },
@@ -182,12 +220,6 @@ export default [
         to: '/forms/validation',
       },
     ],
-  },
-  {
-    component: 'CNavItem',
-    name: 'Charts',
-    to: '/charts',
-    icon: 'cil-chart-pie',
   },
   {
     component: 'CNavGroup',
@@ -218,7 +250,7 @@ export default [
   },
   {
     component: 'CNavGroup',
-    name: 'Notifications',
+    name: () => i18next.t('notifications'),
     to: '/notifications',
     icon: 'cil-bell',
     items: [
@@ -246,14 +278,43 @@ export default [
   },
   {
     component: 'CNavItem',
-    name: 'Widgets',
+    name: () => i18next.t('widgets'),
     to: '/widgets',
     icon: 'cil-calculator',
     badge: {
-      color: 'primary',
+      color: 'info',
       text: 'NEW',
-      shape: 'pill',
     },
+  },
+  {
+    component: 'CNavItem',
+    name: 'Smart Table',
+    to: '/smart-table',
+    icon: 'cil-grid',
+    badge: {
+      color: 'danger',
+      text: 'PRO',
+    },
+  },
+  {
+    component: 'CNavTitle',
+    name: () => i18next.t('plugins'),
+  },
+  {
+    component: 'CNavItem',
+    name: () => i18next.t('calendar'),
+    to: '/calendar',
+    icon: 'cil-calendar',
+    badge: {
+      color: 'danger',
+      text: 'PRO',
+    },
+  },
+  {
+    component: 'CNavItem',
+    name: () => i18next.t('charts'),
+    to: '/charts',
+    icon: 'cil-chart-pie',
   },
   {
     component: 'CNavTitle',
@@ -261,29 +322,92 @@ export default [
   },
   {
     component: 'CNavGroup',
-    name: 'Pages',
+    name: () => i18next.t('pages'),
     to: '/pages',
     icon: 'cil-star',
     items: [
       {
         component: 'CNavItem',
-        name: 'Login',
+        name: () => i18next.t('login'),
         to: '/pages/login',
       },
       {
         component: 'CNavItem',
-        name: 'Register',
+        name: () => i18next.t('register'),
         to: '/pages/register',
       },
       {
         component: 'CNavItem',
-        name: 'Error 404',
+        name: () => i18next.t('error404'),
         to: '/pages/404',
       },
       {
         component: 'CNavItem',
-        name: 'Error 500',
+        name: () => i18next.t('error500'),
         to: '/pages/500',
+      },
+    ],
+  },
+  {
+    component: 'CNavGroup',
+    name: () => i18next.t('apps'),
+    to: '/apps',
+    icon: 'cil-layers',
+    items: [
+      {
+        component: 'CNavGroup',
+        name: 'Invoicing',
+        to: '/apps/invoicing',
+        icon: 'cil-spreadsheet',
+        items: [
+          {
+            component: 'CNavItem',
+            name: 'Invoice',
+            to: '/apps/invoicing/invoice',
+            badge: {
+              color: 'danger',
+              text: 'PRO',
+            },
+          },
+        ],
+      },
+      {
+        component: 'CNavGroup',
+        name: 'Email',
+        to: '/apps/email',
+        icon: 'cil-envelope-closed',
+        items: [
+          {
+            component: 'CNavItem',
+            name: 'Inbox',
+            to: '/apps/email/inbox',
+            icon: 'cil-envelope-closed',
+            badge: {
+              color: 'danger',
+              text: 'PRO',
+            },
+          },
+          {
+            component: 'CNavItem',
+            name: 'Message',
+            to: '/apps/email/message',
+            icon: 'cil-envelope-open',
+            badge: {
+              color: 'danger',
+              text: 'PRO',
+            },
+          },
+          {
+            component: 'CNavItem',
+            name: 'Compose',
+            to: '/apps/email/compose',
+            icon: 'cil-envelope-letter',
+            badge: {
+              color: 'danger',
+              text: 'PRO',
+            },
+          },
+        ],
       },
     ],
   },

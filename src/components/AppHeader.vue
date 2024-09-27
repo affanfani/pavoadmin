@@ -1,14 +1,20 @@
 <script setup>
 import { onMounted, ref } from 'vue'
-import { useColorModes } from '@coreui/vue'
+import { useTranslation } from 'i18next-vue'
+import { useColorModes } from '@coreui/vue-pro'
 
-import AppBreadcrumb from '@/components/AppBreadcrumb.vue'
 import AppHeaderDropdownAccnt from '@/components/AppHeaderDropdownAccnt.vue'
+import AppHeaderDropdownMssgs from '@/components/AppHeaderDropdownMssgs.vue'
+import AppHeaderDropdownNotif from '@/components/AppHeaderDropdownNotif.vue'
+import AppHeaderDropdownTasks from '@/components/AppHeaderDropdownTasks.vue'
+import { useAsideStore } from '@/stores/aside.js'
 import { useSidebarStore } from '@/stores/sidebar.js'
 
-const headerClassNames = ref('mb-4 p-0')
-const { colorMode, setColorMode } = useColorModes('coreui-free-vue-admin-template-theme')
+const { t, i18next } = useTranslation()
+const aside = useAsideStore()
 const sidebar = useSidebarStore()
+const headerClassNames = ref('mb-4 p-0')
+const { colorMode, setColorMode } = useColorModes('coreui-pro-vue-admin-template-theme-modern')
 
 onMounted(() => {
   document.addEventListener('scroll', () => {
@@ -23,42 +29,67 @@ onMounted(() => {
 
 <template>
   <CHeader position="sticky" :class="headerClassNames">
-    <CContainer class="border-bottom px-4" fluid>
-      <CHeaderToggler @click="sidebar.toggleVisible()" style="margin-inline-start: -14px">
+    <CContainer class="px-4" fluid>
+      <CHeaderToggler
+        :class="['d-lg-none', { 'prevent-hide': !sidebar.visible }]"
+        @click="sidebar.toggleVisible()"
+        style="margin-inline-start: -14px"
+      >
         <CIcon icon="cil-menu" size="lg" />
       </CHeaderToggler>
-      <CHeaderNav class="d-none d-md-flex">
-        <CNavItem>
-          <CNavLink href="/dashboard"> Dashboard </CNavLink>
-        </CNavItem>
-        <CNavItem>
-          <CNavLink href="#">Users</CNavLink>
-        </CNavItem>
-        <CNavItem>
-          <CNavLink href="#">Settings</CNavLink>
-        </CNavItem>
+      <CForm class="d-none d-sm-flex">
+        <CInputGroup>
+          <CInputGroupText id="search-addon" class="bg-body-secondary border-0 px-1">
+            <CIcon icon="cil-search" size="lg" class="my-1 mx-2 text-body-secondary" />
+          </CInputGroupText>
+          <CFormInput
+            :placeholder="t('search')"
+            ariaLabel="Search"
+            ariaDescribedby="search-addon"
+            class="bg-body-secondary border-0"
+          />
+        </CInputGroup>
+      </CForm>
+      <CHeaderNav class="d-none d-md-flex ms-auto">
+        <AppHeaderDropdownNotif />
+        <AppHeaderDropdownTasks />
+        <AppHeaderDropdownMssgs />
       </CHeaderNav>
-      <CHeaderNav class="ms-auto">
-        <CNavItem>
-          <CNavLink href="#">
-            <CIcon icon="cil-bell" size="lg" />
-          </CNavLink>
-        </CNavItem>
-        <CNavItem>
-          <CNavLink href="#">
-            <CIcon icon="cil-list" size="lg" />
-          </CNavLink>
-        </CNavItem>
-        <CNavItem>
-          <CNavLink href="#">
-            <CIcon icon="cil-envelope-open" size="lg" />
-          </CNavLink>
-        </CNavItem>
-      </CHeaderNav>
-      <CHeaderNav>
+      <CHeaderNav class="ms-auto ms-md-0">
         <li class="nav-item py-1">
           <div class="vr h-100 mx-2 text-body text-opacity-75"></div>
         </li>
+        <CDropdown variant="nav-item" placement="bottom-end">
+          <CDropdownToggle :caret="false">
+            <CIcon icon="cil-language" size="lg" />
+          </CDropdownToggle>
+          <CDropdownMenu>
+            <CDropdownItem
+              :active="i18next.language === 'en'"
+              as="button"
+              class="d-flex align-items-center"
+              @click="i18next.changeLanguage('en')"
+            >
+              <CIcon class="me-2" icon="cif-gb" size="lg" /> English
+            </CDropdownItem>
+            <CDropdownItem
+              :active="i18next.language === 'es'"
+              as="button"
+              class="d-flex align-items-center"
+              @click="i18next.changeLanguage('es')"
+            >
+              <CIcon class="me-2" icon="cif-es" size="lg" /> Español
+            </CDropdownItem>
+            <CDropdownItem
+              :active="i18next.language === 'pl'"
+              as="button"
+              class="d-flex align-items-center"
+              @click="i18next.changeLanguage('pl')"
+            >
+              <CIcon class="me-2" icon="cif-pl" size="lg" /> Polski
+            </CDropdownItem>
+          </CDropdownMenu>
+        </CDropdown>
         <CDropdown variant="nav-item" placement="bottom-end">
           <CDropdownToggle :caret="false">
             <CIcon v-if="colorMode === 'dark'" icon="cil-moon" size="lg" />
@@ -68,8 +99,8 @@ onMounted(() => {
           <CDropdownMenu>
             <CDropdownItem
               :active="colorMode === 'light'"
+              as="button"
               class="d-flex align-items-center"
-              component="button"
               type="button"
               @click="setColorMode('light')"
             >
@@ -77,8 +108,8 @@ onMounted(() => {
             </CDropdownItem>
             <CDropdownItem
               :active="colorMode === 'dark'"
+              as="button"
               class="d-flex align-items-center"
-              component="button"
               type="button"
               @click="setColorMode('dark')"
             >
@@ -86,8 +117,8 @@ onMounted(() => {
             </CDropdownItem>
             <CDropdownItem
               :active="colorMode === 'auto'"
+              as="button"
               class="d-flex align-items-center"
-              component="button"
               type="button"
               @click="setColorMode('auto')"
             >
@@ -98,11 +129,13 @@ onMounted(() => {
         <li class="nav-item py-1">
           <div class="vr h-100 mx-2 text-body text-opacity-75"></div>
         </li>
+      </CHeaderNav>
+      <CHeaderNav>
         <AppHeaderDropdownAccnt />
       </CHeaderNav>
-    </CContainer>
-    <CContainer class="px-4" fluid>
-      <AppBreadcrumb />
+      <CHeaderToggler @click="aside.toggleVisible()" style="margin-inline-end: -12px">
+        <CIcon icon="cil-applications-settings" size="lg" />
+      </CHeaderToggler>
     </CContainer>
   </CHeader>
 </template>

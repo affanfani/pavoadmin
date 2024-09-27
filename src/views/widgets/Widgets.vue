@@ -1,7 +1,6 @@
 <script setup>
 import { getStyle } from '@coreui/utils'
 import { CChart } from '@coreui/vue-chartjs'
-
 import WidgetsStatsA from './WidgetsStatsTypeA.vue'
 import WidgetsStatsD from './WidgetsStatsTypeD.vue'
 

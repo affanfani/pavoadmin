@@ -1,6 +1,8 @@
 <script setup>
 import { CChart } from '@coreui/vue-chartjs'
+import { useTranslation } from 'i18next-vue'
 
+const { t } = useTranslation()
 const options = {
   elements: {
     line: {
@@ -36,8 +38,8 @@ const options = {
       <CWidgetStatsD
         style="--cui-card-cap-bg: #3b5998"
         :values="[
-          { title: 'friends', value: '89K' },
-          { title: 'feeds', value: '459' },
+          { title: t('friends'), value: '89K' },
+          { title: t('feeds'), value: '459' },
         ]"
       >
         <template #icon><CIcon icon="cib-facebook" height="52" class="my-4 text-white" /></template>
@@ -67,8 +69,8 @@ const options = {
       <CWidgetStatsD
         style="--cui-card-cap-bg: #00aced"
         :values="[
-          { title: 'followers', value: '973k' },
-          { title: 'tweets', value: '1.792' },
+          { title: t('followers'), value: '973k' },
+          { title: t('tweets'), value: '1.792' },
         ]"
       >
         <template #icon><CIcon icon="cib-twitter" height="52" class="my-4 text-white" /></template>
@@ -98,8 +100,8 @@ const options = {
       <CWidgetStatsD
         style="--cui-card-cap-bg: #4875b4"
         :values="[
-          { title: 'contacts', value: '500' },
-          { title: 'feeds', value: '1.292' },
+          { title: t('contacts'), value: '500' },
+          { title: t('feeds'), value: '1.292' },
         ]"
       >
         <template #icon><CIcon icon="cib-linkedin" height="52" class="my-4 text-white" /></template>
@@ -127,10 +129,10 @@ const options = {
     </CCol>
     <CCol :sm="6" :xl="4" :xxl="3">
       <CWidgetStatsD
-        color="warning"
+        color="warning-gradient"
         :values="[
-          { title: 'events', value: '12+' },
-          { title: 'meetings', value: '4' },
+          { title: t('events'), value: '12+' },
+          { title: t('meetings'), value: '4' },
         ]"
       >
         <template #icon><CIcon icon="cil-calendar" height="52" class="my-4 text-white" /></template>

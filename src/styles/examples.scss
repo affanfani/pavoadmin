@@ -1,10 +1,10 @@
-/* stylelint-disable declaration-no-important, scss/selector-no-redundant-nesting-selector */
+/* stylelint-disable scss/selector-no-redundant-nesting-selector */
 
 $enable-deprecation-messages: false !default;
 
-@import "@coreui/coreui/scss/functions";
-@import "@coreui/coreui/scss/variables";
-@import "@coreui/coreui/scss/mixins";
+@import "@coreui/coreui-pro/scss/functions";
+@import "@coreui/coreui-pro/scss/variables";
+@import "@coreui/coreui-pro/scss/mixins";
 
 .example {
   &:not(:first-child) {
@@ -106,14 +106,6 @@ $enable-deprecation-messages: false !default;
         position: static;
         display: block;
       }
-    }
-  }
-}
-
-@if $enable-dark-mode {
-  @include color-mode(dark) {
-    .example .tab-content {
-      background-color: var(--#{$prefix}secondary-bg) !important;
     }
   }
 }

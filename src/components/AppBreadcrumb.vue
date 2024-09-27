@@ -1,14 +1,19 @@
-<script setup>
-import { onMounted, ref } from 'vue'
+<script setup lang="ts">
+import { onMounted, ref, watch } from 'vue'
+import { useTranslation } from 'i18next-vue'
+
 import router from '@/router'
 
 const breadcrumbs = ref()
+const currentBreadcrumb = ref()
+const { i18next } = useTranslation()
 
 const getBreadcrumbs = () => {
   return router.currentRoute.value.matched.map((route) => {
     return {
       active: route.path === router.currentRoute.value.fullPath,
-      name: route.name,
+      // @ts-expect-error We need to find a solution on how to pass the function.
+      name: typeof route.name === 'function' ? route.name() : route.name,
       path: `${router.options.history.base}${route.path}`,
     }
   })
@@ -16,15 +21,26 @@ const getBreadcrumbs = () => {
 
 router.afterEach(() => {
   breadcrumbs.value = getBreadcrumbs()
+  currentBreadcrumb.value = [...breadcrumbs.value].pop().name
 })
 
 onMounted(() => {
   breadcrumbs.value = getBreadcrumbs()
+  currentBreadcrumb.value = [...breadcrumbs.value].pop().name
 })
+
+watch(
+  () => i18next.language,
+  () => {
+    breadcrumbs.value = getBreadcrumbs()
+    currentBreadcrumb.value = [...breadcrumbs.value].pop().name
+  },
+)
 </script>
 
 <template>
-  <CBreadcrumb class="my-0">
+  <div className="fs-2 fw-semibold">{{ currentBreadcrumb }}</div>
+  <CBreadcrumb class="mb-4">
     <CBreadcrumbItem
       v-for="item in breadcrumbs"
       :key="item"

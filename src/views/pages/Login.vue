@@ -1,32 +1,5 @@
-<script setup>
-// Importing the necessary functions from Vue
-import { ref } from "vue";
-// import { useAuthStore } from '../../stores/aurthStore';
-import { useAuthStore } from "../../stores/authStore";
-
-const authStore = useAuthStore();
-// Define reactive variables
-const signinBtnText = ref("Sign In");
-const disableForm = ref(false);
-
-// Create a ref for form input values
-const email = ref("");
-
-// Define the onSubmit function
-const onSubmit = async () => {
-  // Disable the form and update button text
-  disableForm.value = true;
-  signinBtnText.value = "Sending..";
-  await authStore.sendMagicLink(email.value.toLowerCase());
-  disableForm.value = false;
-  signinBtnText.value = "Sign In";
-};
-
-// Return the necessary variables and methods
-</script>
-
 <template>
-  <div class="wrapper mt-5 d-flex flex-row align-items-center">
+  <div class="wrapper min-vh-100 d-flex flex-row align-items-center">
     <CContainer>
       <CRow class="justify-content-center">
         <CCol :md="8">
@@ -35,30 +8,54 @@ const onSubmit = async () => {
               <CCardBody>
                 <CForm>
                   <h1>Login</h1>
-                  <p class="text-body-secondary">Sign In to Admin Dashboard</p>
+                  <p class="text-body-secondary">Sign In to your account</p>
                   <CInputGroup class="mb-3">
+                    <CInputGroupText>
+                      <CIcon icon="cil-user" />
+                    </CInputGroupText>
                     <CFormInput
-                      v-model="email"
-                      placeholder="Email"
-                      autocomplete="email"
+                      placeholder="Username"
+                      autocomplete="username"
+                    />
+                  </CInputGroup>
+                  <CInputGroup class="mb-4">
+                    <CInputGroupText>
+                      <CIcon icon="cil-lock-locked" />
+                    </CInputGroupText>
+                    <CFormInput
+                      type="password"
+                      placeholder="Password"
+                      autocomplete="current-password"
                     />
                   </CInputGroup>
                   <CRow>
                     <CCol :xs="6">
-                      <CButton
-                        color="primary"
-                        class="px-4"
-                        :disabled="disableForm"
-                        @click="onSubmit"
-                      >
-                        {{ signinBtnText }}
+                      <CButton color="primary" class="px-4"> Login </CButton>
+                    </CCol>
+                    <CCol :xs="6" class="text-right">
+                      <CButton color="link" class="px-0">
+                        Forgot password?
                       </CButton>
                     </CCol>
                   </CRow>
                 </CForm>
               </CCardBody>
             </CCard>
-            <!-- Optionally add a sign-up card here -->
+            <CCard class="text-white bg-primary py-5" style="width: 44%">
+              <CCardBody class="text-center">
+                <div>
+                  <h2>Sign up</h2>
+                  <p>
+                    Lorem ipsum dolor sit amet, consectetur adipisicing elit,
+                    sed do eiusmod tempor incididunt ut labore et dolore magna
+                    aliqua.
+                  </p>
+                  <CButton color="light" variant="outline" class="mt-3">
+                    Register Now!
+                  </CButton>
+                </div>
+              </CCardBody>
+            </CCard>
           </CCardGroup>
         </CCol>
       </CRow>

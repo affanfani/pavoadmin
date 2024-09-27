@@ -10,8 +10,7 @@ body {
   @include transition(padding .15s);
 }
 
-.header > .container-fluid,
-.sidebar-header {
+.header {
   min-height: calc(4rem + 1px); // stylelint-disable-line function-disallowed-list
 }
 
@@ -39,22 +38,34 @@ body {
 .sidebar-narrow,
 .sidebar-narrow-unfoldable:not(:hover) {
   .sidebar-toggler {
-    @include ltr-rtl("margin-right", auto);
+    display: none;
   }
 }
 
-.header > .container-fluid + .container-fluid {
-  min-height: 3rem;
+.card,
+.dropdown-menu,
+.footer,
+.sidebar {
+  box-shadow: rgb(50 50 93 / 2%) 0 2px 5px -1px, rgb(0 0 0 / 5%) 0 1px 3px -1px;
 }
 
-.footer {
-  min-height: calc(3rem + 1px); // stylelint-disable-line function-disallowed-list
+.sidebar-nav .nav-link:hover {
+  --cui-sidebar-nav-link-hover-bg: rgba(255, 255, 255, .0375);
+}
+
+.sidebar-nav .nav-link.active {
+  --cui-sidebar-nav-link-active-bg: rgba(255, 255, 255, .0375);
 }
 
 @if $enable-dark-mode {
   @include color-mode(dark) {
     body {
       background-color: var(--cui-dark-bg-subtle);
+    }
+
+    .sidebar {
+      background-color: var(--cui-body-bg) !important; // stylelint-disable-line
+      background-image: none !important; // stylelint-disable-line
     }
 
     .footer {

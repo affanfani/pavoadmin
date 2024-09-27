@@ -1,7 +1,9 @@
 import { defineComponent, h, onMounted, ref, resolveComponent } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
-import { CBadge, CSidebarNav, CNavItem, CNavGroup, CNavTitle } from '@coreui/vue'
+import { CBadge, CSidebarNav, CNavItem, CNavGroup, CNavTitle } from '@coreui/vue-pro'
+import { useTranslation } from 'i18next-vue'
+
 import nav from '@/_nav.js'
 
 import simplebar from 'simplebar-vue'
@@ -49,6 +51,7 @@ const AppSidebarNav = defineComponent({
   setup() {
     const route = useRoute()
     const firstRender = ref(true)
+    const { i18next } = useTranslation()
 
     onMounted(() => {
       firstRender.value = false
@@ -71,7 +74,8 @@ const AppSidebarNav = defineComponent({
                 customClassName: 'nav-icon',
                 name: item.icon,
               }),
-              item.name,
+              typeof item.name === 'function' ? item.name() : item.name,
+              // item.tname ? t(item.tname) : item.name,
             ],
             default: () => item.items.map((child) => renderItem(child)),
           },
@@ -103,7 +107,7 @@ const AppSidebarNav = defineComponent({
                             name: item.icon,
                           })
                         : h('span', { class: 'nav-icon' }, h('span', { class: 'nav-icon-bullet' })),
-                      item.name,
+                      typeof item.name === 'function' ? item.name() : item.name,
                       item.badge &&
                         h(
                           CBadge,
@@ -126,7 +130,7 @@ const AppSidebarNav = defineComponent({
               as: 'div',
             },
             {
-              default: () => item.name,
+              default: () => (typeof item.name === 'function' ? item.name() : item.name),
             },
           )
     }
@@ -136,6 +140,7 @@ const AppSidebarNav = defineComponent({
         CSidebarNav,
         {
           as: simplebar,
+          lang: i18next.language,
         },
         {
           default: () => nav.map((item) => renderItem(item)),
@@ -143,5 +148,4 @@ const AppSidebarNav = defineComponent({
       )
   },
 })
-
 export { AppSidebarNav }
