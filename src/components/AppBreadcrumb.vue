@@ -6,6 +6,14 @@ const breadcrumbs = ref()
 
 const getBreadcrumbs = () => {
   return router.currentRoute.value.matched.map((route) => {
+    const routeParams = router.currentRoute.value.params;
+    if(route.path.includes(":id") && routeParams.id){
+      return {
+        active: true,
+        name: routeParams.id,
+        path: `${router.options.history.base}${route.path}`,
+      }
+    }
     return {
       active: route.path === router.currentRoute.value.fullPath,
       name: route.name,
@@ -31,7 +39,8 @@ onMounted(() => {
       :href="item.active ? '' : item.path"
       :active="item.active"
     >
-      {{ item.name }}
+    <RouterLink :to="item.path" v-if="!item.active">{{ item.name }}</RouterLink>
+    <span v-else>{{ item.name }}</span>
     </CBreadcrumbItem>
   </CBreadcrumb>
 </template>

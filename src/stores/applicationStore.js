@@ -1,0 +1,91 @@
+import axios from "axios";
+import { defineStore } from "pinia";
+import { useAuthStore } from "./authStore";
+import { useToastStore } from "./toastStore";
+
+export const useApplicationStore = defineStore("application", {
+  state: () => ({
+    allApplications: [],
+    applicationDetails: null,
+    isLoading: false,
+  }),
+
+  actions: {
+    // Fetch Agency Details
+    async fetchApplication() {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+
+      this.isLoading = true;
+
+      try {
+        const response = await axios.get(
+          `${import.meta.env.VITE_PAVO_API_URL}/api/v1/admin/applications`,
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        );
+
+        if (response.status === 200) {
+          this.allApplications = response.data.applications;
+        }
+      } catch (e) {
+        if (e.response && e.response.status === 401) {
+          const toastStore = useToastStore();
+          toastStore.showToastNotification(
+            "Session Expired",
+            "Your session has expired. Please sign in again."
+          );
+          authStore.signOutUser();
+        }
+      } finally {
+        this.isLoading = false;
+      }
+    },
+    async fetchApplicationDetails(id) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+
+      this.isLoading = true;
+
+      try {
+        const response = await axios.get(
+          `${
+            import.meta.env.VITE_PAVO_API_URL
+          }/api/v1/admin/applications/${id}`,
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        );
+        if (response.status === 200) {
+          this.applicationDetails = response.data;
+        }
+      } catch (e) {
+        if (e.response && e.response.status === 401) {
+          const toastStore = useToastStore();
+          toastStore.showToastNotification(
+            "Session Expired",
+            "Your session has expired. Please sign in again."
+          );
+          authStore.signOutUser();
+        }
+      } finally {
+        this.isLoading = false;
+      }
+      console.log(this.applicationDetails);
+    },
+  },
+
+  getters: {
+    getAllApplications(state) {
+      return state.allApplications;
+    },
+    getApplicationDetails(state) {
+      return state.applicationDetails;
+    },
+  },
+});

@@ -20,11 +20,11 @@ const sidebar = useSidebarStore()
   >
     <CSidebarHeader class="border-bottom">
       <RouterLink custom to="/" v-slot="{ href, navigate }">
-        <CSidebarBrand v-bind="$attrs" as="a" :href="href" @click="navigate">
-          <CIcon custom-class-name="sidebar-brand-full" :icon="logo" :height="32" />
-          <CIcon custom-class-name="sidebar-brand-narrow" :icon="sygnet" :height="32" />
-        </CSidebarBrand>
-      </RouterLink>
+  <CSidebarBrand v-bind="$attrs" as="a" :href="href" @click="navigate" class="d-flex align-items-center text-decoration-none">
+      <CImage rounded src="https://prod-pavo-email-assets-bucket.s3.amazonaws.com/pavo_logo_mini.png" width="50" height="50"/>
+      <h5 class="ms-2 mt-2" >Pavo Admin</h5>
+  </CSidebarBrand>
+</RouterLink>
       <CCloseButton class="d-lg-none" dark @click="sidebar.toggleVisible()" />
     </CSidebarHeader>
     <AppSidebarNav />
@@ -33,3 +33,4 @@ const sidebar = useSidebarStore()
     </CSidebarFooter>
   </CSidebar>
 </template>
+

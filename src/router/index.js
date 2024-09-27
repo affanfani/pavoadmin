@@ -8,15 +8,21 @@ import admindashoard from "../views/pages/AdminDashboard.vue";
 import { useAuthStore } from "../stores/authStore";
 import { useSessionStore } from "../stores/sessionStore";
 import MainLoader from "../components/Loader/MainLoader.vue";
-import PendingView from "@/views/Pages/Pending.vue";
-
+import PendingView from "../views/pages/Pending.vue";
+import DefaultLayout from "../layouts/DefaultLayout.vue";
+import ChildLayout from "../layouts/ChildLayout.vue";
+import Agencytable from "../views/agency/Agencytable.vue";
+import AgencyDetails from "../views/agency/AgencyDetails.vue";
+import applications from "../views/applications/applications.vue";
+import ApplicationsDetails from "../views/applications/ApplicationsDetails.vue";
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
       path: "/",
       name: "home",
-      component: admindashoard,
+      component: DefaultLayout,
+      redirect: "dashboard",
     },
     {
       path: "/login",
@@ -42,7 +48,54 @@ const router = createRouter({
     {
       path: "/dashboard",
       name: "dashboard",
-      component: admindashoard,
+      component: DefaultLayout,
+      children: [
+        {
+          path: "/welcome",
+          name: "welcome",
+          component: () =>
+            import(
+              /* webpackChunkName: "dashboard" */ "@/views/dashboard/Welcome.vue"
+            ),
+        },
+        {
+          path: "/agencies",
+          name: "agencies",
+          component: ChildLayout,
+          redirect: { name: "agencies-details" },
+          children: [
+            {
+              path: "",
+              name: "",
+              component: Agencytable,
+            },
+            {
+              path: ":id",
+              name: "agencies-details",
+              component: AgencyDetails,
+            }
+          ]
+        },
+        {
+          path: "/applications",
+          name: "applications",
+          component: ChildLayout,
+          redirect: { name: "applications-details" }, 
+          children: [
+            {
+              path: "", 
+              name: "", 
+              component: applications, 
+            },
+            {
+              path: ":id", 
+              name: "applications-details",
+              component: ApplicationsDetails 
+            }
+          ]
+        }
+      ],
+      redirect: { name: "welcome" },
     },
     {
       path: "/pending",
@@ -76,11 +129,10 @@ router.beforeEach(async (to) => {
   var openRoutes = ["login", "authMagicLink"];
   var waitingRoutes = ["pending", "agencycreate"];
 
-
   // User hasn't login nor click magic link
 
   if (authStore.authToken === null && !openRoutes.includes(to.name)) {
-      return { name: "login" };
+    return { name: "login" };
   }
 
   // User has clicked on magic link and is pending
@@ -88,7 +140,7 @@ router.beforeEach(async (to) => {
 
   if (
     authStore.authToken !== null &&
-    !authStore.isApproved &&
+    authStore.authIsLoading &&
     !waitingRoutes.includes(to.name)
   ) {
     return { name: "pending" };
@@ -98,13 +150,19 @@ router.beforeEach(async (to) => {
 
   if (
     authStore.authToken !== null &&
-    authStore.isApproved &&
+    !authStore.authIsLoading &&
     waitingRoutes.includes(to.name)
   ) {
-    console.log("coming here")
     return { name: "dashboard" };
   }
 
+  if (
+    authStore.authToken !== null &&
+    !authStore.authIsLoading &&
+    to.name === "login"
+  ) {
+    return { name: "dashboard" };
+  }
 });
 
 export default router;
