@@ -90,16 +90,16 @@
           </p>
           <DocsExample href="components/progress.html#backgrounds">
             <CProgress class="mb-3">
-              <CProgressBar color="success" :value="25" />
+              <CProgressBar color="success-gradient" :value="25" />
             </CProgress>
             <CProgress class="mb-3">
-              <CProgressBar color="info" :value="50" />
+              <CProgressBar color="info-gradient" :value="50" />
             </CProgress>
             <CProgress class="mb-3">
-              <CProgressBar color="warning" :value="75" />
+              <CProgressBar color="warning-gradient" :value="75" />
             </CProgress>
             <CProgress class="mb-3">
-              <CProgressBar color="danger" :value="100" />
+              <CProgressBar color="danger-gradient" :value="100" />
             </CProgress>
           </DocsExample>
         </CCardBody>
@@ -117,8 +117,8 @@
           <DocsExample href="components/progress.html#multiple-bars">
             <CProgress class="mb-3">
               <CProgressBar :value="15" />
-              <CProgressBar color="success" :value="30" />
-              <CProgressBar color="info" :value="20" />
+              <CProgressBar color="success-gradient" :value="30" />
+              <CProgressBar color="info-gradient" :value="20" />
             </CProgress>
           </DocsExample>
         </CCardBody>
@@ -138,28 +138,28 @@
           <DocsExample href="components/progress.html#striped">
             <CProgress class="mb-3">
               <CProgressBar
-                color="success"
+                color="success-gradient"
                 variant="striped"
                 :value="25"
               />
             </CProgress>
             <CProgress class="mb-3">
               <CProgressBar
-                color="info"
+                color="info-gradient"
                 variant="striped"
                 :value="50"
               />
             </CProgress>
             <CProgress class="mb-3">
               <CProgressBar
-                color="warning"
+                color="warning-gradient"
                 variant="striped"
                 :value="75"
               />
             </CProgress>
             <CProgress class="mb-3">
               <CProgressBar
-                color="danger"
+                color="danger-gradient"
                 variant="striped"
                 :value="100"
               />
@@ -183,7 +183,7 @@
           <DocsExample href="components/progress.html#animated-stripes">
             <CProgress class="mb-3">
               <CProgressBar
-                color="success"
+                color="success-gradient"
                 variant="striped"
                 animated
                 :value="25"
@@ -199,7 +199,7 @@
             </CProgress>
             <CProgress class="mb-3">
               <CProgressBar
-                color="warning"
+                color="warning-gradient"
                 variant="striped"
                 animated
                 :value="75"
@@ -207,7 +207,7 @@
             </CProgress>
             <CProgress class="mb-3">
               <CProgressBar
-                color="danger"
+                color="danger-gradient"
                 variant="striped"
                 animated
                 :value="100"

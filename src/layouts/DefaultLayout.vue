@@ -1,5 +1,7 @@
 <script setup>
-import { CContainer } from '@coreui/vue'
+import { CContainer } from '@coreui/vue-pro'
+import AppAside from '@/components/AppAside.vue'
+import AppBreadcrumb from '@/components/AppBreadcrumb.vue'
 import AppFooter from '@/components/AppFooter.vue'
 import AppHeader from '@/components/AppHeader.vue'
 import AppSidebar from '@/components/AppSidebar.vue'
@@ -10,7 +12,7 @@ import AppSidebar from '@/components/AppSidebar.vue'
     <AppSidebar />
     <div class="wrapper d-flex flex-column min-vh-100">
       <AppHeader />
-      <div class="body flex-grow-1">
+      <div class="body mt-2 flex-grow-1">
         <CContainer class="px-4" lg>
           <router-view />
         </CContainer>
@@ -18,4 +20,5 @@ import AppSidebar from '@/components/AppSidebar.vue'
       <AppFooter />
     </div>
   </div>
+  <AppAside />
 </template>

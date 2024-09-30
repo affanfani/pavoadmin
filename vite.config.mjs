@@ -24,6 +24,11 @@ export default defineConfig(({ command }) => {
           autoprefixer({}), // add options if needed
         ],
       },
+      preprocessorOptions: {
+        scss: {
+          quietDeps: true,
+        },
+      },
     },
     resolve: {
       alias: [
