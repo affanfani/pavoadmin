@@ -15,6 +15,7 @@ import Agencytable from "../views/agency/Agencytable.vue";
 import AgencyDetails from "../views/agency/AgencyDetails.vue";
 import applications from "../views/applications/applications.vue";
 import ApplicationsDetails from "../views/applications/ApplicationsDetails.vue";
+import Wholesalers_GAs from "../views/wholesalers_GAs/Wholesalers_GAs.vue";
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -91,6 +92,19 @@ const router = createRouter({
               path: ":id", 
               name: "applications-details",
               component: ApplicationsDetails 
+            }
+          ]
+        },
+        {
+          path: "/wholesalers-gas",
+          name: "wholesalers-gas",
+          component: ChildLayout,
+          redirect: { name: "wholesalers-gas" }, 
+          children: [
+            {
+              path: "", 
+              name: "", 
+              component: Wholesalers_GAs, 
             }
           ]
         }
