@@ -41,7 +41,11 @@ export const useWholesalersGAsStore = defineStore("wholesalersGAs", {
       } finally {
         this.isLoading = false;
       }
-      console.log(this.applicationDetails);
+    },
+  },
+  getters: {
+    getWholesalersGAs: (state) => {
+      return state.wholesalersGAs;
     },
   },
 });

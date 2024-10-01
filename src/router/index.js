@@ -16,6 +16,7 @@ import AgencyDetails from "../views/agency/AgencyDetails.vue";
 import applications from "../views/applications/applications.vue";
 import ApplicationsDetails from "../views/applications/ApplicationsDetails.vue";
 import Wholesalers_GAs from "../views/wholesalers_GAs/Wholesalers_GAs.vue";
+import Carriers from "../views/carriers/Carriers.vue";
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -107,6 +108,19 @@ const router = createRouter({
               component: Wholesalers_GAs, 
             }
           ]
+        },
+        {
+          path: "/carriers",
+          name: "carriers",
+          component: ChildLayout,
+          redirect: { name: "carriers" }, 
+          children: [
+            {
+              path: "", 
+              name: "", 
+              component: Carriers, 
+            }
+          ]
         }
       ],
       redirect: { name: "welcome" },
@@ -121,6 +135,8 @@ const router = createRouter({
     { path: "/:pathMatch(.*)*", component: Page404 },
   ],
 });
+
+
 router.beforeEach(async (to) => {
   const authStore = useAuthStore();
   const sessionStore = useSessionStore();

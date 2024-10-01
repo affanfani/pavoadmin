@@ -9,7 +9,6 @@ onBeforeMount(async () => {
 });
 
 const wholesalersGAs = computed(() => wholesalersGAsStore.wholesalersGAs);
-console.log("wholesalersGAs", wholesalersGAs.value);
 
 const details = ref([]);
 
@@ -33,7 +32,7 @@ const handleRowClick = (item) => {
     columnFilter
     :columns="[
       { key: 'show_details', label: '', filter: false },
-      { key: 'name', label: 'Name', filter: true, tdStyle: { width: '50%' } },
+      { key: 'name', label: 'Name', filter: true,},
       { key: 'uid', label: 'UID', filter: false },
     ]"
     clickableRows

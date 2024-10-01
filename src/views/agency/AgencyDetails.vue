@@ -23,7 +23,6 @@ onBeforeMount(async () => {
 
 // Get agency details from the store
 const agencyDetails = computed(() => agencyDetailsStore.agencyDetails);
-console.log("data getting:", agencyDetails);
 </script>
 
 <template>
