@@ -23,6 +23,12 @@ export default [
     name: 'Applications',
     to: '/applications',
     icon: 'cil-people',
+  },
+  {
+    component: 'CNavItem',
+    name: 'Wholesalers/GAs',
+    to: '/wholesalers-gas',
+    icon: 'cil-people',
     badge: {
       color: 'primary',
       text: 'NEW',
