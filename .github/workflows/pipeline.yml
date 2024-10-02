@@ -13,7 +13,7 @@ on:
 
 env:
   VITE_PAVO_API_URL_STAGING: "https://sub2.portal.api.pavoinsure.com"
-  VITE_PAVO_API_URL_PROD: "https://sub2.portal.api.pavoinsure.com"
+  VITE_PAVO_API_URL_PROD: "https://portal.api.pavoinsure.com"
 
 permissions:
   id-token: write # This is required for requesting the JWT

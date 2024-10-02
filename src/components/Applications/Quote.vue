@@ -11,18 +11,19 @@
           class="mb-4"
         >
           <CCard>
-            <CCardHeader>
-              <strong>Quote #{{ index + 1 }}</strong>
+            <CCardHeader class="d-flex justify-content-between">
+              <strong>Quote #{{ getQuoteNumber(status, index) }}</strong>
+              <strong>{{ quote.provider?.name }}</strong>
             </CCardHeader>
             <CCardBody>
               <CListGroup>
                 <CListGroupItem
-                  ><strong>Quote ID:</strong> {{ quote.quoteId }}</CListGroupItem
+                  ><strong>Quote Number:</strong> {{ JSON.parse(quote.externalIdentifiers.replace(/'/g, '"')).QuoteNumber }}</CListGroupItem
                 >
                 <!-- Status with Badge -->
                 <CListGroupItem>
                   <strong>Status:</strong>
-                  <CBadge class="ms-2" :color="getBadgeColor(quote.status)" size="lg">
+                  <CBadge class="ms-2" :color="getBadgeColor(quote.status)">
                     {{ quote.status }}
                   </CBadge>
                 </CListGroupItem>
@@ -35,10 +36,7 @@
                   ><strong>APR:</strong>
                   {{ quote.apr ? quote.apr + "%" : "N/A" }}</CListGroupItem
                 >
-                <CListGroupItem
-                  ><strong>Interest Rate:</strong>
-                  {{ quote.interestRate }}%</CListGroupItem
-                >
+                
                 <CListGroupItem
                   ><strong>Finance Charge:</strong> {{
                     formatCurrency(quote.financeCharge)
@@ -78,7 +76,7 @@
                 >
               </CListGroup>
             </CCardBody>
-            <CCardFooter>
+            <CCardFooter class="d-flex justify-content-between">
               <CButton
                 :href="isValidUrl(quote.quoteUrl) ? quote.quoteUrl : null"
                 target="_blank"
@@ -87,6 +85,7 @@
               >
                 View Quote
               </CButton>
+              <span><strong>ID:</strong> {{ quote.quoteId }}</span>
             </CCardFooter>
           </CCard>
         </CCol>
@@ -123,7 +122,7 @@ const getBadgeColor = (status) => {
     case "created":
       return "warning";
     case "selected":
-      return "primary";
+      return "secondary";
     case "accepted":
       return "success";
   }
@@ -131,5 +130,16 @@ const getBadgeColor = (status) => {
 
 const filteredQuotes = (status) => {
   return props.quotes.filter(quote => quote.status === status);
+};
+
+const getQuoteNumber = (status, index) => {
+  const statusOrder = ['accepted', 'selected', 'created'];
+  let quoteNumber = index + 1;
+  
+  for (let i = 0; i < statusOrder.indexOf(status); i++) {
+    quoteNumber += filteredQuotes(statusOrder[i]).length;
+  }
+  
+  return quoteNumber;
 };
 </script>
