@@ -1,31 +1,20 @@
 <script setup>
-import { ref, watch } from 'vue';
-import { CToaster, CToast, CToastHeader, CToastBody } from '@coreui/vue';
+import { ref, computed } from 'vue';
 import { useToastStore } from '@/stores/toastStore';
 
-// State for toasts
-const toasts = ref([]);
 const toastStore = useToastStore();
+
+// Compute toasts directly from the store
+const toasts = computed(() => toastStore.getToastNotifications.map(notification => ({
+  title: notification.header,
+  content: notification.body,
+  timestamp: notification.timestamp
+})));
 
 // Function to remove a toast
 const removeToast = (index) => {
-  toasts.value.splice(index, 1);
+  toastStore.removeNotification(index);
 };
-
-// Watch the toast notifications from the store
-watch(
-  () => toastStore.toastNotifications,
-  (newNotifications) => {
-    // Update local toasts array with new notifications
-    newNotifications.forEach(notification => {
-      toasts.value.push({
-        title: notification.header,
-        content: notification.body,
-      });
-    });
-  },
-  { deep: true }
-);
 </script>
 
 <template>

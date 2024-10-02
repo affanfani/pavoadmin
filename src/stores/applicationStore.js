@@ -76,7 +76,6 @@ export const useApplicationStore = defineStore("application", {
       } finally {
         this.isLoading = false;
       }
-      console.log(this.applicationDetails);
     },
   },
 

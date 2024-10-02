@@ -2,6 +2,11 @@
 import { onBeforeMount } from 'vue'
 import { useColorModes } from '@coreui/vue-pro'
 
+import { computed } from "vue";
+import { useAuthStore } from "@/stores/authStore";
+import MainLoader from "@/components/Loader/MainLoader.vue";
+import ToastNotifications from "@/components/ToastNotifications.vue";
+
 import { useThemeStore } from '@/stores/theme.js'
 
 const { isColorModeSet, setColorMode } = useColorModes(
@@ -28,9 +33,17 @@ onBeforeMount(() => {
 
   setColorMode(currentTheme.theme)
 })
+
+// Loading Stores
+const authStore = useAuthStore();
+
+// Check if user is loggedIn
+const authIsLoading = computed(() => authStore.getAuthIsLoading);
 </script>
 
 <template>
+  <MainLoader v-if="authIsLoading" />
+  <ToastNotifications />
   <router-view />
 </template>
 
