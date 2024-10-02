@@ -8,7 +8,7 @@ export const useToastStore = defineStore("toast", {
 
   actions: {
     removeNotification(index) {
-      delete this.toastNotifications[index];
+      this.toastNotifications.splice(index, 1);
     },
     showToastNotification(header, body) {
       const currentTimestamp = new Date().getTime();

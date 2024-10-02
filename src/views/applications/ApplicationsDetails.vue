@@ -12,8 +12,6 @@ const id = route.params.id;
 const isLoading = ref(true);
 
 onBeforeMount(async () => {
-
-  console.log("Hello");
   try {
     await applicationStore.fetchApplicationDetails(id);
   } catch (error) {
@@ -43,34 +41,47 @@ const applicationDetails = computed(() => applicationStore.applicationDetails);
                 <h6 class="mb-0">Application_uid:</h6>
               </CCol>
               <CCol sm="9">
-                <p class="text-muted mb-0">{{ applicationDetails.applicationUid }}</p>
+                <p class="text-muted mb-0">
+                  {{ applicationDetails.applicationUid }}
+                </p>
               </CCol>
             </CRow>
-            <hr>
+            <hr />
             <CRow>
               <CCol sm="3">
                 <h6 class="mb-0">Agency Name:</h6>
               </CCol>
               <CCol sm="9">
-                <p class="text-muted mb-0">{{ applicationDetails.agencyName }}</p>
+                <p class="text-muted mb-0">
+                  {{ applicationDetails.agencyName }}
+                </p>
               </CCol>
             </CRow>
-            <hr>
+            <hr />
             <CRow>
               <CCol sm="3">
                 <h6 class="mb-0">Application Type:</h6>
               </CCol>
               <CCol sm="9">
-                <p class="text-muted mb-0">{{ applicationDetails.applicationType }}</p>
+                <p class="text-muted mb-0">
+                  {{ applicationDetails.applicationType }}
+                </p>
               </CCol>
             </CRow>
-            <hr>
+            <hr />
             <CRow>
               <CCol sm="3">
                 <h6 class="mb-0">Created At:</h6>
               </CCol>
               <CCol sm="9">
-                <p class="text-muted mb-0">{{ new Date(applicationDetails.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) }}</p>
+                <p class="text-muted mb-0">
+                  {{
+                    new Date(applicationDetails.createdAt).toLocaleDateString(
+                      "en-US",
+                      { year: "numeric", month: "long", day: "numeric" }
+                    )
+                  }}
+                </p>
               </CCol>
             </CRow>
           </CCardBody>
@@ -84,32 +95,42 @@ const applicationDetails = computed(() => applicationStore.applicationDetails);
                 <h6 class="mb-0">Contact Name:</h6>
               </CCol>
               <CCol sm="9">
-                <p class="text-muted mb-0">{{ applicationDetails.insured.contactName }}</p>
+                <p class="text-muted mb-0">
+                  {{ applicationDetails.insured.contactName }}
+                </p>
               </CCol>
             </CRow>
-            <hr>
+            <hr />
             <CRow>
               <CCol sm="3">
                 <h6 class="mb-0">Business Address:</h6>
               </CCol>
               <CCol sm="9">
                 <p class="text-muted mb-0">
-                  {{ applicationDetails.insured.businessAddress.address1 }}<br>
-                  <template v-if="applicationDetails.insured.businessAddress.address2">
-                    {{ applicationDetails.insured.businessAddress.address2 }}<br>
+                  {{ applicationDetails.insured.businessAddress.address1
+                  }}<br />
+                  <template
+                    v-if="applicationDetails.insured.businessAddress.address2"
+                  >
+                    {{ applicationDetails.insured.businessAddress.address2
+                    }}<br />
                   </template>
-                  {{ applicationDetails.insured.businessAddress.city }}, {{ applicationDetails.insured.businessAddress.state }} {{ applicationDetails.insured.businessAddress.zip }}<br>
+                  {{ applicationDetails.insured.businessAddress.city }},
+                  {{ applicationDetails.insured.businessAddress.state }}
+                  {{ applicationDetails.insured.businessAddress.zip }}<br />
                   {{ applicationDetails.insured.businessAddress.country }}
                 </p>
               </CCol>
             </CRow>
-            <hr>
+            <hr />
             <CRow>
               <CCol sm="3">
                 <h6 class="mb-0">Contact Phone:</h6>
               </CCol>
               <CCol sm="9">
-                <p class="text-muted mb-0">{{ applicationDetails.insured.contactPhone }}</p>
+                <p class="text-muted mb-0">
+                  {{ applicationDetails.insured.contactPhone }}
+                </p>
               </CCol>
             </CRow>
           </CCardBody>

@@ -29,6 +29,12 @@ export default [
     name: 'Wholesalers/GAs',
     to: '/wholesalers-gas',
     icon: 'cil-people',
+  },
+  {
+    component: 'CNavItem',
+    name: 'Carriers',
+    to: '/carriers',
+    icon: 'cil-people',
     badge: {
       color: 'primary',
       text: 'NEW',

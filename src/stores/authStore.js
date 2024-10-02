@@ -29,7 +29,6 @@ export const useAuthStore = defineStore("auth", {
           } 
         })
         .catch((e) => {
-          console.log(e)
           toast.showToastNotification('Login Error', e?.response?.statusText ?? 'Unauthorized')
         });
       return true;
