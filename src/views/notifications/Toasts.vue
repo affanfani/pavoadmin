@@ -20,7 +20,7 @@ const removeToast = (index) => {
 <template>
   <CToaster class="p-3" placement="top-end">
     <CToast v-for="(toast, index) in toasts" :key="index" :visible="true" @close="removeToast(index)">
-      <CToastHeader  closeButton>
+      <CToastHeader class="text-white bg-primary" closeButton>
         <span class="me-auto fw-bold" >{{ toast.title }}</span>
         <small>Just now</small>
       </CToastHeader>

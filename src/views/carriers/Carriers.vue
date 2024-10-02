@@ -1,11 +1,20 @@
 <script setup>
 import { computed, ref, onBeforeMount } from "vue";
 import { useCarrierStore } from "@/stores/carriers";
+import { useToastStore } from "@/stores/toastStore";
 
 const carriersStore = useCarrierStore();
+const isLoading = ref(true);
+const toastStore = useToastStore();
 
 onBeforeMount(async () => {
-  await carriersStore.fetchCarriers();
+  try {
+    await carriersStore.fetchCarriers();
+  } catch (error) {
+    toastStore.showToastNotification("Error fetching carriers:", error);
+  } finally {
+    isLoading.value = false;
+  }
 });
 
 const carriers = computed(() => carriersStore.carriers);
@@ -24,20 +33,23 @@ const toggleDetails = (item) => {
 const handleRowClick = (item) => {
   toggleDetails(item);
 };
+
+const columns = [
+        { key: 'show_details', label: '', filter: false, sorter: false, _style: { width: '5%' } },
+        { key: 'name', label: 'Name', filter: true, sorter: true, _style: { width: '20%' } },
+        { key: 'uid', label: 'UID', filter: false, sorter: true, _style: { width: '10%' } },
+      ]
 </script>
 <template>
     <CSmartTable
       :activePage="1"
       columnFilter
-      :columns="[
-        { key: 'show_details', label: '', filter: false },
-        { key: 'name', label: 'Name', filter: true, },
-        { key: 'uid', label: 'UID', filter: false },
-      ]"
+      :columns="columns"
       clickableRows
       :items="carriers"
       :itemsPerPage="100"
       pagination
+      columnSorter
       :pagination="{ external: true }"
       :tableBodyProps="{
         className: 'align-middle',
@@ -46,6 +58,7 @@ const handleRowClick = (item) => {
         striped: true,
         hover: true,
       }"
+      :loading="isLoading"
       @row-click="handleRowClick" 
     >
       <template #show_details="{ item }">

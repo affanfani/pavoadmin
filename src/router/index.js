@@ -13,7 +13,7 @@ import DefaultLayout from "../layouts/DefaultLayout.vue";
 import ChildLayout from "../layouts/ChildLayout.vue";
 import Agencytable from "../views/agency/Agencytable.vue";
 import AgencyDetails from "../views/agency/AgencyDetails.vue";
-import applications from "../views/applications/applications.vue";
+import Applications from "../views/applications/Applicationstable.vue"
 import ApplicationsDetails from "../views/applications/ApplicationsDetails.vue";
 import Wholesalers_GAs from "../views/wholesalers_GAs/Wholesalers_GAs.vue";
 import Carriers from "../views/carriers/Carriers.vue";
@@ -87,7 +87,7 @@ const router = createRouter({
             {
               path: "", 
               name: "", 
-              component: applications, 
+              component: Applications, 
             },
             {
               path: ":id", 
