@@ -11,7 +11,7 @@ const sidebar = useSidebarStore()
 
 <template>
   <CSidebar
-    class="border-end"
+    class="bg-dark-gradient border-end"
     colorScheme="dark"
     position="fixed"
     :unfoldable="sidebar.unfoldable"
@@ -26,11 +26,9 @@ const sidebar = useSidebarStore()
   </CSidebarBrand>
 </RouterLink>
       <CCloseButton class="d-lg-none" dark @click="sidebar.toggleVisible()" />
+      <CSidebarToggler @click="sidebar.toggleUnfoldable()" />
     </CSidebarHeader>
     <AppSidebarNav />
-    <CSidebarFooter class="border-top d-none d-lg-flex">
-      <CSidebarToggler @click="sidebar.toggleUnfoldable()" />
-    </CSidebarFooter>
   </CSidebar>
 </template>
 

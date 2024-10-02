@@ -2,7 +2,9 @@
 import { onMounted, ref } from 'vue'
 import { CChart } from '@coreui/vue-chartjs'
 import { getStyle } from '@coreui/utils'
+import { useTranslation } from 'i18next-vue'
 
+const { t } = useTranslation()
 const widgetChartRef1 = ref()
 const widgetChartRef2 = ref()
 
@@ -24,21 +26,22 @@ onMounted(() => {
 <template>
   <CRow :xs="{ gutter: 4 }">
     <CCol :sm="6" :xl="4" :xxl="3">
-      <CWidgetStatsA color="primary">
+      <CWidgetStatsA color="primary-gradient">
         <template #value
           >26K
           <span class="fs-6 fw-normal"> (-12.4% <CIcon icon="cil-arrow-bottom" />) </span>
         </template>
-        <template #title>Users</template>
+        <template #title>{{ t('users') }}</template>
         <template #action>
           <CDropdown placement="bottom-end">
             <CDropdownToggle color="transparent" class="p-0 text-white" :caret="false">
               <CIcon icon="cil-options" class="text-white" />
             </CDropdownToggle>
             <CDropdownMenu>
-              <CDropdownItem href="#">Action</CDropdownItem>
-              <CDropdownItem href="#">Another action</CDropdownItem>
-              <CDropdownItem href="#">Something else here</CDropdownItem>
+              <CDropdownItem href="#">{{ t('action') }}</CDropdownItem>
+              <CDropdownItem href="#">{{ t('anotherAction') }}</CDropdownItem>
+              <CDropdownItem href="#">{{ t('somethingElseHere') }}</CDropdownItem>
+              <CDropdownItem href="#" disabled>{{ t('disabledAction') }}</CDropdownItem>
             </CDropdownMenu>
           </CDropdown>
         </template>
@@ -49,7 +52,15 @@ onMounted(() => {
             style="height: 70px"
             ref="widgetChartRef1"
             :data="{
-              labels: ['January', 'February', 'March', 'April', 'May', 'June', 'July'],
+              labels: [
+                t('january'),
+                t('february'),
+                t('march'),
+                t('april'),
+                t('may'),
+                t('june'),
+                t('july'),
+              ],
               datasets: [
                 {
                   label: 'My First dataset',
@@ -108,21 +119,22 @@ onMounted(() => {
       </CWidgetStatsA>
     </CCol>
     <CCol :sm="6" :xl="4" :xxl="3">
-      <CWidgetStatsA color="info">
+      <CWidgetStatsA color="info-gradient">
         <template #value
           >$6.200
           <span class="fs-6 fw-normal"> (40.9% <CIcon icon="cil-arrow-top" />) </span>
         </template>
-        <template #title>Income</template>
+        <template #title>{{ t('income') }}</template>
         <template #action>
           <CDropdown placement="bottom-end">
             <CDropdownToggle color="transparent" class="p-0 text-white" :caret="false">
               <CIcon icon="cil-options" class="text-white" />
             </CDropdownToggle>
             <CDropdownMenu>
-              <CDropdownItem href="#">Action</CDropdownItem>
-              <CDropdownItem href="#">Another action</CDropdownItem>
-              <CDropdownItem href="#">Something else here</CDropdownItem>
+              <CDropdownItem href="#">{{ t('action') }}</CDropdownItem>
+              <CDropdownItem href="#">{{ t('anotherAction') }}</CDropdownItem>
+              <CDropdownItem href="#">{{ t('somethingElseHere') }}</CDropdownItem>
+              <CDropdownItem href="#" disabled>{{ t('disabledAction') }}</CDropdownItem>
             </CDropdownMenu>
           </CDropdown>
         </template>
@@ -133,7 +145,15 @@ onMounted(() => {
             style="height: 70px"
             ref="widgetChartRef2"
             :data="{
-              labels: ['January', 'February', 'March', 'April', 'May', 'June', 'July'],
+              labels: [
+                t('january'),
+                t('february'),
+                t('march'),
+                t('april'),
+                t('may'),
+                t('june'),
+                t('july'),
+              ],
               datasets: [
                 {
                   label: 'My First dataset',
@@ -191,21 +211,22 @@ onMounted(() => {
       </CWidgetStatsA>
     </CCol>
     <CCol :sm="6" :xl="4" :xxl="3">
-      <CWidgetStatsA color="warning">
+      <CWidgetStatsA color="warning-gradient">
         <template #value
           >2.49%
           <span class="fs-6 fw-normal"> (84.7% <CIcon icon="cil-arrow-top" />) </span>
         </template>
-        <template #title>Conversion Rate</template>
+        <template #title>{{ t('conversionRate') }}</template>
         <template #action>
           <CDropdown placement="bottom-end">
             <CDropdownToggle color="transparent" class="p-0 text-white" :caret="false">
               <CIcon icon="cil-options" class="text-white" />
             </CDropdownToggle>
             <CDropdownMenu>
-              <CDropdownItem href="#">Action</CDropdownItem>
-              <CDropdownItem href="#">Another action</CDropdownItem>
-              <CDropdownItem href="#">Something else here</CDropdownItem>
+              <CDropdownItem href="#">{{ t('action') }}</CDropdownItem>
+              <CDropdownItem href="#">{{ t('anotherAction') }}</CDropdownItem>
+              <CDropdownItem href="#">{{ t('somethingElseHere') }}</CDropdownItem>
+              <CDropdownItem href="#" disabled>{{ t('disabledAction') }}</CDropdownItem>
             </CDropdownMenu>
           </CDropdown>
         </template>
@@ -215,7 +236,15 @@ onMounted(() => {
             class="mt-3"
             style="height: 70px"
             :data="{
-              labels: ['January', 'February', 'March', 'April', 'May', 'June', 'July'],
+              labels: [
+                t('january'),
+                t('february'),
+                t('march'),
+                t('april'),
+                t('may'),
+                t('june'),
+                t('july'),
+              ],
               datasets: [
                 {
                   label: 'My First dataset',
@@ -235,9 +264,6 @@ onMounted(() => {
               maintainAspectRatio: false,
               scales: {
                 x: {
-                  border: {
-                    display: false,
-                  },
                   display: false,
                 },
                 y: {
@@ -261,21 +287,22 @@ onMounted(() => {
       </CWidgetStatsA>
     </CCol>
     <CCol :sm="6" :xl="4" :xxl="3">
-      <CWidgetStatsA color="danger">
+      <CWidgetStatsA color="danger-gradient">
         <template #value
           >44K
           <span class="fs-6 fw-normal"> (-23.6% <CIcon icon="cil-arrow-bottom" />) </span>
         </template>
-        <template #title>Sessions</template>
+        <template #title>{{ t('sessions') }}</template>
         <template #action>
           <CDropdown placement="bottom-end">
             <CDropdownToggle color="transparent" class="p-0 text-white" :caret="false">
               <CIcon icon="cil-options" class="text-white" />
             </CDropdownToggle>
             <CDropdownMenu>
-              <CDropdownItem href="#">Action</CDropdownItem>
-              <CDropdownItem href="#">Another action</CDropdownItem>
-              <CDropdownItem href="#">Something else here</CDropdownItem>
+              <CDropdownItem href="#">{{ t('action') }}</CDropdownItem>
+              <CDropdownItem href="#">{{ t('anotherAction') }}</CDropdownItem>
+              <CDropdownItem href="#">{{ t('somethingElseHere') }}</CDropdownItem>
+              <CDropdownItem href="#" disabled>{{ t('disabledAction') }}</CDropdownItem>
             </CDropdownMenu>
           </CDropdown>
         </template>
@@ -286,22 +313,22 @@ onMounted(() => {
             style="height: 70px"
             :data="{
               labels: [
-                'January',
-                'February',
-                'March',
-                'April',
-                'May',
-                'June',
-                'July',
-                'August',
-                'September',
-                'October',
-                'November',
-                'December',
-                'January',
-                'February',
-                'March',
-                'April',
+                t('january'),
+                t('february'),
+                t('march'),
+                t('april'),
+                t('may'),
+                t('june'),
+                t('july'),
+                t('august'),
+                t('september'),
+                t('october'),
+                t('november'),
+                t('december'),
+                t('january'),
+                t('february'),
+                t('march'),
+                t('april'),
               ],
               datasets: [
                 {
