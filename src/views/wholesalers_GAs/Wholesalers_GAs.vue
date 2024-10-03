@@ -1,11 +1,19 @@
 <script setup>
 import { computed, ref, onBeforeMount } from "vue";
 import { useWholesalersGAsStore } from "@/stores/Wholesalers-GAs";
-
+import { useToastStore } from "@/stores/toastStore";
 const wholesalersGAsStore = useWholesalersGAsStore();
+const isLoading = ref(true);
+const toastStore = useToastStore();
 
 onBeforeMount(async () => {
-  await wholesalersGAsStore.fetchWholesalersGAs();
+  try {
+    await wholesalersGAsStore.fetchWholesalersGAs();
+  } catch (error) {
+    toastStore.showToastNotification("Error fetching wholesalers/GAs:", error);
+  } finally {
+    isLoading.value = false;
+  }
 });
 
 const wholesalersGAs = computed(() => wholesalersGAsStore.wholesalersGAs);
@@ -24,20 +32,24 @@ const toggleDetails = (item) => {
 const handleRowClick = (item) => {
   toggleDetails(item);
 };
+
+const columns = [
+      { key: 'show_details', label: '', filter: false, sorter: false, _style: { width: '5%' } },
+      { key: 'name', label: 'Name', filter: true, sorter: true, _style: { width: '20%' } },
+      { key: 'uid', label: 'UID', filter: false, sorter: true, _style: { width: '10%' } },
+    ]
 </script>
 
 <template>
   <CSmartTable
     :activePage="1"
     columnFilter
-    :columns="[
-      { key: 'show_details', label: '', filter: false },
-      { key: 'name', label: 'Name', filter: true,},
-      { key: 'uid', label: 'UID', filter: false },
-    ]"
+    :columns="columns"
     clickableRows
     :items="wholesalersGAs"
-    :itemsPerPage="100"
+    :itemsPerPage="20"
+    itemsPerPageSelect
+    :itemsPerPageOptions="[20, 50, 100]"
     pagination
     :pagination="{ external: true }"
     :tableBodyProps="{
@@ -47,7 +59,9 @@ const handleRowClick = (item) => {
       striped: true,
       hover: true,
     }"
+    :loading="isLoading"
     @row-click="handleRowClick" 
+    columnSorter
   >
     <template #show_details="{ item }">
       <td class="py-2">
