@@ -114,7 +114,9 @@ const columns = [
   <CSmartTable
     :columns="columns"
     :items="allAgencies"
-    :itemsPerPage="50"
+    :itemsPerPage="20"
+    itemsPerPageSelect
+    :itemsPerPageOptions="[20, 50, 100]"
     columnFilter
     columnSorter
     pagination

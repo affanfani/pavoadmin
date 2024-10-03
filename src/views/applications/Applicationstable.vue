@@ -3,6 +3,7 @@ import { ref, onBeforeMount, computed } from "vue";
 import { useApplicationStore } from "../../stores/applicationStore";
 import { useToastStore } from "../../stores/toastStore";
 import { useRouter } from "vue-router";
+import { number } from "yup";
 
 const router = useRouter();
 
@@ -73,7 +74,9 @@ const columns = [
   <CSmartTable
     :columns="columns"
     :items="filteredApplications"
-    :itemsPerPage="30"
+    :itemsPerPage="20"
+    itemsPerPageSelect
+    :itemsPerPageOptions="[20, 50, 100]"
     :columnFilter="{ external: false }"
     columnSorter
     :pagination="{ external: false }"
@@ -86,6 +89,7 @@ const columns = [
       className: 'align-middle',
     }"
     :loading="isLoading"
+    
   >
     <template #actions="{ item }">
       <td class="py-2">
