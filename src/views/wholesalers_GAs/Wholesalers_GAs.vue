@@ -47,7 +47,9 @@ const columns = [
     :columns="columns"
     clickableRows
     :items="wholesalersGAs"
-    :itemsPerPage="100"
+    :itemsPerPage="20"
+    itemsPerPageSelect
+    :itemsPerPageOptions="[20, 50, 100]"
     pagination
     :pagination="{ external: true }"
     :tableBodyProps="{
