@@ -17,9 +17,6 @@ const validationSchema = yup.object({
   email: yup.string().required('Email is required').email('Invalid email format').label('Email'),
 });
 
-
-
-
 // Define the onSubmit function
 const onSubmit = async () => {
   errorMessage.value = ''; 
@@ -36,8 +33,9 @@ const onSubmit = async () => {
     disableForm.value = false;
     signinBtnText.value = 'Sign In';
   } catch (error) {
-      errorMessage.value = error.errors[0]; 
-    
+    errorMessage.value = error.errors[0]; 
+    disableForm.value = false;
+    signinBtnText.value = 'Sign In';
   }
 };
 
@@ -52,8 +50,7 @@ const onSubmit = async () => {
           <CCardGroup>
             <CCard class="p-4">
               <CCardBody>
-                <CForm>
-                  <CForm @submit.prevent="onSubmit"></CForm>
+                <CForm @submit.prevent="onSubmit">
                   <h1>Login</h1>
                   <p class="text-body-secondary">Sign In to Admin Dashboard</p>
                   <CInputGroup class="mb-3">

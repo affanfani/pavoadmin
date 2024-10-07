@@ -17,7 +17,7 @@ import AppSidebar from '@/components/AppSidebar.vue'
           <router-view />
         </CContainer>
       </div>
-      <AppFooter />
+      <AppFooter class="mt-2"/>
     </div>
   </div>
   <AppAside />
