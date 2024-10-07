@@ -3,7 +3,6 @@ import { ref, onBeforeMount, computed } from "vue";
 import { useApplicationStore } from "../../stores/applicationStore";
 import { useToastStore } from "../../stores/toastStore";
 import { useRouter } from "vue-router";
-import { number } from "yup";
 
 const router = useRouter();
 
@@ -68,6 +67,8 @@ const columns = [
       { key: 'actions', label: '', filter: false, _style: {width: '5%' }, sorter: false},
     ]
 
+  const totalPages = computed(() => Math.max(Math.ceil(records.value / itemsPerPage.value), 1));
+
 </script>
 
 <template>
@@ -80,19 +81,25 @@ const columns = [
     :columnFilter="{ external: false }"
     columnSorter
     :pagination="{ external: false }"
+    @active-page-change="(_activePage) => {
+      activePage = _activePage;
+    }"
+    @items-per-page-change="(_itemsPerPage) => {
+      itemsPerPage = _itemsPerPage;
+    }"
     :tableProps="{
       striped: true,
       hover: true,
       responsive: true,
     }"
     :tableBodyProps="{
-      className: 'align-middle',
+      className: 'align-middle text-center',
     }"
     :loading="isLoading"
     
   >
     <template #actions="{ item }">
-      <td class="py-2">
+      <td class="py-2 text-center">
         <CButton
           color="primary"
           variant="outline"

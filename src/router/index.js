@@ -32,16 +32,6 @@ const router = createRouter({
       component: MainLogin,
     },
     {
-      path: "/404",
-      name: "page404",
-      component: Page404,
-    },
-    {
-      path: "/500",
-      name: "page500",
-      component: Page500,
-    },
-    {
       // Catch Magic Link Auth redirect
       path: "/auth/magiclink",
       name: "authMagicLink",
@@ -64,11 +54,11 @@ const router = createRouter({
           path: "/agencies",
           name: "agencies",
           component: ChildLayout,
-          redirect: { name: "agencies-details" },
+          redirect: { name: "agencies-overview" },
           children: [
             {
               path: "",
-              name: "",
+              name: "agencies-overview",
               component: Agencytable,
             },
             {
@@ -82,11 +72,11 @@ const router = createRouter({
           path: "/applications",
           name: "applications",
           component: ChildLayout,
-          redirect: { name: "applications-details" }, 
+          redirect: { name: "applications-overview" }, 
           children: [
             {
               path: "", 
-              name: "", 
+              name: "applications-overview", 
               component: Applications, 
             },
             {
@@ -100,11 +90,11 @@ const router = createRouter({
           path: "/wholesalers-gas",
           name: "wholesalers-gas",
           component: ChildLayout,
-          redirect: { name: "wholesalers-gas" }, 
+          redirect: { name: "wholesalers-gas-overview" }, 
           children: [
             {
               path: "", 
-              name: "", 
+              name: "wholesalers-gas-overview", 
               component: Wholesalers_GAs, 
             }
           ]
@@ -113,11 +103,11 @@ const router = createRouter({
           path: "/carriers",
           name: "carriers",
           component: ChildLayout,
-          redirect: { name: "carriers" }, 
+          redirect: { name: "carriers-overview" }, 
           children: [
             {
               path: "", 
-              name: "", 
+              name: "carriers-overview", 
               component: Carriers, 
             }
           ]
