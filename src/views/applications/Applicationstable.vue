@@ -5,7 +5,6 @@ import { useToastStore } from "../../stores/toastStore";
 import { useRouter } from "vue-router";
 
 const router = useRouter();
-
 const applicationStore = useApplicationStore();
 const isLoading = ref(true);
 
@@ -20,84 +19,90 @@ onBeforeMount(async () => {
   }
 });
 
-const StatusText = {
-  created: "Select Quote",
-  quoteAccepted: "Awaiting Insured",
-  pendingApproval: "Pending Approval",
-  activated: "Active",
-  latePayment: "Late Payment",
-  intentToCancel: "Intent to Cancel",
-  canceled: "Canceled",
+const allApplications = computed(() => applicationStore.allApplications);
+
+const columns = [
+  { key: 'insuredName', label: 'Insured Name', filter: true, _style: {width: '25%' }},
+  { key: 'agencyName', label: 'Agency Name', filter: true, _style: {width: '25%' }},
+  { key: 'selectedQuotes', label: 'Quotes', filter: false, _style: {width: '10%' }},
+  { key: 'status', label: 'Status', filter: false, _style: {width: '15%' }},
+  { key: 'createdAt', label: 'Signup Date', filter: false, _style: {width: '15%' }},
+  { key: 'actions', label: '', filter: false, _style: {width: '10%' }, sorter: false},
+];
+
+const getStatusText = (status) => {
+  const StatusText = {
+    created: "Select Quote",
+    quoteAccepted: "Waiting for Insured",
+    pendingApproval: "Pending Approval",
+    activated: "Active",
+    latePayment: "Late Payment",
+    intentToCancel: "Intent to Cancel",
+    canceled: "Canceled",
+  };
+  return StatusText[status] || status;
 };
 
-const getStatusText = (status) => StatusText[status] || status;
-
-
-const allApplications = computed(() => applicationStore.allApplications);
+const getBadgeClass = (status) => {
+  switch (status) {
+    case 'Select Quote': 
+      return 'status-bg-select'; 
+    case 'Waiting for Insured': 
+      return 'status-bg-signatures';
+    case 'Pending Approval': 
+      return 'status-bg-pending';
+    case 'Active': 
+      return 'status-bg-activated';
+    case 'Late Payment':
+      return 'status-bg-late';
+    case 'Intent to Cancel': 
+      return 'status-bg-intent'; 
+    case 'Canceled':
+      return 'status-bg-cancelled'; 
+    default:
+      return ''; 
+  }
+};
 
 function handleDetails(id) {
   router.push({ name:"applications-details", params: { id } });
 }
-
-const filteredApplications = computed(() => {
-  return allApplications.value.map(app => ({
-    ...app,
-    insuredName: app.insured.name,
-    agencyName: app.agency.name,
-    status: getStatusText(app.status),
-    createdAt: new Date(app.createdAt).toLocaleString('en-US', { 
-      year: 'numeric', 
-      month: '2-digit', 
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false
-    }).replace(',', '')
-  }));
-});
-
-const columns = [
-      { key: 'id', label: '#',filter: false, _style: {width: '5%' }, sorter: false},
-      { key: 'version', label: 'Version',filter: false, _style: {width: '10%' }},
-      { key: 'insuredName', label: 'Insured Name', filter: true, _style: {width: '20%' }},
-      { key: 'agencyName', label: 'Agency Name', filter: true, _style: {width: '20%' }},
-      { key: 'selectedQuotes', label: 'Quotes', filter: false, _style: {width: '10%' }},
-      { key: 'status', label: 'Status', filter: false, _style: {width: '15%' }},
-      { key: 'createdAt', label: 'Signup Date',filter: false, _style: {width: '15%' }},
-      { key: 'actions', label: '', filter: false, _style: {width: '5%' }, sorter: false},
-    ]
-
-  const totalPages = computed(() => Math.max(Math.ceil(records.value / itemsPerPage.value), 1));
-
 </script>
 
 <template>
   <CSmartTable
     :columns="columns"
-    :items="filteredApplications"
+    :items="allApplications.map(app => ({
+      id: app.id,
+      insuredName: app.insured.name,
+      agencyName: app.agency.name,
+      selectedQuotes: app.selectedQuotes,
+      status: getStatusText(app.status),
+      createdAt: new Date(app.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', '')
+    }))"
     :itemsPerPage="20"
     itemsPerPageSelect
     :itemsPerPageOptions="[20, 50, 100]"
-    :columnFilter="{ external: false }"
+    columnFilter
     columnSorter
-    :pagination="{ external: false }"
-    @active-page-change="(_activePage) => {
-      activePage = _activePage;
-    }"
-    @items-per-page-change="(_itemsPerPage) => {
-      itemsPerPage = _itemsPerPage;
-    }"
+    pagination
     :tableProps="{
       striped: true,
       hover: true,
       responsive: true,
     }"
+    :loading="isLoading"
     :tableBodyProps="{
       className: 'align-middle text-center',
     }"
-    :loading="isLoading"
-    
   >
+
+  <template #status="{ item }">
+  <td>
+    <CBadge :class="getBadgeClass(item.status)">{{ getStatusText(item.status) }}</CBadge>
+  </td>
+</template>
+
     <template #actions="{ item }">
       <td class="py-2 text-center">
         <CButton
@@ -113,21 +118,3 @@ const columns = [
     </template>
   </CSmartTable>
 </template>
-
-<style scoped>
-.form-control {
-  max-width: 100%;
-  font-size: 0.875rem;
-}
-
-.table {
-  table-layout: fixed;
-  width: 100%;
-}
-
-.table th, .table td {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-</style>

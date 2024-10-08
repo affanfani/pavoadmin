@@ -149,6 +149,9 @@ const columns = [
         </div>
       </td>
     </template>
+    <template #signupDate="{ item }">
+      <td class="text-center">{{ new Date(item.signupDate).toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', '')}}</td>
+    </template>
 
     <template #actions="{ item }">
       <td class="py-2 text-center">
