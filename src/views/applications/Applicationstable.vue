@@ -65,7 +65,7 @@ const getBadgeClass = (status) => {
 };
 
 function handleDetails(id) {
-  router.push({ name:"applications-details", params: { id } });
+  router.push({ name:"Applications Details", params: { id } });
 }
 </script>
 

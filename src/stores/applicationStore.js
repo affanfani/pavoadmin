@@ -77,6 +77,41 @@ export const useApplicationStore = defineStore("application", {
         this.isLoading = false;
       }
     },
+
+    async updateApplicationStatus(id, accountNumber) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+
+      this.isLoading = true;
+
+      try {
+        const response = await axios.patch(
+          `${
+            import.meta.env.VITE_PAVO_API_URL
+          }/api/v1/admin/applications/status/${id}`,
+          { account_number: accountNumber },
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        );
+        if (response.status === 200) {
+          console.log("working fine");
+        }
+      } catch (e) {
+        if (e.response && e.response.status === 401) {
+          const toastStore = useToastStore();
+          toastStore.showToastNotification(
+            "Session Expired",
+            "Your session has expired. Please sign in again."
+          );
+          authStore.signOutUser();
+        }
+      } finally {
+        this.isLoading = false;
+      }
+    },
   },
 
   getters: {
