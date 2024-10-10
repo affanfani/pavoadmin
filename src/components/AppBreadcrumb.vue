@@ -14,7 +14,7 @@ const getBreadcrumbs = () => {
     if(route.path.includes(":id") && routeParams.id){
       return {
         active: true,
-        name: routeParams.id,
+        name: route.name,
         path: `${router.options.history.base}${route.path}`,
       }
     }
@@ -51,7 +51,7 @@ watch(
   <CBreadcrumb>
     <CBreadcrumbItem
       v-for="item in breadcrumbs"
-      :key="item"
+      :key="item.name"
       :href="item.active ? '' : item.path"
       :active="item.active"
     >

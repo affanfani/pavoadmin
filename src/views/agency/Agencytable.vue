@@ -37,8 +37,8 @@ const handleApprovalChange = async (agencyId, isApproved) => {
   }
 };
 
-function handleEdit(id) {
-  router.push({ name: 'agencies-details', params: { id } });
+function handleDetails(id) {
+  router.push({ name: 'Agencies Details', params: { id } });
 }
 
 // Define columns
@@ -160,7 +160,7 @@ const columns = [
           variant="outline"
           square
           size="sm"
-          @click="handleEdit(item.id)"
+          @click="handleDetails(item.id)"
         >
           Details
         </CButton>
