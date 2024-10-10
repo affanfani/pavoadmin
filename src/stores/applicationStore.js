@@ -8,6 +8,7 @@ export const useApplicationStore = defineStore("application", {
     allApplications: [],
     applicationDetails: null,
     isLoading: false,
+    quoteStatus: null
   }),
 
   actions: {
@@ -112,6 +113,48 @@ export const useApplicationStore = defineStore("application", {
         this.isLoading = false;
       }
     },
+
+    async updateQuoteStatus(id, uid, status) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+
+      this.isLoading = true;
+
+      try {
+        const response = await axios.patch(
+          `${
+            import.meta.env.VITE_PAVO_API_URL
+          }/api/v1/admin/applications/${id}/quote/status/${uid}`,
+          { status: status },
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        );
+        if (response.status === 200) {
+          this.quoteStatus = response.data
+          console.log("this is working", status)
+        }
+      } catch (e) {
+        if (e.response && e.response.status === 401) {
+          const toastStore = useToastStore();
+          toastStore.showToastNotification(
+            "Session Expired",
+            "Your session has expired. Please sign in again."
+          );
+          authStore.signOutUser();
+        } else if (e.response && e.response.status === 400) {
+          const toastStore = useToastStore();
+          toastStore.showToastNotification(
+            "Quote Status Update Error",
+            e.response.data.detail
+          );
+        }
+      } finally {
+        this.isLoading = false;
+      }
+    },
   },
 
   getters: {
@@ -121,5 +164,8 @@ export const useApplicationStore = defineStore("application", {
     getApplicationDetails(state) {
       return state.applicationDetails;
     },
+    getQuoteStatus(state){
+      return state.quoteStatus
+    }
   },
 });
