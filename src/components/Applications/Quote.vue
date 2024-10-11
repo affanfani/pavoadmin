@@ -3,6 +3,7 @@ import { ref } from "vue";
 import { useToastStore } from "../../stores/toastStore";
 import { useApplicationStore } from "../../stores/applicationStore";
 import { useRoute } from "vue-router";
+import { capitalizeFirstLetter } from "../../utils/capitalizeFirstLetter"
 
 const route = useRoute()
 const toastStore = useToastStore();
@@ -12,7 +13,6 @@ const Confirmation = ref(false)
 const selectedQuote = ref(null);
 const status = ref('');
 const id = route.params.id;
-console.log("id:", id)
 
 import { formatCurrency } from "@/utils/format";
 const props = defineProps({
@@ -62,19 +62,26 @@ const openModal = (quote) => {
   selectedQuote.value = quote;
   status.value = quote.status; 
   popUpModel.value = true;
-  Confirmation.value = false; // Ensure Confirmation modal is not visible initially
+  Confirmation.value = false;
 };
 
 // Function to update the quote status
 const updateQuoteStatus = async (uid) => {
   try {
-    await applicationStore.updateQuoteStatus(id, uid, status.value);
-    location.reload();  
+    const response = await applicationStore.updateQuoteStatus(id, uid, status.value);
+    if(response && response.status === 200){
+      const quoteToUpdate = props.quotes.find(quote => quote.quoteUid === uid);
+      if (quoteToUpdate) {
+        quoteToUpdate.status = status.value;
+      }
+    
+      toastStore.showToastNotification("Quote status updated successfully");
+    }
   } catch (error) {
     toastStore.showToastNotification("Error updating quote status:", error);
   } finally {
     popUpModel.value = false;
-    Confirmation.value = false; // Ensure both modals are closed after update
+    Confirmation.value = false;
   }
 };
 </script>
@@ -93,7 +100,7 @@ const updateQuoteStatus = async (uid) => {
         >
           <CCard>
             <CCardHeader class="d-flex justify-content-between">
-              <strong>Quote #{{ getQuoteNumber(status, index) }}</strong>
+              <strong>Quote # {{ getQuoteNumber(status, index) }}</strong>
               <strong>{{ quote.provider?.name }}</strong>
             </CCardHeader>
             <CCardBody>
@@ -106,7 +113,7 @@ const updateQuoteStatus = async (uid) => {
                 <CListGroupItem>
                   <strong>Status:</strong>
                   <CBadge class="ms-2" :color="getBadgeColor(quote.status)">
-                    {{ quote.status }}
+                    {{ capitalizeFirstLetter(quote.status) }}
                   </CBadge>
                   <a
                     href="#"
@@ -115,7 +122,7 @@ const updateQuoteStatus = async (uid) => {
                     >Update</a>
                 </CListGroupItem>
                 <CListGroupItem><strong>Amount Financed:</strong> {{ formatCurrency(quote.amountFinanced) }}</CListGroupItem>
-                <CListGroupItem><strong>APR:</strong> {{ quote.apr ? quote.apr + "%" : "N/A" }}</CListGroupItem>
+                <CListGroupItem><strong>APR:</strong> {{ quote.apr ? quote.apr + " %" : "N/A" }}</CListGroupItem>
                 <CListGroupItem><strong>Finance Charge:</strong> {{ formatCurrency(quote.financeCharge) }}</CListGroupItem>
                 <CListGroupItem><strong>Due at Signing:</strong> {{ formatCurrency(quote.dueAtSigning) }}</CListGroupItem>
                 <CListGroupItem>
@@ -198,9 +205,29 @@ const updateQuoteStatus = async (uid) => {
     @close="() => { Confirmation = false }"
     aria-labelledby="VerticallyCenteredExample2"
   >
-    <CModalHeader>
-      <CModalTitle>Are you sure you want to change the Status</CModalTitle>
+    <CModalHeader class="primary">
+      <CModalTitle class="text-center">Are you sure you want to change? </CModalTitle>
     </CModalHeader>
+    <CModalBody class="text-center">
+
+      <div class="mb-3">
+        <strong>Quote Number:</strong> {{ JSON.parse(selectedQuote.externalIdentifiers.replace(/'/g, '"')).QuoteNumber }}
+      </div>
+      <div class="mb-3">
+        <strong>Provider Name:</strong> {{ selectedQuote.provider.name }}
+      </div>
+      <div class="mb-3 d-flex justify-content-center gap-2">
+        <CBadge class="d-flex justify-content-center align-items-center" :color="getBadgeColor(selectedQuote.status)">
+          {{ capitalizeFirstLetter(selectedQuote.status) }}
+        </CBadge>
+        <span>
+          <CIcon icon="cilArrowRight" class="text-primary" size="xl" />
+        </span>
+        <CBadge class="d-flex justify-content-center align-items-center" :color="getBadgeColor(status)">
+          {{ capitalizeFirstLetter(status) }}
+        </CBadge>
+      </div>
+    </CModalBody>
     <CModalFooter>
       <CButton color="warning" @click="() => { Confirmation = false }">
         Cancel
