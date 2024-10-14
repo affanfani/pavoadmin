@@ -13,7 +13,7 @@ const isLoading = ref(true);
 const tabPaneActiveKey = ref(1);
 const popUpModel = ref(false);
 const accountNumber = ref('');
-const applicationStatus = ref('')
+const toastStore = useToastStore();
 
 onBeforeMount(async () => {
   try {
@@ -71,7 +71,6 @@ const updateStatus = async () => {
     // Reload the page to reflect the updated status
     location.reload();
   } catch (error) {
-    const toastStore = useToastStore();
     toastStore.showToastNotification(
       "Error updating application status:",
       error
@@ -100,20 +99,22 @@ const updateStatus = async () => {
                 @close="() => { popUpModel = false }"
                 aria-labelledby="VerticallyCenteredExample2"
               >
+              <CForm >
                 <CModalHeader>
-                  <CModalTitle id="VerticallyCenteredExample2">Enter the Account Number</CModalTitle>
+                  <CModalTitle >Enter the Account Number</CModalTitle>
                 </CModalHeader>
                 <CModalBody>
-                  <CFormInput type="email" id="exampleDropdownFormEmail1" placeholder="Account Number" v-model="accountNumber"/>
+                  <CFormInput type="" placeholder="Account Number" v-model="accountNumber"/>
                 </CModalBody>
                 <CModalFooter>
-                  <CButton color="warning" variant="outline" @click="() => { popUpModel = false }">
+                  <CButton color="warning" @click="() => { popUpModel = false }">
                     Close
                   </CButton>
                   <CButton color="primary" @click="updateStatus">
                     Activate
                   </CButton>
                 </CModalFooter>
+              </CForm>
               </CModal>
             </span>
             
@@ -126,7 +127,7 @@ const updateStatus = async () => {
         <CCard class="mb-4">
           <CCardBody>
             <CRow>
-              <CCol sm="6" class="d-flex">
+              <CCol sm="6" class="d-flex ">
                 <h6 class="mb-0">Business Address:</h6>
                 <p class="text-muted mb-0 ms-3">
                   {{ applicationDetails.insured.businessAddress.address1 }}<br />
@@ -161,7 +162,7 @@ const updateStatus = async () => {
           </CCardBody>
         </CCard>
 
-        <CNav variant="tabs" role="tablist">
+        <CNav class="my-3"variant="tabs" role="tablist">
           <CNavItem>
             <CNavLink
               href="javascript:void(0);"
@@ -184,11 +185,11 @@ const updateStatus = async () => {
 
         <CTabContent>
           <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 1">
-            <h2>Quotes</h2>
+            <!-- <h2>Quotes</h2> -->
             <Quotes :quotes="applicationDetails.quotes" />
           </CTabPane>
           <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 2">
-            <h2>Policies</h2>
+            <!-- <h2>Policies</h2> -->
             <Policies :policies="applicationDetails.policies" />
           </CTabPane>
         </CTabContent>
@@ -199,7 +200,7 @@ const updateStatus = async () => {
 
 <style scoped>
 /* Add margin to the right of the badge */
-rounded-pill.badge {
+/* rounded-pill.badge {
     font-weight: normal;
     font-size: small;
   }
@@ -241,5 +242,5 @@ rounded-pill.badge {
 
 .align-self-start {
   margin-top: 0.5rem;
-}
+} */
 </style>

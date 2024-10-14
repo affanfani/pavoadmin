@@ -15,15 +15,15 @@
               <CListGroupItem><strong>Effective Date:</strong> {{ new Date(policy.effectiveDate).toLocaleString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit'}).replace(',', '') }}</CListGroupItem>
               <CListGroupItem><strong>Expiration Date:</strong> {{ new Date(policy.expirationDate).toLocaleString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(',', '') }}</CListGroupItem>
               <CListGroupItem><strong>Premium:</strong> {{ formatCurrency(policy.premium) }}</CListGroupItem>
-              <CListGroupItem><strong>Taxes:</strong> {{ policy.fees.find(fee => fee.feeTypeName === 'Tax or Stamp Fee') ? policy.fees.find(fee => fee.feeTypeName === 'Tax or Stamp Fee').feeAmount : 'N/A' }} </CListGroupItem>
-              <CListGroupItem><strong>Policy Fee:</strong> {{ policy.fees.find(fee => fee.feeTypeName === 'Policy Fee') ? policy.fees.find(fee => fee.feeTypeName === 'Policy Fee').feeAmount : 'N/A' }} </CListGroupItem>
-              <CListGroupItem><strong>Broker Fee:</strong> {{ policy.fees.find(fee => fee.feeTypeName === 'Broker Fee') ? policy.fees.find(fee => fee.feeTypeName === 'Broker Fee').feeAmount : 'N/A' }} </CListGroupItem>
+              <CListGroupItem><strong>Taxes:</strong> {{ formatCurrency(policy.fees.find(fee => fee.feeTypeName === 'Tax or Stamp Fee') ? policy.fees.find(fee => fee.feeTypeName === 'Tax or Stamp Fee').feeAmount : 'N/A') }} </CListGroupItem>
+              <CListGroupItem><strong>Policy Fee:</strong> {{ formatCurrency(policy.fees.find(fee => fee.feeTypeName === 'Policy Fee') ? policy.fees.find(fee => fee.feeTypeName === 'Policy Fee').feeAmount : 'N/A') }} </CListGroupItem>
+              <CListGroupItem><strong>Broker Fee:</strong> {{ formatCurrency(policy.fees.find(fee => fee.feeTypeName === 'Broker Fee') ? policy.fees.find(fee => fee.feeTypeName === 'Broker Fee').feeAmount : 'N/A') }} </CListGroupItem>
               <CListGroupItem><strong>Days to Cancel:</strong> {{ policy.daysToCancel}}</CListGroupItem>
-              <CListGroupItem><strong>Minimum Earned Percent :</strong> {{policy.minimumEarnedPercent}} </CListGroupItem>
-              <CListGroupItem><strong>Short Rate Terms:</strong> {{ policy.hasShortRateTerms }}</CListGroupItem>
-              <CListGroupItem><strong>has Filings:</strong> {{ policy.hasFilings }}</CListGroupItem>
-              <CListGroupItem><strong>auditable Policy:</strong> {{ policy.auditablePolicy }}</CListGroupItem>
-              <CListGroupItem><strong>policy Number:</strong> {{ policy.policyNumber }}</CListGroupItem>
+              <CListGroupItem><strong>Minimum Earned Percent :</strong> {{policy.minimumEarnedPercent}} %</CListGroupItem>
+              <CListGroupItem><strong>Short Rate Terms:</strong>  <CBadge class="mx-2" :color="policy.hasShortRateTerms ? 'success' : 'danger'">{{ policy.hasShortRateTerms ? '✓' : '✗' }}</CBadge></CListGroupItem>
+              <CListGroupItem><strong>has Filings:</strong>   <CBadge class="mx-2" :color="policy.hasFilings ? 'success' : 'danger'">{{ policy.hasFilings ? '✓' : '✗' }}</CBadge></CListGroupItem>
+              <CListGroupItem><strong>auditable Policy:</strong>  <CBadge class="mx-2" :color="policy.auditablePolicy ? 'success' : 'danger'">{{ policy.auditablePolicy ? '✓' : '✗' }}</CBadge></CListGroupItem>
+              <CListGroupItem v-if="policy.policyNumber !== 'TBD'"><strong>Policy Number:</strong> {{ policy.policyNumber }}</CListGroupItem>
             </CListGroup>
           </CCardBody>
           <CCardFooter class="">

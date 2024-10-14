@@ -1,105 +1,19 @@
-<template>
-  <CContainer>
-    <CRow v-if="quotes && quotes.length">
-      <template v-for="status in ['accepted', 'selected', 'created']">
-        <CCol
-          v-for="(quote, index) in filteredQuotes(status)"
-          :key="quote.quoteId"
-          xs="12"
-          md="6"
-          lg="4"
-          class="mb-4"
-        >
-          <CCard>
-            <CCardHeader class="d-flex justify-content-between">
-              <strong>Quote #{{ getQuoteNumber(status, index) }}</strong>
-              <strong>{{ quote.provider?.name }}</strong>
-            </CCardHeader>
-            <CCardBody>
-              <CListGroup>
-                <CListGroupItem
-                  ><strong>Quote Number:</strong> {{ JSON.parse(quote.externalIdentifiers.replace(/'/g, '"')).QuoteNumber }}</CListGroupItem
-                >
-                <!-- Status with Badge -->
-                <CListGroupItem>
-                  <strong>Status:</strong>
-                  <CBadge class="ms-2" :color="getBadgeColor(quote.status)">
-                    {{ quote.status }}
-                  </CBadge>
-                </CListGroupItem>
-                <CListGroupItem
-                  ><strong>Amount Financed:</strong> {{
-                    formatCurrency(quote.amountFinanced)
-                  }}</CListGroupItem
-                >
-                <CListGroupItem
-                  ><strong>APR:</strong>
-                  {{ quote.apr ? quote.apr + "%" : "N/A" }}</CListGroupItem
-                >
-                
-                <CListGroupItem
-                  ><strong>Finance Charge:</strong> {{
-                    formatCurrency(quote.financeCharge)
-                  }}</CListGroupItem
-                >
-                <CListGroupItem
-                  ><strong>Due at Signing:</strong> {{
-                    formatCurrency(quote.dueAtSigning)
-                  }}</CListGroupItem
-                >
-                <CListGroupItem>
-                  <strong>First Payment Due:</strong>
-                  {{
-                    quote.firstPaymentDue
-                      ? new Date(quote.firstPaymentDue).toLocaleString(
-                          "en-US",
-                          {
-                            year: "numeric",
-                            month: "2-digit",
-                            day: "2-digit",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                            hour12: false
-                          }
-                        ).replace(',', '')
-                      : "N/A"
-                  }}
-                </CListGroupItem>
-                <CListGroupItem
-                  ><strong>Number of Payments:</strong>
-                  {{ quote.numberOfPayments }}</CListGroupItem
-                >
-                <CListGroupItem
-                  ><strong>Payment Amount:</strong> {{
-                    formatCurrency(quote.paymentAmount)
-                  }}</CListGroupItem
-                >
-              </CListGroup>
-            </CCardBody>
-            <CCardFooter class="d-flex justify-content-between">
-              <CButton
-                :href="isValidUrl(quote.quoteUrl) ? quote.quoteUrl : null"
-                target="_blank"
-                color="primary"
-                :disabled="!isValidUrl(quote.quoteUrl)"
-              >
-                View Quote
-              </CButton>
-              <span><strong>ID:</strong> {{ quote.quoteId }}</span>
-            </CCardFooter>
-          </CCard>
-        </CCol>
-      </template>
-    </CRow>
-    <CRow v-else>
-      <CCol>
-        <CAlert color="info">No quotes available</CAlert>
-      </CCol>
-    </CRow>
-  </CContainer>
-</template>
-
 <script setup>
+import { ref } from "vue";
+import { useToastStore } from "../../stores/toastStore";
+import { useApplicationStore } from "../../stores/applicationStore";
+import { useRoute } from "vue-router";
+import { capitalizeFirstLetter } from "../../utils/capitalizeFirstLetter"
+
+const route = useRoute()
+const toastStore = useToastStore();
+const applicationStore = useApplicationStore();
+const popUpModel = ref(false);
+const Confirmation = ref(false)
+const selectedQuote = ref(null);
+const status = ref('');
+const id = route.params.id;
+
 import { formatCurrency } from "@/utils/format";
 const props = defineProps({
   quotes: {
@@ -129,17 +43,199 @@ const getBadgeColor = (status) => {
 };
 
 const filteredQuotes = (status) => {
-  return props.quotes.filter(quote => quote.status === status);
+  return props.quotes.filter((quote) => quote.status === status);
 };
 
 const getQuoteNumber = (status, index) => {
-  const statusOrder = ['accepted', 'selected', 'created'];
+  const statusOrder = ["accepted", "selected", "created"];
   let quoteNumber = index + 1;
-  
+
   for (let i = 0; i < statusOrder.indexOf(status); i++) {
     quoteNumber += filteredQuotes(statusOrder[i]).length;
   }
-  
+
   return quoteNumber;
 };
+
+// Function to open the modal and set the selected quote
+const openModal = (quote) => {
+  selectedQuote.value = quote;
+  status.value = quote.status; 
+  popUpModel.value = true;
+  Confirmation.value = false;
+};
+
+// Function to update the quote status
+const updateQuoteStatus = async (uid) => {
+  try {
+    const response = await applicationStore.updateQuoteStatus(id, uid, status.value);
+    if(response && response.status === 200){
+      const quoteToUpdate = props.quotes.find(quote => quote.quoteUid === uid);
+      if (quoteToUpdate) {
+        quoteToUpdate.status = status.value;
+      }
+    
+      toastStore.showToastNotification("Quote status updated successfully");
+    }
+  } catch (error) {
+    toastStore.showToastNotification("Error updating quote status:", error);
+  } finally {
+    popUpModel.value = false;
+    Confirmation.value = false;
+  }
+};
 </script>
+
+<template>
+  <CContainer>
+    <CRow v-if="quotes && quotes.length">
+      <template v-for="status in ['accepted', 'selected', 'created']">
+        <CCol
+          v-for="(quote, index) in filteredQuotes(status)"
+          :key="quote.quoteId"
+          xs="12"
+          md="6"
+          lg="4"
+          class="mb-4"
+        >
+          <CCard>
+            <CCardHeader class="d-flex justify-content-between">
+              <strong>Quote # {{ getQuoteNumber(status, index) }}</strong>
+              <strong>{{ quote.provider?.name }}</strong>
+            </CCardHeader>
+            <CCardBody>
+              <CListGroup>
+                <CListGroupItem>
+                  <strong>Quote Number:</strong> 
+                  {{ JSON.parse(quote.externalIdentifiers.replace(/'/g, '"')).QuoteNumber }}
+                </CListGroupItem>
+                <!-- Status with Badge -->
+                <CListGroupItem>
+                  <strong>Status:</strong>
+                  <CBadge class="ms-2" :color="getBadgeColor(quote.status)">
+                    {{ capitalizeFirstLetter(quote.status) }}
+                  </CBadge>
+                  <a
+                    href="#"
+                    class="mx-2 text-decoration-underline"
+                    @click.prevent="openModal(quote)"
+                    >Update</a>
+                </CListGroupItem>
+                <CListGroupItem><strong>Amount Financed:</strong> {{ formatCurrency(quote.amountFinanced) }}</CListGroupItem>
+                <CListGroupItem><strong>APR:</strong> {{ quote.apr ? quote.apr + " %" : "N/A" }}</CListGroupItem>
+                <CListGroupItem><strong>Finance Charge:</strong> {{ formatCurrency(quote.financeCharge) }}</CListGroupItem>
+                <CListGroupItem><strong>Due at Signing:</strong> {{ formatCurrency(quote.dueAtSigning) }}</CListGroupItem>
+                <CListGroupItem>
+                  <strong>First Payment Due:</strong> {{
+                    quote.firstPaymentDue
+                      ? new Date(quote.firstPaymentDue).toLocaleString(
+                          "en-US",
+                          {
+                            year: "numeric",
+                            month: "2-digit",
+                            day: "2-digit",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            hour12: false
+                          }
+                        ).replace(',', '')
+                      : "N/A"
+                  }}
+                </CListGroupItem>
+                <CListGroupItem><strong>Number of Payments:</strong> {{ quote.numberOfPayments }}</CListGroupItem>
+                <CListGroupItem><strong>Payment Amount:</strong> {{ formatCurrency(quote.paymentAmount) }}</CListGroupItem>
+              </CListGroup>
+            </CCardBody>
+            <CCardFooter class="d-flex justify-content-between">
+              <CButton
+                :href="isValidUrl(quote.quoteUrl) ? quote.quoteUrl : null"
+                target="_blank"
+                color="primary"
+                :disabled="!isValidUrl(quote.quoteUrl)"
+              >
+                View Quote
+              </CButton>
+              <span><strong>ID:</strong> {{ quote.quoteId }}</span>
+            </CCardFooter>
+          </CCard>
+        </CCol>
+      </template>
+    </CRow>
+    <CRow v-else>
+      <CCol>
+        <CAlert color="info">No quotes available</CAlert>
+      </CCol>
+    </CRow>
+  </CContainer>
+
+  <!-- Modal for updating the quote status -->
+  <CModal 
+    alignment="center"
+    scrollable
+    :visible="popUpModel"
+    @close="() => { popUpModel = false }"
+    aria-labelledby="VerticallyCenteredExample2"
+  >
+    <CModalHeader>
+      <CModalTitle>Update Quote Status</CModalTitle>
+    </CModalHeader>
+    <CModalBody>
+      <CFormSelect v-model="status" aria-label="Select quote status">
+        <option value="created">Created</option>
+        <option value="selected">Selected</option>
+        <option value="accepted">Accepted</option>
+      </CFormSelect>
+    </CModalBody>
+    <CModalFooter>
+      <CButton color="warning" @click="() => { popUpModel = false }">
+        Close
+      </CButton>
+      <CButton color="primary" @click="() => { Confirmation = true; popUpModel = false }">
+        Update
+      </CButton>
+    </CModalFooter>
+  </CModal>
+
+  <!-- Confirmation -->
+
+  <CModal 
+    alignment="center"
+    scrollable
+    :visible="Confirmation"
+    @close="() => { Confirmation = false }"
+    aria-labelledby="VerticallyCenteredExample2"
+  >
+    <CModalHeader class="primary">
+      <CModalTitle class="text-center">Are you sure you want to change? </CModalTitle>
+    </CModalHeader>
+    <CModalBody class="text-center">
+
+      <div class="mb-3">
+        <strong>Quote Number:</strong> {{ JSON.parse(selectedQuote.externalIdentifiers.replace(/'/g, '"')).QuoteNumber }}
+      </div>
+      <div class="mb-3">
+        <strong>Provider Name:</strong> {{ selectedQuote.provider.name }}
+      </div>
+      <div class="mb-3 d-flex justify-content-center gap-2">
+        <CBadge class="d-flex justify-content-center align-items-center" :color="getBadgeColor(selectedQuote.status)">
+          {{ capitalizeFirstLetter(selectedQuote.status) }}
+        </CBadge>
+        <span>
+          <CIcon icon="cilArrowRight" class="text-primary" size="xl" />
+        </span>
+        <CBadge class="d-flex justify-content-center align-items-center" :color="getBadgeColor(status)">
+          {{ capitalizeFirstLetter(status) }}
+        </CBadge>
+      </div>
+    </CModalBody>
+    <CModalFooter>
+      <CButton color="warning" @click="() => { Confirmation = false }">
+        Cancel
+      </CButton>
+      <CButton color="primary" @click="updateQuoteStatus(selectedQuote.quoteUid)">
+        Continue
+      </CButton>
+    </CModalFooter>
+  </CModal>
+
+</template>
