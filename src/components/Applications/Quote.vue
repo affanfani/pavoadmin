@@ -116,6 +116,7 @@ const updateQuoteStatus = async (uid) => {
                     {{ capitalizeFirstLetter(quote.status) }}
                   </CBadge>
                   <a
+                  v-if="isValidUrl(quote.quoteUrl)"
                     href="#"
                     class="mx-2 text-decoration-underline"
                     @click.prevent="openModal(quote)"
