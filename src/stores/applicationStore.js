@@ -133,8 +133,17 @@ export const useApplicationStore = defineStore("application", {
           }
         );
         if (response.status === 200) {
-          this.quoteStatus = response.data
-          console.log("this is working", status)
+          this.quoteStatus = response.data;
+    
+          // Update the local state immediately
+          const applicationIndex = this.allApplications.findIndex(app => app.id === id);
+          if (applicationIndex !== -1) {
+            const quoteIndex = this.allApplications[applicationIndex].quotes.findIndex(quote => quote.quoteUid === uid);
+            if (quoteIndex !== -1) {
+              this.allApplications[applicationIndex].quotes[quoteIndex].status = status; 
+            }
+          }
+          return response
         }
       } catch (e) {
         if (e.response && e.response.status === 401) {
