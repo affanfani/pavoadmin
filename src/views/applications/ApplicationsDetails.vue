@@ -5,6 +5,7 @@ import { useApplicationStore } from "../../stores/applicationStore";
 import { useToastStore } from "../../stores/toastStore";
 import Policies from "../../components/Applications/Policies.vue";
 import Quotes from "../../components/Applications/Quote.vue";
+import Payments from "../../components/Applications/Payments.vue";
 
 const applicationStore = useApplicationStore();
 const route = useRoute();
@@ -17,6 +18,7 @@ const toastStore = useToastStore();
 
 onBeforeMount(async () => {
   try {
+    isLoading.value = true;
     await applicationStore.fetchApplicationDetails(id);
   } catch (error) {
     const toastStore = useToastStore();
@@ -83,6 +85,10 @@ const updateStatus = async () => {
 
 <!-- ApplicationDetails.vue -->
 <template>
+  <div class="" v-if="isLoading">
+    <h5>loading...</h5>
+  </div>
+  <div class=""v-else>
   <CContainer v-if="applicationDetails">
     <CRow>
       <CCol>
@@ -181,6 +187,15 @@ const updateStatus = async () => {
               Policies
             </CNavLink>
           </CNavItem>
+          <CNavItem>
+            <CNavLink
+              href="javascript:void(0);"
+              :active="tabPaneActiveKey === 3"
+              @click="tabPaneActiveKey = 3"
+            >
+              Payments
+            </CNavLink>
+          </CNavItem>
         </CNav>
 
         <CTabContent>
@@ -192,55 +207,16 @@ const updateStatus = async () => {
             <!-- <h2>Policies</h2> -->
             <Policies :policies="applicationDetails.policies" />
           </CTabPane>
+          <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 3">
+            <!-- Payments -->
+            <Payments :paymentData="applicationDetails.payments.paymentData"/>
+          </CTabPane>
         </CTabContent>
       </CCol>
     </CRow>
   </CContainer>
+    </div>
 </template>
 
 <style scoped>
-/* Add margin to the right of the badge */
-/* rounded-pill.badge {
-    font-weight: normal;
-    font-size: small;
-  }
-  
-  .status-bg-select {
-    background-color: #ffcd6b;
-    color: #000;
-  }
-  
-  .status-bg-signatures {
-    background-color: #ffcd6b;
-    color: #000;
-  }
-  
-  .status-bg-pending {
-    background-color: #a5c1c4;
-    color: #000;
-  }
-  
-  .status-bg-activated {
-    background-color: #007b86;
-    color: #fff;
-  }
-  
-  .status-bg-late {
-    background-color: #ff0000;
-    color: #fff;
-  }
-  
-  .status-bg-intent {
-    background-color: #ff0000;
-    color: #fff;
-  }
-  
-  .status-bg-cancelled {
-    background-color: #a2a2a2;
-    color: #fff;
-  }
-
-.align-self-start {
-  margin-top: 0.5rem;
-} */
 </style>
