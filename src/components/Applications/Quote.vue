@@ -99,7 +99,7 @@ const updateQuoteStatus = async (uid) => {
           class="mb-4"
         >
           <CCard>
-            <CCardHeader class="d-flex justify-content-between">
+            <CCardHeader class="d-flex justify-content-between bg-primary text-white">
               <strong>Quote # {{ getQuoteNumber(status, index) }}</strong>
               <strong>{{ quote.provider?.name }}</strong>
             </CCardHeader>
