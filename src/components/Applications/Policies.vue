@@ -4,7 +4,7 @@
     <CRow v-if="policies && policies.length">
       <CCol v-for="(policy, index) in policies" :key="index" xs="12" md="6" lg="4" class="mb-4">
         <CCard>
-          <CCardHeader>
+          <CCardHeader class="bg-primary text-white">
             <strong>Policy #{{ index + 1 }}</strong>
           </CCardHeader>
           <CCardBody>

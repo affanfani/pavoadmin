@@ -6,6 +6,7 @@ import { useToastStore } from "../../stores/toastStore";
 import Policies from "../../components/Applications/Policies.vue";
 import Quotes from "../../components/Applications/Quote.vue";
 import Payments from "../../components/Applications/Payments.vue";
+import MainLoader from "../../components/Loader/MainLoader.vue";
 
 const applicationStore = useApplicationStore();
 const route = useRoute();
@@ -31,7 +32,7 @@ onBeforeMount(async () => {
   }
 });
 
-const applicationDetails = computed(() => applicationStore.applicationDetails);
+const applicationDetails = computed(() => applicationStore.getApplicationDetails);
 
 const getStatusText = (status) => {
   const StatusText = {
@@ -86,7 +87,7 @@ const updateStatus = async () => {
 <!-- ApplicationDetails.vue -->
 <template>
   <div class="" v-if="isLoading">
-    <h5>loading...</h5>
+    <MainLoader />
   </div>
   <div class=""v-else>
   <CContainer v-if="applicationDetails">
