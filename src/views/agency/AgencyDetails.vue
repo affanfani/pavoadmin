@@ -4,6 +4,7 @@ import { useRoute } from "vue-router";
 import { useAgencyDetailsStore } from "../../stores/agencyDetailsStore";
 import { useToastStore } from "../../stores/toastStore";
 import AgencyMembersTable from "../../components/Table/AgencyMembersTable.vue";
+import MainLoader from "../../components/Loader/MainLoader.vue";
 // Initialize route and stores
 const route = useRoute();
 const agencyDetailsStore = useAgencyDetailsStore();
@@ -27,12 +28,12 @@ const agencyDetails = computed(() => agencyDetailsStore.agencyDetails);
 
 <template>
   <CContainer class="my-4">
-    <h1 class="text-center mb-4">Agency Overview</h1>
+    
 
     <!-- Show Loading or No Data Message -->
     <CRow v-if="isLoading">
       <CCol xs="12">
-        <p>Loading agency details...</p>
+        <p> <MainLoader/> </p>
       </CCol>
     </CRow>
 
@@ -41,6 +42,7 @@ const agencyDetails = computed(() => agencyDetailsStore.agencyDetails);
         agencyDetails && agencyDetails.users && agencyDetails.users.length
       "
     >
+    <h1 class="text-center mb-4">Agency Overview</h1>
       <CCol xs="12">
         <CCard class="mb-4">
           <!-- Header with User Info -->
