@@ -4,7 +4,7 @@
     <CRow v-if="policies && policies.length">
       <CCol v-for="(policy, index) in policies" :key="index" xs="12" md="6" lg="4" class="mb-4">
         <CCard>
-          <CCardHeader>
+          <CCardHeader class="bg-primary text-white">
             <strong>Policy #{{ index + 1 }}</strong>
           </CCardHeader>
           <CCardBody>
@@ -12,8 +12,8 @@
               <CListGroupItem><strong>Line of Business:</strong> {{ policy.lineOfBusiness.name }}</CListGroupItem>
               <CListGroupItem><strong>Carrier:</strong> {{ policy.carrier ? policy.carrier.name : 'N/A' }}</CListGroupItem>
               <CListGroupItem><strong>Wholesaler/GA:</strong> {{ policy.intermediary.name }}</CListGroupItem>
-              <CListGroupItem><strong>Effective Date:</strong> {{ new Date(policy.effectiveDate).toLocaleString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit'}).replace(',', '') }}</CListGroupItem>
-              <CListGroupItem><strong>Expiration Date:</strong> {{ new Date(policy.expirationDate).toLocaleString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(',', '') }}</CListGroupItem>
+              <CListGroupItem><strong>Effective Date:</strong> {{ new Date(policy.effectiveDate).toLocaleString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'UTC' }).replace(',', '')}}</CListGroupItem>
+              <CListGroupItem><strong>Expiration Date:</strong> {{ new Date(policy.expirationDate).toLocaleString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'UTC' }).replace(',', '') }}</CListGroupItem>
               <CListGroupItem><strong>Premium:</strong> {{ formatCurrency(policy.premium) }}</CListGroupItem>
               <CListGroupItem><strong>Taxes:</strong> {{ formatCurrency(policy.fees.find(fee => fee.feeTypeName === 'Tax or Stamp Fee') ? policy.fees.find(fee => fee.feeTypeName === 'Tax or Stamp Fee').feeAmount : 'N/A') }} </CListGroupItem>
               <CListGroupItem><strong>Policy Fee:</strong> {{ formatCurrency(policy.fees.find(fee => fee.feeTypeName === 'Policy Fee') ? policy.fees.find(fee => fee.feeTypeName === 'Policy Fee').feeAmount : 'N/A') }} </CListGroupItem>
