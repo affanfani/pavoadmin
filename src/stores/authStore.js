@@ -69,6 +69,16 @@ export const useAuthStore = defineStore("auth", {
       return;
     },
 
+    // Stytch GoogleSSO login
+    async loginGoogleSSO() {
+      window.location.href =
+        import.meta.env.VITE_STYTCH_GOOGLE_SSO +
+        "&login_redirect_url=" +
+        import.meta.env.VITE_STYTCH_GOOGLE_SSO_REDIRECT +
+        "&signup_redirect_url=" +
+        import.meta.env.VITE_STYTCH_GOOGLE_SSO_REDIRECT;
+    },
+
 
     // Signout User
     signOutUser() {
