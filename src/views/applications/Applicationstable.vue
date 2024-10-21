@@ -78,7 +78,7 @@ function handleDetails(id) {
       agencyName: app.agency.name,
       selectedQuotes: app.selectedQuotes,
       status: getStatusText(app.status),
-      createdAt: new Date(app.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', '')
+      createdAt: new Date(app.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC'}).replace(',', '')
     }))"
     :itemsPerPage="20"
     itemsPerPageSelect

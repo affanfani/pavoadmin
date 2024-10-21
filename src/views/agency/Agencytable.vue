@@ -150,7 +150,7 @@ const columns = [
       </td>
     </template>
     <template #signupDate="{ item }">
-      <td class="text-center">{{ new Date(item.signupDate).toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', '')}}</td>
+      <td class="text-center">{{ new Date(item.signupDate).toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' }).replace(',', '')}}</td>
     </template>
 
     <template #actions="{ item }">
