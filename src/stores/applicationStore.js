@@ -97,8 +97,8 @@ export const useApplicationStore = defineStore("application", {
             },
           }
         );
-        if (response.status === 200) {
-          console.log("working fine");
+          if (response.status === 200) {
+          return response
         }
       } catch (e) {
         if (e.response && e.response.status === 401) {
