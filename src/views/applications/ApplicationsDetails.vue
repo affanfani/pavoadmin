@@ -8,6 +8,7 @@ import Quotes from "../../components/Applications/Quote.vue";
 import Payments from "../../components/Applications/Payments.vue";
 import MainLoader from "../../components/Loader/MainLoader.vue";
 import GenericLoader from "../../components/Loader/GenericLoader.vue";
+import Files from "../../components/Applications/Files.vue";
 import * as yup from 'yup';
 
 const applicationStore = useApplicationStore();
@@ -212,6 +213,16 @@ const updateStatus = async () => {
               Payments
             </CNavLink>
           </CNavItem>
+          <CNavItem>
+            <CNavLink
+              href="javascript:void(0);"
+              :active="tabPaneActiveKey === 4"
+              @click="tabPaneActiveKey = 4"
+              v-if="!['quoteAccepted', 'created'].includes(applicationDetails.applicationStatus)"
+            >
+              Files
+            </CNavLink>
+          </CNavItem>
         </CNav>
 
         <CTabContent>
@@ -226,6 +237,10 @@ const updateStatus = async () => {
           <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 3">
             <!-- Payments -->
             <Payments :paymentData="applicationDetails.payments.paymentData"/>
+          </CTabPane>
+          <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 4">
+            <!-- Files -->
+            <Files  :fileData="applicationDetails.file"/>
           </CTabPane>
         </CTabContent>
       </CCol>
