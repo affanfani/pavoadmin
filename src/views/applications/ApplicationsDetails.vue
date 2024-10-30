@@ -52,6 +52,7 @@ const getStatusText = (status) => {
     latePayment: "Late Payment",
     intentToCancel: "Intent to Cancel",
     canceled: "Canceled",
+    voided: "Voided"
   };
   return StatusText[status] || status;
 };
@@ -64,7 +65,8 @@ const getBadgeClass = (status) => {
     "Active": 'status-bg-activated',
     "Late Payment": 'status-bg-late',
     "Intent to Cancel": 'status-bg-intent', 
-    "Canceled": 'status-bg-cancelled'
+    "Canceled": 'status-bg-cancelled',
+    "Voided": 'status-bg-voided'
   };
   return BadgeClass[getStatusText(status)] || ''; 
 };
@@ -76,7 +78,6 @@ const updateStatus = async () => {
     updateLoading.value = true
     const res = await applicationStore.updateApplicationStatus(id, accountNumber.value);
     if ( res && res.status == 200){
-      location.reload();
       statusUpdateModal.value = false;
     }
 
@@ -87,6 +88,28 @@ const updateStatus = async () => {
       toastStore.showToastNotification("Error updating application status:", error);
     }
   } finally {
+    updateLoading.value = false;
+  }
+};
+
+// void application
+const voidApplication = async () => {
+  try {
+    const response = await applicationStore.voidApplication(id);
+    updateLoading.value = true
+    if (response && response.status === 200) {
+      toastStore.showToastNotification(
+        "Application Voided",
+        "The application has been successfully voided."
+      );
+    }
+  } catch (error) {
+    toastStore.showToastNotification(
+      "Error",
+      "An error occurred while voiding the application. Please try again.",
+      "error"
+    );
+  }finally{
     updateLoading.value = false;
   }
 };
@@ -105,8 +128,8 @@ const updateStatus = async () => {
         <div class="d-flex justify-content-between align-items-center">
           <h1>{{ applicationDetails.insured.name }}</h1>
           <div class="d-flex justify-content-between align-items-center">
-            <span class="mx-2" v-if="applicationDetails.applicationStatus === 'pendingApproval'">
-              <CButton class="status-bg-select" @click="() => { statusUpdateModal = true }">Activate</CButton>
+            <span v-if="applicationDetails.applicationStatus === 'pendingApproval'">
+              <CButton color="warning" @click="() => { statusUpdateModal = true }">Activate</CButton>
               <CModal 
                 alignment="center"
                 scrollable
@@ -141,6 +164,8 @@ const updateStatus = async () => {
               </CModal>
             </span>
             
+            <CButton v-if="['created','quoteAccepted','pendingApproval'].includes(applicationDetails.applicationStatus)"
+            class="mx-2" color="danger" @click="voidApplication" spinnerType="grow" >Void</CButton>
           <CBadge :class="getBadgeClass(applicationDetails.applicationStatus)">
             {{ getStatusText(applicationDetails.applicationStatus) }}
           </CBadge>

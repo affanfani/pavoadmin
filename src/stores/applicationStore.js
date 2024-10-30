@@ -8,7 +8,9 @@ export const useApplicationStore = defineStore("application", {
     allApplications: [],
     applicationDetails: null,
     isLoading: false,
-    quoteStatus: null
+    quoteStatus: null,
+    activateApplication: null,
+    voidApplication: null,
   }),
 
   actions: {
@@ -97,8 +99,11 @@ export const useApplicationStore = defineStore("application", {
             },
           }
         );
-          if (response.status === 200) {
-          return response
+        if (response.status === 200) {
+          this.activateApplication = "activated";
+          
+          this.applicationDetails.applicationStatus = "activated";
+          return response;
         }
       } catch (e) {
         if (e.response && e.response.status === 401) {
@@ -134,16 +139,21 @@ export const useApplicationStore = defineStore("application", {
         );
         if (response.status === 200) {
           this.quoteStatus = response.data;
-    
+
           // Update the local state immediately
-          const applicationIndex = this.allApplications.findIndex(app => app.id === id);
+          const applicationIndex = this.allApplications.findIndex(
+            (app) => app.id === id
+          );
           if (applicationIndex !== -1) {
-            const quoteIndex = this.allApplications[applicationIndex].quotes.findIndex(quote => quote.quoteUid === uid);
+            const quoteIndex = this.allApplications[
+              applicationIndex
+            ].quotes.findIndex((quote) => quote.quoteUid === uid);
             if (quoteIndex !== -1) {
-              this.allApplications[applicationIndex].quotes[quoteIndex].status = status; 
+              this.allApplications[applicationIndex].quotes[quoteIndex].status =
+                status;
             }
           }
-          return response
+          return response;
         }
       } catch (e) {
         if (e.response && e.response.status === 401) {
@@ -164,6 +174,43 @@ export const useApplicationStore = defineStore("application", {
         this.isLoading = false;
       }
     },
+    async voidApplication(id) {
+      console.log("voidApplication method called with id:", id);
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+      this.isLoading = true;
+
+      try {
+        const response = await axios.patch(
+          `${
+            import.meta.env.VITE_PAVO_API_URL
+          }/api/v1/admin/applications/status/void/${id}`,
+          {},
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        );
+        if (response.status === 200) {
+          this.voidApplication = "voided";
+    
+          this.applicationDetails.applicationStatus = "voided";
+          return response;
+        }
+      } catch (e) {
+        if (e.response && e.response.status === 401) {
+          const toastStore = useToastStore();
+          toastStore.showToastNotification(
+            "Session Expired",
+            "Your session has expired. Please sign in again."
+          );
+          authStore.signOutUser();
+        }
+      } finally {
+        this.isLoading = false;
+      }
+    },
   },
 
   getters: {
@@ -173,8 +220,14 @@ export const useApplicationStore = defineStore("application", {
     getApplicationDetails(state) {
       return state.applicationDetails;
     },
-    getQuoteStatus(state){
-      return state.quoteStatus
+    getQuoteStatus(state) {
+      return state.quoteStatus;
+    },
+    getVoidApplication(state) {
+      return state.voidApplication;
+    },
+    getActivateApplication(state){
+      return state.activateApplication;
     }
   },
 });
