@@ -39,6 +39,7 @@ const getStatusText = (status) => {
     latePayment: "Late Payment",
     intentToCancel: "Intent to Cancel",
     canceled: "Canceled",
+    voided: "Voided"
   };
   return StatusText[status] || status;
 };
@@ -58,7 +59,9 @@ const getBadgeClass = (status) => {
     case 'Intent to Cancel': 
       return 'status-bg-intent'; 
     case 'Canceled':
-      return 'status-bg-cancelled'; 
+      return 'status-bg-cancelled';
+    case 'Voided':
+      return 'status-bg-voided'
     default:
       return ''; 
   }
