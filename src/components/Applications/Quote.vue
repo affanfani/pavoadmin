@@ -4,14 +4,16 @@ import { useToastStore } from "../../stores/toastStore";
 import { useApplicationStore } from "../../stores/applicationStore";
 import { useRoute } from "vue-router";
 import { capitalizeFirstLetter } from "../../utils/capitalizeFirstLetter"
+import GenericLoader from "../../components/Loader/GenericLoader.vue";
 
 const route = useRoute()
 const toastStore = useToastStore();
 const applicationStore = useApplicationStore();
-const popUpModel = ref(false);
-const Confirmation = ref(false)
+const quoteUpdateModal = ref(false);
+const quoteUpdateConfirmationModal = ref(false)
 const selectedQuote = ref(null);
 const status = ref('');
+const updateLoading = ref(false)
 const id = route.params.id;
 
 import { formatCurrency } from "@/utils/format";
@@ -61,13 +63,14 @@ const getQuoteNumber = (status, index) => {
 const openModal = (quote) => {
   selectedQuote.value = quote;
   status.value = quote.status; 
-  popUpModel.value = true;
-  Confirmation.value = false;
+  quoteUpdateModal.value = true;
+  quoteUpdateConfirmationModal.value = false;
 };
 
 // Function to update the quote status
 const updateQuoteStatus = async (uid) => {
   try {
+    updateLoading.value = true
     const response = await applicationStore.updateQuoteStatus(id, uid, status.value);
     if(response && response.status === 200){
       const quoteToUpdate = props.quotes.find(quote => quote.quoteUid === uid);
@@ -80,8 +83,9 @@ const updateQuoteStatus = async (uid) => {
   } catch (error) {
     toastStore.showToastNotification("Error updating quote status:", error);
   } finally {
-    popUpModel.value = false;
-    Confirmation.value = false;
+    updateLoading.value = false
+    quoteUpdateModal.value = false;
+    quoteUpdateConfirmationModal.value = false;
   }
 };
 </script>
@@ -170,8 +174,8 @@ const updateQuoteStatus = async (uid) => {
   <CModal 
     alignment="center"
     scrollable
-    :visible="popUpModel"
-    @close="() => { popUpModel = false }"
+    :visible="quoteUpdateModal"
+    @close="() => { quoteUpdateModal = false }"
     aria-labelledby="VerticallyCenteredExample2"
   >
     <CModalHeader>
@@ -185,10 +189,10 @@ const updateQuoteStatus = async (uid) => {
       </CFormSelect>
     </CModalBody>
     <CModalFooter>
-      <CButton color="warning" @click="() => { popUpModel = false }">
+      <CButton color="warning" @click="() => { quoteUpdateModal = false }">
         Close
       </CButton>
-      <CButton color="primary" @click="() => { Confirmation = true; popUpModel = false }">
+      <CButton color="primary" @click="() => { quoteUpdateConfirmationModal = true; quoteUpdateModal = false }">
         Update
       </CButton>
     </CModalFooter>
@@ -199,14 +203,17 @@ const updateQuoteStatus = async (uid) => {
   <CModal 
     alignment="center"
     scrollable
-    :visible="Confirmation"
-    @close="() => { Confirmation = false }"
+    :visible="quoteUpdateConfirmationModal"
+    @close="() => { quoteUpdateConfirmationModal = false }"
     aria-labelledby="VerticallyCenteredExample2"
   >
     <CModalHeader class="primary">
       <CModalTitle class="text-center">Are you sure you want to change? </CModalTitle>
     </CModalHeader>
-    <CModalBody class="text-center">
+    <CModalBody v-if="updateLoading" >
+    <GenericLoader loadingText="Updating status..."/>
+  </CModalBody>
+    <CModalBody v-else class="text-center">
 
       <div class="mb-3">
         <strong>Quote Number:</strong> {{ JSON.parse(selectedQuote.externalIdentifiers.replace(/'/g, '"')).QuoteNumber }}
@@ -227,10 +234,10 @@ const updateQuoteStatus = async (uid) => {
       </div>
     </CModalBody>
     <CModalFooter>
-      <CButton color="warning" @click="() => { Confirmation = false }">
+      <CButton color="warning" @click="() => { quoteUpdateConfirmationModal = false }" :disabled="updateLoading">
         Cancel
       </CButton>
-      <CButton color="primary" @click="updateQuoteStatus(selectedQuote.quoteUid)">
+      <CButton color="primary" @click="updateQuoteStatus(selectedQuote.quoteUid)" :disabled="updateLoading">
         Continue
       </CButton>
     </CModalFooter>

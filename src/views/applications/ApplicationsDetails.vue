@@ -7,15 +7,24 @@ import Policies from "../../components/Applications/Policies.vue";
 import Quotes from "../../components/Applications/Quote.vue";
 import Payments from "../../components/Applications/Payments.vue";
 import MainLoader from "../../components/Loader/MainLoader.vue";
+import GenericLoader from "../../components/Loader/GenericLoader.vue";
+import Files from "../../components/Applications/Files.vue";
+import * as yup from 'yup';
 
 const applicationStore = useApplicationStore();
 const route = useRoute();
+const toastStore = useToastStore();
 const id = route.params.id;
 const isLoading = ref(true);
+const updateLoading = ref(false)
 const tabPaneActiveKey = ref(1);
-const popUpModel = ref(false);
+const statusUpdateModal = ref(false);
 const accountNumber = ref('');
-const toastStore = useToastStore();
+const errorMessage = ref('');
+
+const validationSchema = yup.object({
+  accountNumber: yup.string().required('Account number is required').label('Account Number'),
+});
 
 onBeforeMount(async () => {
   try {
@@ -61,25 +70,24 @@ const getBadgeClass = (status) => {
 };
 
 const updateStatus = async () => {
-  if (!accountNumber.value) {
-    const toastStore = useToastStore();
-    toastStore.showToastNotification(
-      "Error updating application status:",
-      "Account number is required."
-    );
-    return;
-  }
+  errorMessage.value = ''; 
   try {
-    await applicationStore.updateApplicationStatus(id, accountNumber.value);
-    // Reload the page to reflect the updated status
-    location.reload();
+    await validationSchema.validate({ accountNumber: accountNumber.value }, { abortEarly: false });
+    updateLoading.value = true
+    const res = await applicationStore.updateApplicationStatus(id, accountNumber.value);
+    if ( res && res.status == 200){
+      location.reload();
+      statusUpdateModal.value = false;
+    }
+
   } catch (error) {
-    toastStore.showToastNotification(
-      "Error updating application status:",
-      error
-    );
+    if (error.name === 'ValidationError') {
+      errorMessage.value = error.errors[0];
+    } else {
+      toastStore.showToastNotification("Error updating application status:", error);
+    }
   } finally {
-    popUpModel.value = false;
+    updateLoading.value = false;
   }
 };
 </script>
@@ -98,26 +106,34 @@ const updateStatus = async () => {
           <h1>{{ applicationDetails.insured.name }}</h1>
           <div class="d-flex justify-content-between align-items-center">
             <span class="mx-2" v-if="applicationDetails.applicationStatus === 'pendingApproval'">
-              <CButton class="status-bg-select" @click="() => { popUpModel = true }">Activate</CButton>
+              <CButton class="status-bg-select" @click="() => { statusUpdateModal = true }">Activate</CButton>
               <CModal 
                 alignment="center"
                 scrollable
-                :visible="popUpModel"
-                @close="() => { popUpModel = false }"
-                aria-labelledby="VerticallyCenteredExample2"
+                :visible="statusUpdateModal"
+                @close="() => { statusUpdateModal = false }"
+                aria-labelledby="application-status-update-modal"
               >
               <CForm >
                 <CModalHeader>
                   <CModalTitle >Enter the Account Number</CModalTitle>
                 </CModalHeader>
-                <CModalBody>
+                <CModalBody v-if="updateLoading">
+                  <GenericLoader loadingText="Updating status..."/>
+                </CModalBody>
+                <CModalBody v-else>
+                  <CInputGroup>
                   <CFormInput type="" placeholder="Account Number" v-model="accountNumber"/>
+                </CInputGroup>
+                <CFormText class="text-danger" v-if="errorMessage">
+                  {{ errorMessage }}
+                </CFormText>
                 </CModalBody>
                 <CModalFooter>
-                  <CButton color="warning" @click="() => { popUpModel = false }">
+                  <CButton color="warning" @click="() => { statusUpdateModal = false }" :disabled="updateLoading">
                     Close
                   </CButton>
-                  <CButton color="primary" @click="updateStatus">
+                  <CButton color="primary" @click="updateStatus" :disabled="updateLoading">
                     Activate
                   </CButton>
                 </CModalFooter>
@@ -197,6 +213,16 @@ const updateStatus = async () => {
               Payments
             </CNavLink>
           </CNavItem>
+          <CNavItem>
+            <CNavLink
+              href="javascript:void(0);"
+              :active="tabPaneActiveKey === 4"
+              @click="tabPaneActiveKey = 4"
+              v-if="!['quoteAccepted', 'created'].includes(applicationDetails.applicationStatus)"
+            >
+              Files
+            </CNavLink>
+          </CNavItem>
         </CNav>
 
         <CTabContent>
@@ -211,6 +237,10 @@ const updateStatus = async () => {
           <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 3">
             <!-- Payments -->
             <Payments :paymentData="applicationDetails.payments.paymentData"/>
+          </CTabPane>
+          <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 4">
+            <!-- Files -->
+            <Files  :fileData="applicationDetails.file"/>
           </CTabPane>
         </CTabContent>
       </CCol>
