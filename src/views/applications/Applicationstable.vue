@@ -7,6 +7,7 @@ import { useRouter } from "vue-router";
 const router = useRouter();
 const applicationStore = useApplicationStore();
 const isLoading = ref(true);
+const tableFilterValue = ref("");
 
 onBeforeMount(async () => {
   try {
@@ -70,13 +71,29 @@ const getBadgeClass = (status) => {
 function handleDetails(id) {
   router.push({ name:"Applications Details", params: { id } });
 }
+
+// Filtered applications based on UID
+const filteredApplications = computed(() => {
+  return applicationStore.allApplications.filter(app =>
+    app.uid.toLowerCase().includes(tableFilterValue.value.toLowerCase())
+  );
+});
 </script>
 
 <template>
+  <div class="my-2">
+    <CFormInput
+      class="w-25 d-flex "
+      v-model="tableFilterValue"
+      placeholder="Filter by UID"
+      aria-label="Filter by UID"
+    />
+  </div>
   <CSmartTable
     :columns="columns"
-    :items="allApplications.map(app => ({
+    :items="filteredApplications.map(app => ({
       id: app.id,
+      uid: app.uid,
       insuredName: app.insured.name,
       agencyName: app.agency.name,
       selectedQuotes: app.selectedQuotes,
