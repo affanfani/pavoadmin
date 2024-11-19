@@ -191,6 +191,10 @@
     background-color: #ffcd6b;
     color: #000;
   }
+  .status-bg-voided {
+    background-color: #ff5555;
+    color: #000;
+  }
   
   .status-bg-pending {
     background-color: #a5c1c4;

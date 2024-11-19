@@ -2,7 +2,7 @@
 const props = defineProps({
   fileData: {
     type: Object || null ,
-    required: true,
+    // required: true,
   },
 });
 

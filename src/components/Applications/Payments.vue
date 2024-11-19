@@ -5,7 +5,7 @@ import { defineProps } from "vue";
 const props = defineProps({
   paymentData: {
     type: Object,
-    required: true,
+    // required: true,
   },
 });
 

@@ -10,6 +10,7 @@ import MainLoader from "../../components/Loader/MainLoader.vue";
 import GenericLoader from "../../components/Loader/GenericLoader.vue";
 import Files from "../../components/Applications/Files.vue";
 import * as yup from 'yup';
+import ConfirmationPopup from "../../components/ConfirmationPopup.vue";
 
 const applicationStore = useApplicationStore();
 const route = useRoute();
@@ -21,6 +22,7 @@ const tabPaneActiveKey = ref(1);
 const statusUpdateModal = ref(false);
 const accountNumber = ref('');
 const errorMessage = ref('');
+const isPopupVisible = ref(false);
 
 const validationSchema = yup.object({
   accountNumber: yup.string().required('Account number is required').label('Account Number'),
@@ -52,6 +54,7 @@ const getStatusText = (status) => {
     latePayment: "Late Payment",
     intentToCancel: "Intent to Cancel",
     canceled: "Canceled",
+    voided: "Voided"
   };
   return StatusText[status] || status;
 };
@@ -64,7 +67,8 @@ const getBadgeClass = (status) => {
     "Active": 'status-bg-activated',
     "Late Payment": 'status-bg-late',
     "Intent to Cancel": 'status-bg-intent', 
-    "Canceled": 'status-bg-cancelled'
+    "Canceled": 'status-bg-cancelled',
+    "Voided": 'status-bg-voided'
   };
   return BadgeClass[getStatusText(status)] || ''; 
 };
@@ -76,7 +80,6 @@ const updateStatus = async () => {
     updateLoading.value = true
     const res = await applicationStore.updateApplicationStatus(id, accountNumber.value);
     if ( res && res.status == 200){
-      location.reload();
       statusUpdateModal.value = false;
     }
 
@@ -90,12 +93,48 @@ const updateStatus = async () => {
     updateLoading.value = false;
   }
 };
+
+// Handle the confirmation result
+function handleConfirmation(isConfirmed) {
+  isPopupVisible.value = false;
+  if (isConfirmed) {
+    voidApplication();
+  } else {
+    console.log('Action cancelled by the user');
+  }
+}
+
+// void application
+const voidApplication = async () => {
+  try {
+    
+    updateLoading.value = true
+    const response = await applicationStore.voidApplication(id);
+    if (response && response.status === 200) {
+      toastStore.showToastNotification(
+        "Application Voided",
+        "The application has been successfully voided."
+      );
+    }
+  } catch (error) {
+    toastStore.showToastNotification(
+      "Error",
+      "An error occurred while voiding the application. Please try again.",
+      "error"
+    );
+  }finally{
+    updateLoading.value = false;
+  }
+};
 </script>
 
 <!-- ApplicationDetails.vue -->
 <template>
   <div class="" v-if="isLoading">
     <MainLoader />
+  </div>
+  <div class="" v-else-if="updateLoading">
+    <GenericLoader loadingText="Updating status..."/>
   </div>
   <div class=""v-else>
   <CContainer v-if="applicationDetails">
@@ -105,8 +144,8 @@ const updateStatus = async () => {
         <div class="d-flex justify-content-between align-items-center">
           <h1>{{ applicationDetails.insured.name }}</h1>
           <div class="d-flex justify-content-between align-items-center">
-            <span class="mx-2" v-if="applicationDetails.applicationStatus === 'pendingApproval'">
-              <CButton class="status-bg-select" @click="() => { statusUpdateModal = true }">Activate</CButton>
+            <span v-if="applicationDetails.applicationStatus === 'pendingApproval'">
+              <CButton color="warning" @click="() => { statusUpdateModal = true }">Activate</CButton>
               <CModal 
                 alignment="center"
                 scrollable
@@ -141,6 +180,8 @@ const updateStatus = async () => {
               </CModal>
             </span>
             
+            <CButton v-if="['created','quoteAccepted','pendingApproval'].includes(applicationDetails.applicationStatus)"
+            class="mx-2" color="danger" @click="() => isPopupVisible = true" >Void</CButton>
           <CBadge :class="getBadgeClass(applicationDetails.applicationStatus)">
             {{ getStatusText(applicationDetails.applicationStatus) }}
           </CBadge>
@@ -185,6 +226,10 @@ const updateStatus = async () => {
           </CCardBody>
         </CCard>
 
+        <!-- CONFIRMATION POPUP -->
+        <ConfirmationPopup :isVisible="isPopupVisible" @confirm="handleConfirmation" title="Are you sure?" message="Do you want to void this application?"/>
+        
+        <!-- Navlinks -->
         <CNav class="my-3"variant="tabs" role="tablist">
           <CNavItem>
             <CNavLink
