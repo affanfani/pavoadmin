@@ -4,6 +4,7 @@ import { useRoute } from "vue-router";
 import { useAgencyDetailsStore } from "../../stores/agencyDetailsStore";
 import { useToastStore } from "../../stores/toastStore";
 import AgencyMembersTable from "../../components/Table/AgencyMembersTable.vue";
+import AgencyProviderTable from "../../components/Table/AgencyProviderTable.vue";
 import MainLoader from "../../components/Loader/MainLoader.vue";
 // Initialize route and stores
 const route = useRoute();
@@ -30,15 +31,23 @@ const agencyDetails = computed(() => agencyDetailsStore.agencyDetails);
   <CContainer class="my-4">
 
 
+
     <!-- Show Loading or No Data Message -->
     <CRow v-if="isLoading">
       <CCol xs="12">
         <p>
           <MainLoader />
         </p>
+        <p>
+          <MainLoader />
+        </p>
       </CCol>
     </CRow>
 
+    <CRow v-else-if="
+      agencyDetails && agencyDetails.users && agencyDetails.users.length
+    ">
+      <h1 class="text-center mb-4">Agency Overview</h1>
     <CRow v-else-if="
       agencyDetails && agencyDetails.users && agencyDetails.users.length
     ">
@@ -50,6 +59,10 @@ const agencyDetails = computed(() => agencyDetailsStore.agencyDetails);
             style="background-color: #006269; color: #fff">
             <h3 class="my-4 ">{{ agencyDetails.name }}</h3>
             <CBadge :color="agencyDetails.approved ? 'success' : 'warning'" class="text-uppercase">
+          <CCardHeader class="d-flex justify-content-between align-items-center"
+            style="background-color: #006269; color: #fff">
+            <h3 class="my-4 ">{{ agencyDetails.name }}</h3>
+            <CBadge :color="agencyDetails.approved ? 'success' : 'warning'" class="text-uppercase">
               {{ agencyDetails.approved ? 'Approved' : 'Pending' }}
             </CBadge>
           </CCardHeader>
@@ -57,6 +70,7 @@ const agencyDetails = computed(() => agencyDetailsStore.agencyDetails);
           <!-- Agency Info in the Body -->
           <CCardBody>
             <CRow>
+
 
               <!-- License Info -->
               <CCol md="6" class="mb-3">
@@ -131,8 +145,12 @@ const agencyDetails = computed(() => agencyDetailsStore.agencyDetails);
               </CCol>
             </CRow>
             <CRow>
-              <h5>Agency Members</h5>
+              <h3>Agency Members</h3>
               <AgencyMembersTable :users="agencyDetails.users" />
+            </CRow>
+            <CRow>
+              <h3>Providers</h3>
+              <AgencyProviderTable :providerData="agencyDetails.providers" />
             </CRow>
           </CCardBody>
 
@@ -143,11 +161,19 @@ const agencyDetails = computed(() => agencyDetailsStore.agencyDetails);
                 year: 'numeric', month: '2-digit',
                 day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
               }).replace(',', '') }}
+              {{ new Date(agencyDetails.created_at).toLocaleDateString('en-US', {
+                year: 'numeric', month: '2-digit',
+                day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+              }).replace(',', '') }}
             </p>
             <p>
               <strong>Updated At:</strong>
               {{
                 agencyDetails.updated_at
+                  ? new Date(agencyDetails.updated_at).toLocaleDateString('en-US', {
+                    year: 'numeric', month: '2-digit', day:
+                      '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+                  }).replace(',', '')
                   ? new Date(agencyDetails.updated_at).toLocaleDateString('en-US', {
                     year: 'numeric', month: '2-digit', day:
                       '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
@@ -171,6 +197,8 @@ const agencyDetails = computed(() => agencyDetailsStore.agencyDetails);
 
 <style scoped>
 .header-color {
+  color: #006269
+    /* This should match the header color */
   color: #006269
     /* This should match the header color */
 }
