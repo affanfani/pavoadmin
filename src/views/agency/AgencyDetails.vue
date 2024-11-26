@@ -31,15 +31,23 @@ const agencyDetails = computed(() => agencyDetailsStore.agencyDetails);
   <CContainer class="my-4">
 
 
+
     <!-- Show Loading or No Data Message -->
     <CRow v-if="isLoading">
       <CCol xs="12">
         <p>
           <MainLoader />
         </p>
+        <p>
+          <MainLoader />
+        </p>
       </CCol>
     </CRow>
 
+    <CRow v-else-if="
+      agencyDetails && agencyDetails.users && agencyDetails.users.length
+    ">
+      <h1 class="text-center mb-4">Agency Overview</h1>
     <CRow v-else-if="
       agencyDetails && agencyDetails.users && agencyDetails.users.length
     ">
@@ -51,6 +59,10 @@ const agencyDetails = computed(() => agencyDetailsStore.agencyDetails);
             style="background-color: #006269; color: #fff">
             <h3 class="my-4 ">{{ agencyDetails.name }}</h3>
             <CBadge :color="agencyDetails.approved ? 'success' : 'warning'" class="text-uppercase">
+          <CCardHeader class="d-flex justify-content-between align-items-center"
+            style="background-color: #006269; color: #fff">
+            <h3 class="my-4 ">{{ agencyDetails.name }}</h3>
+            <CBadge :color="agencyDetails.approved ? 'success' : 'warning'" class="text-uppercase">
               {{ agencyDetails.approved ? 'Approved' : 'Pending' }}
             </CBadge>
           </CCardHeader>
@@ -58,6 +70,7 @@ const agencyDetails = computed(() => agencyDetailsStore.agencyDetails);
           <!-- Agency Info in the Body -->
           <CCardBody>
             <CRow>
+
 
               <!-- License Info -->
               <CCol md="6" class="mb-3">
@@ -108,8 +121,26 @@ const agencyDetails = computed(() => agencyDetailsStore.agencyDetails);
                 </p>
                 <p>
                   <strong>E&O File:</strong>
-                  <a :href="agencyDetails.eo_file" target="_blank" v-if="agencyDetails.eo_file" download>Download</a>
-                  <span v-else>No E&O file</span>
+                  <a :href="agencyDetails.eo_file" target="_blank" v-if="agencyDetails.eo_file" download> Download</a>
+                  <span v-else> No E&O file</span>
+                </p>
+                <p>
+                  <strong>Signup Form:</strong>
+                  <a :href="agencyDetails.sign_up_form" target="_blank" v-if="agencyDetails.sign_up_form" download>
+                    Download</a>
+                  <span v-else> No Signup Form</span>
+                </p>
+                <p>
+                  <strong>Broker Guarantee Form:</strong>
+                  <a :href="agencyDetails.broker_guarantee_form" target="_blank"
+                    v-if="agencyDetails.broker_guarantee_form" download> Download</a>
+                  <span v-else> No Guarantee Form</span>
+                </p>
+                <p>
+                  <strong>Broker Guarantee Form Capital:</strong>
+                  <a :href="agencyDetails.broker_guarantee_form_capital" target="_blank"
+                    v-if="agencyDetails.broker_guarantee_form_capital" download> Download</a>
+                  <span v-else> No Guarantee Form Capital</span>
                 </p>
               </CCol>
             </CRow>
@@ -130,11 +161,19 @@ const agencyDetails = computed(() => agencyDetailsStore.agencyDetails);
                 year: 'numeric', month: '2-digit',
                 day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
               }).replace(',', '') }}
+              {{ new Date(agencyDetails.created_at).toLocaleDateString('en-US', {
+                year: 'numeric', month: '2-digit',
+                day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+              }).replace(',', '') }}
             </p>
             <p>
               <strong>Updated At:</strong>
               {{
                 agencyDetails.updated_at
+                  ? new Date(agencyDetails.updated_at).toLocaleDateString('en-US', {
+                    year: 'numeric', month: '2-digit', day:
+                      '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+                  }).replace(',', '')
                   ? new Date(agencyDetails.updated_at).toLocaleDateString('en-US', {
                     year: 'numeric', month: '2-digit', day:
                       '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
@@ -158,6 +197,8 @@ const agencyDetails = computed(() => agencyDetailsStore.agencyDetails);
 
 <style scoped>
 .header-color {
+  color: #006269
+    /* This should match the header color */
   color: #006269
     /* This should match the header color */
 }
