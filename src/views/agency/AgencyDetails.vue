@@ -153,19 +153,11 @@ const agencyDetails = computed(() => agencyDetailsStore.agencyDetails);
                 year: 'numeric', month: '2-digit',
                 day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
               }).replace(',', '') }}
-              {{ new Date(agencyDetails.created_at).toLocaleDateString('en-US', {
-                year: 'numeric', month: '2-digit',
-                day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
-              }).replace(',', '') }}
             </p>
             <p>
               <strong>Updated At:</strong>
               {{
                 agencyDetails.updated_at
-                  ? new Date(agencyDetails.updated_at).toLocaleDateString('en-US', {
-                    year: 'numeric', month: '2-digit', day:
-                      '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
-                  }).replace(',', '')
                   ? new Date(agencyDetails.updated_at).toLocaleDateString('en-US', {
                     year: 'numeric', month: '2-digit', day:
                       '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
