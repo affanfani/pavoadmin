@@ -48,17 +48,9 @@ const agencyDetails = computed(() => agencyDetailsStore.agencyDetails);
       agencyDetails && agencyDetails.users && agencyDetails.users.length
     ">
       <h1 class="text-center mb-4">Agency Overview</h1>
-    <CRow v-else-if="
-      agencyDetails && agencyDetails.users && agencyDetails.users.length
-    ">
-      <h1 class="text-center mb-4">Agency Overview</h1>
       <CCol xs="12">
         <CCard class="mb-4">
           <!-- Header with User Info -->
-          <CCardHeader class="d-flex justify-content-between align-items-center"
-            style="background-color: #006269; color: #fff">
-            <h3 class="my-4 ">{{ agencyDetails.name }}</h3>
-            <CBadge :color="agencyDetails.approved ? 'success' : 'warning'" class="text-uppercase">
           <CCardHeader class="d-flex justify-content-between align-items-center"
             style="background-color: #006269; color: #fff">
             <h3 class="my-4 ">{{ agencyDetails.name }}</h3>
@@ -197,8 +189,6 @@ const agencyDetails = computed(() => agencyDetailsStore.agencyDetails);
 
 <style scoped>
 .header-color {
-  color: #006269
-    /* This should match the header color */
   color: #006269
     /* This should match the header color */
 }
