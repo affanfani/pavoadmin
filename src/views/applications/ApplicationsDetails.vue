@@ -80,7 +80,10 @@ const updateStatus = async () => {
     updateLoading.value = true
     const res = await applicationStore.updateApplicationStatus(id, accountNumber.value);
     if ( res && res.status == 200){
-      statusUpdateModal.value = false;
+      statusUpdateModal.value = false; 
+      // await applicationStore.fetchApplicationDetails(id);
+      location.reload()
+      toastStore.showToastNotification("Success", "Application status updated successfully.");
     }
 
   } catch (error) {
