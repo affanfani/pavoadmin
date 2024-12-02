@@ -100,9 +100,12 @@ export const useApplicationStore = defineStore("application", {
           }
         );
         if (response.status === 200) {
-          this.activateApplication = "activated";
+          // this.activateApplication = "activated";
           
-          this.applicationDetails.applicationStatus = "activated";
+          // this.applicationDetails.applicationStatus = "activated";
+
+      this.applicationDetails.applicationStatus = response.data.applicationStatus;
+    
           return response;
         }
       } catch (e) {
