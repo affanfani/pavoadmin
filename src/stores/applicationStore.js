@@ -92,7 +92,7 @@ export const useApplicationStore = defineStore("application", {
           `${
             import.meta.env.VITE_PAVO_API_URL
           }/api/v1/admin/applications/status/${id}`,
-          { account_number: accountNumber },
+          { AccountNumber: accountNumber },
           {
             headers: {
               Authorization: "Bearer " + authToken,
