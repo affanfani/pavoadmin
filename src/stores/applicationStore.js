@@ -81,7 +81,7 @@ export const useApplicationStore = defineStore("application", {
       }
     },
 
-    async updateApplicationStatus(id, accountNumber) {
+    async activateApplication(id, accountNumber) {
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
 
@@ -178,7 +178,6 @@ export const useApplicationStore = defineStore("application", {
       }
     },
     async voidApplication(id) {
-      console.log("voidApplication method called with id:", id);
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
       this.isLoading = true;
@@ -199,6 +198,40 @@ export const useApplicationStore = defineStore("application", {
           this.voidApplication = "voided";
     
           this.applicationDetails.applicationStatus = "voided";
+          return response;
+        }
+      } catch (e) {
+        if (e.response && e.response.status === 401) {
+          const toastStore = useToastStore();
+          toastStore.showToastNotification(
+            "Session Expired",
+            "Your session has expired. Please sign in again."
+          );
+          authStore.signOutUser();
+        }
+      } finally {
+        this.isLoading = false;
+      }
+    },
+    async updateApplicationStatus(id, applicationStatus) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+      this.isLoading = true;
+
+      try {
+        const response = await axios.patch(
+          `${
+            import.meta.env.VITE_PAVO_API_URL
+          }/api/v1/admin/applications/status/update/${id}`,
+          {application_id: id, status: applicationStatus},
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        );
+        if (response.status === 200) {
+          this.applicationDetails.applicationStatus = applicationStatus;
           return response;
         }
       } catch (e) {
