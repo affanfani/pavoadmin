@@ -27,7 +27,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
 
     steps:
       - name: Checkout code
@@ -91,7 +91,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v2
         with:
-          node-version: "20.11.0"
+          node-version: "20.17.0"
 
       - name: Cache npm modules
         uses: actions/cache@v2
@@ -102,7 +102,7 @@ jobs:
             ${{ runner.os }}-npm-
 
       - name: Install dependencies and build
-        run: npm install npm@latest -g && npm install axios && npm install && npm run build
+        run: npm install npm@11.0.0 -g && npm install axios && npm install && npm run build
 
       - name: Check and Install AWS CLI
         run: |
