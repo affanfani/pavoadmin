@@ -23,11 +23,12 @@ onBeforeMount(async () => {
 const allApplications = computed(() => applicationStore.allApplications);
 
 const columns = [
-  { key: 'insuredName', label: 'Insured Name', filter: true, _style: {width: '25%' }},
-  { key: 'agencyName', label: 'Agency Name', filter: true, _style: {width: '25%' }},
+  { key: 'insuredName', label: 'Insured Name', filter: true, _style: { width: '20%' }},
+  { key: 'agencyName', label: 'Agency Name', filter: true, _style: { width: '20%' }},
+  {key: 'agentEmail', label: 'Agent Email', filter: true, _style: {width: '20%'}},
   { key: 'selectedQuotes', label: 'Quotes', filter: false, _style: {width: '10%' }},
-  { key: 'status', label: 'Status', filter: false, _style: {width: '15%' }},
-  { key: 'createdAt', label: 'Signup Date', filter: false, _style: {width: '15%' }},
+  { key: 'status', label: 'Status', filter: false, _style: {width: '10%' }},
+  { key: 'createdAt', label: 'Signup Date', filter: false, _style: {width: '10%' }},
   { key: 'actions', label: '', filter: false, _style: {width: '10%' }, sorter: false},
 ];
 
@@ -96,6 +97,7 @@ const filteredApplications = computed(() => {
       uid: app.uid,
       insuredName: app.insured.name,
       agencyName: app.agency.name,
+      agentEmail: app.brokerEmail,
       selectedQuotes: app.selectedQuotes,
       status: getStatusText(app.status),
       createdAt: new Date(app.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC'}).replace(',', '')
