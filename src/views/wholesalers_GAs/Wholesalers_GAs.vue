@@ -1,14 +1,23 @@
 <script setup>
-import { computed, ref, onBeforeMount } from "vue";
+import { ref, onBeforeMount, watch } from "vue";
 import { useWholesalersGAsStore } from "@/stores/Wholesalers-GAs";
 import { useToastStore } from "@/stores/toastStore";
+
 const wholesalersGAsStore = useWholesalersGAsStore();
-const isLoading = ref(true);
 const toastStore = useToastStore();
 
+const isLoading = ref(true);
+const nameInput = ref("");
+const nameFilter = ref("");
+const nameSuggestions = ref([]);
+const details = ref([]);
+const filteredWholesalers = ref([]);
+
+// Fetch wholesalers data on mount
 onBeforeMount(async () => {
   try {
     await wholesalersGAsStore.fetchWholesalersGAs();
+    filteredWholesalers.value = wholesalersGAsStore.wholesalersGAs;
   } catch (error) {
     toastStore.showToastNotification("Error fetching wholesalers/GAs:", error);
   } finally {
@@ -16,67 +25,77 @@ onBeforeMount(async () => {
   }
 });
 
-const wholesalersGAs = computed(() => wholesalersGAsStore.wholesalersGAs);
+// Watch for changes in nameFilter and update the filtered list
+watch(nameFilter, (newValue) => {
+  filteredWholesalers.value = newValue
+    ? wholesalersGAsStore.wholesalersGAs.filter(
+      (item) => item.name.toLowerCase() === newValue.toLowerCase()
+    )
+    : wholesalersGAsStore.wholesalersGAs;
+});
 
-const details = ref([]);
-
-const toggleDetails = (item) => {
-  if (details.value.includes(item.uid)) {
-    details.value = details.value.filter((_item) => _item !== item.uid);
-  } else {
-    details.value.push(item.uid);
+// Watch for changes in the nameInput and update name suggestions accordingly
+watch(nameInput, (newValue) => {
+  if (!newValue) {
+    nameFilter.value = "";
   }
+});
+
+// Generate unique name suggestions based on input
+const getNameSuggestions = () => {
+  nameSuggestions.value = [...new Set(wholesalersGAsStore.wholesalersGAs.map((app) => app.name))]
+    .filter((name) => name.toLowerCase().includes(nameInput.value.toLowerCase()));
 };
 
-// Row click handler to toggle details
-const handleRowClick = (item) => {
-  toggleDetails(item);
+// Select a name from the dropdown
+const selectName = (name) => {
+  nameFilter.value = name;
+  nameInput.value = name;
+  nameSuggestions.value = [];
+};
+
+// Toggle details visibility
+const toggleDetails = (item) => {
+  details.value.includes(item.uid)
+    ? details.value.splice(details.value.indexOf(item.uid), 1)
+    : details.value.push(item.uid);
 };
 
 const columns = [
-      { key: 'show_details', label: '', filter: false, sorter: false, _style: { width: '5%' } },
-      { key: 'name', label: 'Name', filter: true, sorter: true, _style: { width: '20%' } },
-      { key: 'uid', label: 'UID', filter: false, sorter: true, _style: { width: '10%' } },
-    ]
+  { key: 'show_details', label: '', filter: false, sorter: false, _style: { width: '5%' } },
+  { key: 'name', label: 'Name', filter: false, sorter: true, _style: { width: '20%' } },
+  { key: 'uid', label: 'UID', filter: false, sorter: true, _style: { width: '10%' } },
+];
+
+const hideNameDropdown = () => {
+  setTimeout(() => (nameSuggestions.value = []), 200);
+};
 </script>
 
 <template>
-  <CSmartTable
-    :activePage="1"
-    columnFilter
-    :columns="columns"
-    clickableRows
-    :items="wholesalersGAs"
-    :itemsPerPage="20"
-    itemsPerPageSelect
-    :itemsPerPageOptions="[20, 50, 100]"
-    pagination
-    :pagination="{ external: true }"
-    :tableBodyProps="{
-      className: 'align-middle',
-    }"
-    :tableProps="{
-      striped: true,
-      hover: true,
-    }"
-    :loading="isLoading"
-    @row-click="handleRowClick" 
-    columnSorter
-  >
+  <div class="my-2 d-flex gap-3">
+    <div class="position-relative w-50">
+      <CFormInput v-model="nameInput" placeholder="Filter by Name" @input="getNameSuggestions"
+        @focus="getNameSuggestions" @blur="hideNameDropdown" />
+      <div v-if="nameSuggestions.length" class="dropdown-suggestions">
+        <div v-for="(name, index) in nameSuggestions" :key="index" @mousedown.prevent="selectName(name)"
+          class="dropdown-item">
+          {{ name }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <CSmartTable :activePage="1" columnFilter :columns="columns" clickableRows :items="filteredWholesalers"
+    :itemsPerPage="20" itemsPerPageSelect :itemsPerPageOptions="[20, 50, 100]" pagination
+    :pagination="{ external: true }" :tableBodyProps="{ className: 'align-middle' }"
+    :tableProps="{ striped: true, hover: true }" :loading="isLoading" @row-click="toggleDetails" columnSorter>
     <template #show_details="{ item }">
       <td class="py-2">
-        <CIcon
-          :icon="
-            details.includes(item.uid)
-              ? 'cil-chevron-bottom'
-              : 'cil-chevron-right'
-          "
-          size="lg"
-          class="text-primary cursor-pointer"
-        />
+        <CIcon :icon="details.includes(item.uid) ? 'cil-chevron-bottom' : 'cil-chevron-right'" size="lg"
+          class="text-primary cursor-pointer" />
       </td>
     </template>
-
     <template #details="{ item }">
       <CCollapse :visible="details.includes(item.uid)">
         <div class="p-3">
@@ -102,3 +121,25 @@ const columns = [
     </template>
   </CSmartTable>
 </template>
+
+<style scoped>
+.dropdown-suggestions {
+  position: absolute;
+  z-index: 1000;
+  max-height: 200px;
+  overflow-y: auto;
+  width: 100%;
+  background-color: white;
+  border: 1px solid #ccc;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.dropdown-item {
+  cursor: pointer;
+  padding: 8px 16px;
+}
+
+.dropdown-item:hover {
+  background-color: #f0f0f0;
+}
+</style>
