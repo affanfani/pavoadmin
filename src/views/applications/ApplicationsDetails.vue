@@ -42,8 +42,6 @@ onBeforeMount(async () => {
 
 const applicationDetails = computed(() => applicationStore.getApplicationDetails);
 
-console.log("-->", applicationDetails);
-
 const getStatusText = (status) => {
   const StatusText = {
     created: "Select Quote",
