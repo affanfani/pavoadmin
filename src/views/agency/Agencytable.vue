@@ -17,7 +17,7 @@ const isLoading = ref(true);
 // Fetch agencies on component mount
 onBeforeMount(async () => {
   try {
-    await agencyStore.fetchAgency();
+    await agencyStore.fetchAllAgencies();
   } catch (error) {
     toastStore.showToastNotification("Error fetching agencies:", error);
   } finally {
