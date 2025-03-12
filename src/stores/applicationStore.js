@@ -11,6 +11,8 @@ export const useApplicationStore = defineStore("application", {
     quoteStatus: null,
     activateApplication: null,
     voidApplication: null,
+    paymentData: null,
+    customPaymentData: null,
   }),
 
   actions: {
@@ -66,6 +68,18 @@ export const useApplicationStore = defineStore("application", {
         );
         if (response.status === 200) {
           this.applicationDetails = response.data;
+          this.paymentData = response.data.payments.paymentData;
+          this.customPaymentData = response.data.payments.paymentData;
+
+          // // call calculate Total function
+          const calculatedAmountsData = this.calculateAmountsData(
+            response.data.payments.paymentData.payment_details.amounts_due,
+            response.data.payments.paymentData.status
+          );
+
+          // update the payment data
+          this.updateCustomPaymentData(calculatedAmountsData);
+          this.updatePaymentData(calculatedAmountsData);
         }
       } catch (e) {
         if (e.response && e.response.status === 401) {
@@ -251,6 +265,98 @@ export const useApplicationStore = defineStore("application", {
         this.isLoading = false;
       }
     },
+
+    calculateAmountsData(data, status) {
+      // Calculate amounts data
+      let amountsData = {
+        totalAmount: {
+          amount: 0,
+          ccFee: 0,
+          achFee: 0,
+        },
+        monthlyAmount: {
+          amount: 0,
+          ccFee: 0,
+          achFee: 0,
+        },
+        lateAmount: {
+          amount: 0,
+          ccFee: 0,
+          achFee: 0,
+        },
+        monthlyDownAmount: {
+          amount: 0,
+          ccFee: 0,
+          achFee: 0,
+        },
+        downAmount: {
+          amount: 0,
+          ccFee: 0,
+          achFee: 0,
+        },
+        monthlyDueDate: null,
+      };
+
+      // Iterate through the amount dues
+      for (let i = 0; i < data.length; i++) {
+        if (data[i].type === "late_payment") {
+          amountsData.lateAmount.amount = data[i].amount;
+          amountsData.lateAmount.ccFee = data[i].fees.creditCardPayerFee;
+          amountsData.lateAmount.achFee = data[i].fees.achPayerFee;
+        }
+        if (data[i].type === "down_payment") {
+          amountsData.downAmount.amount = data[i].amount;
+          amountsData.downAmount.ccFee = data[i].fees.creditCardPayerFee;
+          amountsData.downAmount.achFee = data[i].fees.achPayerFee;
+        }
+        if (data[i].type === "monthly_payment") {
+          amountsData.monthlyAmount.amount += data[i].amount;
+          amountsData.monthlyAmount.ccFee += data[i].fees.creditCardPayerFee;
+          amountsData.monthlyAmount.achFee += data[i].fees.achPayerFee;
+          amountsData.monthlyDueDate = data[i].due_date;
+        }
+        if (status === "quoteAccepted") {
+          amountsData.totalAmount.amount = amountsData.downAmount.amount;
+          amountsData.totalAmount.ccFee = amountsData.downAmount.ccFee;
+          amountsData.totalAmount.achFee = amountsData.downAmount.achFee;
+        } else {
+          amountsData.totalAmount.amount += data[i].amount;
+          amountsData.totalAmount.ccFee += data[i].fees.creditCardPayerFee;
+          amountsData.totalAmount.achFee += data[i].fees.achPayerFee;
+        }
+      }
+
+      if (
+        amountsData.downAmount.amount > 0 &&
+        amountsData.monthlyAmount.amount > 0
+      ) {
+        amountsData.monthlyDownAmount.amount =
+          amountsData.downAmount.amount + amountsData.monthlyAmount.amount;
+        amountsData.monthlyDownAmount.ccFee =
+          amountsData.downAmount.ccFee + amountsData.monthlyAmount.ccFee;
+        amountsData.monthlyDownAmount.achFee =
+          amountsData.downAmount.achFee + amountsData.monthlyAmount.achFee;
+      }
+
+      return amountsData;
+    },
+
+    updatePaymentData(newData) {
+      // Assuming paymentData is an object and you want to merge newData into it
+      if (!this.paymentData) {
+        this.paymentData = {};
+      }
+
+      this.paymentData = { ...this.paymentData, ...newData };
+    },
+    updateCustomPaymentData(newData) {
+      // Assuming customPaymentData is an object and you want to merge newData into it
+      if (!this.customPaymentData) {
+        this.customPaymentData = {};
+      }
+
+      this.customPaymentData = { ...this.customPaymentData, ...newData };
+    },
   },
 
   getters: {
@@ -268,6 +374,12 @@ export const useApplicationStore = defineStore("application", {
     },
     getActivateApplication(state){
       return state.activateApplication;
-    }
+    },
+    getApplicationPaymentData(state) {
+      return state.paymentData;
+    },
+    getApplicationCustomPaymentData(state) {
+      return state.customPaymentData;
+    },
   },
 });
