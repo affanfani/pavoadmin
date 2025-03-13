@@ -1,30 +1,41 @@
 <script setup>
-import { ref, watch, computed, onBeforeMount } from "vue";
+import { ref, computed, onBeforeMount } from "vue";
 import { useRoute } from "vue-router";
-import { useAgencyDetailsStore } from "../../stores/agencyDetailsStore";
+import { useAgencyStore } from "../../stores/agencyStore";
 import { useToastStore } from "../../stores/toastStore";
 import AgencyMembersTable from "../../components/Table/AgencyMembersTable.vue";
 import AgencyProviderTable from "../../components/Table/AgencyProviderTable.vue";
 import MainLoader from "../../components/Loader/MainLoader.vue";
+
 // Initialize route and stores
 const route = useRoute();
-const agencyDetailsStore = useAgencyDetailsStore();
+const agencyStore = useAgencyStore();
 const toastStore = useToastStore();
 const isLoading = ref(true);
 
 const id = route.params.id;
+
 onBeforeMount(async () => {
   try {
-    await agencyDetailsStore.fetchAgencyDetails(id);
+    await agencyStore.fetchAgencyDetails(id);
   } catch (error) {
-    toastStore.showToastNotification("Error fetching agencies:", error);
+    toastStore.showToastNotification("Error fetching agency details:", error);
   } finally {
     isLoading.value = false;
   }
 });
 
 // Get agency details from the store
-const agencyDetails = computed(() => agencyDetailsStore.agencyDetails);
+const agencyDetails = computed(() => agencyStore.agencyDetails);
+
+// Method to handle the approval switch change
+const handleApprovalChange = async (agencyId, isApproved) => {
+  try {
+    await agencyStore.updateAgencyApproval(agencyId, isApproved);
+  } catch (error) {
+    toastStore.showToastNotification("Error while updating agency approval:", error);
+  }
+};
 </script>
 
 <template>
@@ -74,6 +85,22 @@ const agencyDetails = computed(() => agencyDetailsStore.agencyDetails);
                 <p>
                   <strong>License State:</strong>
                   {{ agencyDetails.license_state }}
+                </p>
+                <p>
+                  <strong>Status:</strong>
+                  <CDropdown class="mx-2">
+                    <CDropdownToggle class="text-secondary underline">
+                      {{ agencyDetails.approved ? "Active" : "Pending" }}
+                    </CDropdownToggle>
+                    <CDropdownMenu style="cursor: pointer;">
+                      <CDropdownItem @click="handleApprovalChange(agencyDetails.id, true)">
+                        Active
+                      </CDropdownItem>
+                      <CDropdownItem @click="handleApprovalChange(agencyDetails.id, false)">
+                        Pending
+                      </CDropdownItem>
+                    </CDropdownMenu>
+                  </CDropdown>
                 </p>
               </CCol>
 
@@ -150,19 +177,19 @@ const agencyDetails = computed(() => agencyDetailsStore.agencyDetails);
             <p>
               <strong>Created At:</strong>
               {{ new Date(agencyDetails.created_at).toLocaleDateString('en-US', {
-                year: 'numeric', month: '2-digit',
-                day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+              year: 'numeric', month: '2-digit',
+              day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
               }).replace(',', '') }}
             </p>
             <p>
               <strong>Updated At:</strong>
               {{
-                agencyDetails.updated_at
-                  ? new Date(agencyDetails.updated_at).toLocaleDateString('en-US', {
-                    year: 'numeric', month: '2-digit', day:
-                      '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
-                  }).replace(',', '')
-                  : "N/A"
+              agencyDetails.updated_at
+              ? new Date(agencyDetails.updated_at).toLocaleDateString('en-US', {
+              year: 'numeric', month: '2-digit', day:
+              '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+              }).replace(',', '')
+              : "N/A"
               }}
             </p>
           </CCardFooter>
@@ -183,5 +210,8 @@ const agencyDetails = computed(() => agencyDetailsStore.agencyDetails);
 .header-color {
   color: #006269
     /* This should match the header color */
+}
+.underline{
+  text-decoration: underline;
 }
 </style>
