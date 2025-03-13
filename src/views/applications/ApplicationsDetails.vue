@@ -188,8 +188,16 @@ const voidApplication = async () => {
                   </CCol>
                   <CCol sm="6" class="d-flex">
                     <h6 class="mb-0">Application UID:</h6>
-                    <p class="text-muted mb-0 ms-3">
+                    <p class="text-muted mb-0 ms-3 text-break">
                       {{ applicationDetails.applicationUid }}
+                    </p>
+                  </CCol>
+                </CRow>
+                <CRow>
+                  <CCol sm="6" class="d-flex my-3">
+                    <h6 class="mb-0">Email:</h6>
+                    <p class="text-muted mb-0 ms-3 text-break">
+                      {{ applicationDetails.insured.contactEmail }}
                     </p>
                   </CCol>
                 </CRow>
@@ -246,8 +254,7 @@ const voidApplication = async () => {
               </CNavLink>
             </CNavItem>
             <CNavItem>
-              <CNavLink href="javascript:void(0);" :active="tabPaneActiveKey === 4" @click="tabPaneActiveKey = 4"
-                v-if="!['quoteAccepted', 'created'].includes(applicationDetails.applicationStatus)">
+              <CNavLink href="javascript:void(0);" :active="tabPaneActiveKey === 4" @click="tabPaneActiveKey = 4">
                 Files
               </CNavLink>
             </CNavItem>
