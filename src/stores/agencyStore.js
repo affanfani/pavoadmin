@@ -6,12 +6,13 @@ import { useToastStore } from "./toastStore";
 export const useAgencyStore = defineStore("agency", {
   state: () => ({
     allAgencies: [],
+    agencyDetails: null,
     isLoading: false,
   }),
 
   actions: {
-    // Fetch Agency Details
-    async fetchAgency() {
+    // Fetch All Agencies
+    async fetchAllAgencies() {
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
 
@@ -22,7 +23,7 @@ export const useAgencyStore = defineStore("agency", {
           `${import.meta.env.VITE_PAVO_API_URL}/api/v1/admin/agencies`,
           {
             headers: {
-              Authorization: "Bearer " + authToken,
+              Authorization: `Bearer ${authToken}`,
             },
           }
         );
@@ -30,15 +31,34 @@ export const useAgencyStore = defineStore("agency", {
         if (response.status === 200) {
           this.allAgencies = response.data;
         }
-      } catch (e) {
-        if (e.response && e.response.status === 401) {
-          const toastStore = useToastStore();
-          toastStore.showToastNotification(
-            "Session Expired",
-            "Your session has expired. Please sign in again."
-          );
-          authStore.signOutUser();
+      } catch (error) {
+        this.handleError(error);
+      } finally {
+        this.isLoading = false;
+      }
+    },
+
+    // Fetch Agency Details by ID
+    async fetchAgencyDetails(id) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+
+      this.isLoading = true;
+      try {
+        const response = await axios.get(
+          `${import.meta.env.VITE_PAVO_API_URL}/api/v1/admin/agencies/${id}`,
+          {
+            headers: {
+              Authorization: `Bearer ${authToken}`,
+            },
+          }
+        );
+
+        if (response.status === 200) {
+          this.agencyDetails = response.data.agency;
         }
+      } catch (error) {
+        this.handleError(error);
       } finally {
         this.isLoading = false;
       }
@@ -57,7 +77,7 @@ export const useAgencyStore = defineStore("agency", {
           { approved: isApproved },
           {
             headers: {
-              Authorization: "Bearer " + authToken,
+              Authorization: `Bearer ${authToken}`,
             },
           }
         );
@@ -65,27 +85,46 @@ export const useAgencyStore = defineStore("agency", {
         if (response.status === 200) {
           // Update local agency state
           const updatedAgency = response.data.approved;
+          this.agencyDetails = { ...this.agencyDetails, approved: updatedAgency };
           this.allAgencies = this.allAgencies.map((agency) =>
             agency.id === agencyId
               ? { ...agency, approved: updatedAgency }
               : agency
           );
         }
-      } catch (e) {
-        if (e.response && e.response.status === 401) {
-          const toastStore = useToastStore();
+      } catch (error) {
+        this.handleError(error);
+      }
+    },
+
+    // Centralized Error Handling
+    handleError(error) {
+      const authStore = useAuthStore();
+      const toastStore = useToastStore();
+
+      if (error.response) {
+        if (error.response.status === 401) {
           toastStore.showToastNotification(
             "Session Expired",
             "Your session has expired. Please sign in again."
           );
           authStore.signOutUser();
         } else {
-          const toastStore = useToastStore();
           toastStore.showToastNotification(
             "Error",
-            "An error occurred while updating the agency approval status."
+            `Server error: ${error.response.status}`
           );
         }
+      } else if (error.request) {
+        toastStore.showToastNotification(
+          "Network Error",
+          "No response received from the server. Please check your network connection."
+        );
+      } else {
+        toastStore.showToastNotification(
+          "Error",
+          "An unexpected error occurred. Please try again later."
+        );
       }
     },
   },
@@ -93,6 +132,9 @@ export const useAgencyStore = defineStore("agency", {
   getters: {
     getAllAgencies(state) {
       return state.allAgencies;
+    },
+    getAgencyDetails(state) {
+      return state.agencyDetails;
     },
   },
 });
