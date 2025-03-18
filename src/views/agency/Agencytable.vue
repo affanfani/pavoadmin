@@ -22,7 +22,7 @@ const isDropdownOpen = ref(false);
 // Fetch agencies on component mount
 onBeforeMount(async () => {
   try {
-    await agencyStore.fetchAgency();
+    await agencyStore.fetchAllAgencies();
 
     // Extract unique names for suggestions
     uniqueNames.value = [...new Set(agencyStore.allAgencies.map(agency => agency.name))].sort();
