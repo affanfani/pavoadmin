@@ -3,7 +3,7 @@
 #----------------------------------------------
 module "admin_dashboard" {
   source  = "terraform-aws-modules/s3-bucket/aws"
-  version = "4.1.1"
+  version = "4.6.0"
 
   bucket = var.admin_dashboard_bucket_name
 
