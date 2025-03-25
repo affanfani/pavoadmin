@@ -14,7 +14,7 @@ on:
 env:
   VITE_PAVO_API_URL_STAGING: "https://sub2.portal.api.pavoinsure.com"
   VITE_PAVO_API_URL_PROD: "https://portal.api.pavoinsure.com"
-  VITE_PAVO_API_URL_STG: "https://portal.stg.api.pavoinsure.com"
+  VITE_PAVO_API_URL_STG: "https://stg.portal.api.pavoinsure.com"
 
   VITE_STYTCH_GOOGLE_SSO_STAGING: "https://test.stytch.com/v1/public/oauth/google/start?public_token=public-token-test-4205090e-38d8-42d8-9507-c18f1d406ccb"
   VITE_STYTCH_GOOGLE_SSO_REDIRECT_STAGING: "https://sub.admin.pavoinsure.com/auth/magiclink"
@@ -170,6 +170,7 @@ jobs:
       - name: Update .env file for STG environment and build
         if: github.ref == 'refs/heads/main' && success()
         run: |
+          rm -rf dist
           true > .env
           echo "VITE_PAVO_API_URL = $VITE_PAVO_API_URL_STG" >> .env
           echo "VITE_STYTCH_GOOGLE_SSO" = $VITE_STYTCH_GOOGLE_SSO_PROD >> .env
