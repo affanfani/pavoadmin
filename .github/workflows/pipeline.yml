@@ -168,9 +168,9 @@ jobs:
         run: |
           rm -rf dist
           true > .env
-          echo "VITE_PAVO_API_URL = $VITE_PAVO_API_URL_STG" >> .env
-          echo "VITE_STYTCH_GOOGLE_SSO" = $VITE_STYTCH_GOOGLE_SSO_PROD >> .env
-          echo "VITE_STYTCH_GOOGLE_SSO_REDIRECT" = $VITE_STYTCH_GOOGLE_SSO_REDIRECT_STG >> .env
+          echo "VITE_PAVO_API_URL=$VITE_PAVO_API_URL_STG" >> .env
+          echo "VITE_STYTCH_GOOGLE_SSO=$VITE_STYTCH_GOOGLE_SSO_PROD" >> .env
+          echo "VITE_STYTCH_GOOGLE_SSO_REDIRECT=$VITE_STYTCH_GOOGLE_SSO_REDIRECT_STG" >> .env
           echo "[INFO] Building for STG environment"
           # Rebuild with STG environment
           npm run build
