@@ -21,7 +21,8 @@ env:
 
   VITE_STYTCH_GOOGLE_SSO_PROD: "https://api.stytch.com/v1/public/oauth/google/start?public_token=public-token-live-1d293885-12d5-4a82-bcf9-97811cc52736"
   VITE_STYTCH_GOOGLE_SSO_REDIRECT_PROD: "https://admin.pavoinsure.com/auth/magiclink"
-  VITE_STYTCH_GOOGLE_SSO_REDIRECT_STG: "https://stg.admin.pavoinsure.com/auth/magiclink"
+  VITE_STYTCH_GOOGLE_SSO_REDRECT_STG: "https://stg.admin.pavoinsure.com/auth/magiclink"
+
 
 permissions:
   id-token: write # This is required for requesting the JWT
@@ -69,7 +70,7 @@ jobs:
           echo "VITE_PAVO_API_URL = $VITE_PAVO_API_URL_STAGING" >> .env
           echo "VITE_STYTCH_GOOGLE_SSO" = $VITE_STYTCH_GOOGLE_SSO_STAGING >> .env
           echo "VITE_STYTCH_GOOGLE_SSO_REDIRECT" = $VITE_STYTCH_GOOGLE_SSO_REDIRECT_STAGING >> .env
-
+          
       - name: Update .env file for main branch
         if: github.ref == 'refs/heads/main'
         run: |
@@ -77,10 +78,11 @@ jobs:
           echo "VITE_PAVO_API_URL = $VITE_PAVO_API_URL_PROD" >> .env
           echo "VITE_STYTCH_GOOGLE_SSO" = $VITE_STYTCH_GOOGLE_SSO_PROD >> .env
           echo "VITE_STYTCH_GOOGLE_SSO_REDIRECT" = $VITE_STYTCH_GOOGLE_SSO_REDIRECT_PROD >> .env
+          
 
       - name: list .env file
         run: ls -l .env
-
+          
       - name: Cache Node.js setup
         uses: actions/cache@v4
         with:
@@ -134,7 +136,8 @@ jobs:
           echo "[INFO] Invalidation ID: $INVALIDATION_ID"
           #aws cloudfront wait invalidation-completed --distribution-id E2H69T4UBJVX5U --id $INVALIDATION_ID --region us-east-1
           #echo "[INFO] Invalidation $INVALIDATION_ID completed."
-          echo "[INFO] Deployment completed"
+          echo "[INFO] Deployment completed"                                                                                        
+
 
       - name: Configure AWS Credentials (Prod)
         if: github.ref == 'refs/heads/main'
@@ -154,7 +157,8 @@ jobs:
           echo "[INFO] Checking the invalidation status.....please wait"
           #aws cloudfront wait invalidation-completed --distribution-id E2JJW2265Q7TOG --id $INVALIDATION_ID --region us-east-1
           #echo "[INFO] Invalidation $INVALIDATION_ID completed."
-          echo "[INFO] Deployment completed"
+          echo "[INFO] Deployment completed"                                                                                        
+
 
       - name: Configure AWS Credentials (STG)
         if: github.ref == 'refs/heads/main' && success()
@@ -168,9 +172,9 @@ jobs:
         run: |
           rm -rf dist
           true > .env
-          echo "VITE_PAVO_API_URL = $VITE_PAVO_API_URL_STG" >> .env
-          echo "VITE_STYTCH_GOOGLE_SSO" = $VITE_STYTCH_GOOGLE_SSO_PROD >> .env
-          echo "VITE_STYTCH_GOOGLE_SSO_REDIRECT" = $VITE_STYTCH_GOOGLE_SSO_REDIRECT_STG >> .env
+          echo "VITE_PAVO_API_URL=$VITE_PAVO_API_URL_STG" >> .env
+          echo "VITE_STYTCH_GOOGLE_SSO=$VITE_STYTCH_GOOGLE_SSO_PROD" >> .env
+          echo "VITE_STYTCH_GOOGLE_SSO_REDIRECT=$VITE_STYTCH_GOOGLE_SSO_REDIRECT_STG" >> .env
           echo "[INFO] Building for STG environment"
           # Rebuild with STG environment
           npm run build
