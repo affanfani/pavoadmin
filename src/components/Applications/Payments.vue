@@ -1,38 +1,165 @@
 <script setup>
+import { computed } from "vue";
 import { formatCurrency } from "@/utils/format";
-import { defineProps } from "vue";
+import { useApplicationStore } from "../../stores/applicationStore";
 
-const props = defineProps({
-  paymentData: {
-    type: Object,
-    // required: true,
-  },
-});
+const applicationStore = useApplicationStore();
+
+// Get application Payment data
+const paymentData = computed(() => applicationStore.getApplicationPaymentData);
+const customPaymentData = computed(() => applicationStore.getApplicationCustomPaymentData);
 
 </script>
 
 <template>
   <CRow class="g-0 w-100">
     <!-- Payment Details Section -->
-    <CCol lg="4" class="d-flex text-center" v-if="paymentData">
-      <CCard class="mt-4 mb-3 boxShadow cardPavo rounded shadow-lg w-100">
+    <CCol lg="4" class="d-flex text-center" style="height: auto;">
+      <CCard class="mt-4 mb-3 boxShadow cardPavo rounded shadow-lg w-100" style="height: auto;">
         <CCardHeader class="bg-primary text-white">
-          <div class="float-start mt-1">Payment Details</div>
+          <h5 class="card-header">
+            <div class="text-start">Amount Due</div>
+          </h5>
         </CCardHeader>
-        <CCardBody
-          class="py-4 d-flex justify-content-center align-items-center card-table"
-        >
-          <div v-if="paymentData.payment_details">
-            <div class="mb-3 heading text-muted">Amount Due</div>
-            <h2 class="font-weight-bold">
-              {{ formatCurrency(paymentData.payment_details.amount) }}
-            </h2>
-            <p>
-              <b>Due Date: {{ paymentData.payment_details.due_date }}</b>
-            </p>
-          </div>
-          <div v-else class="text-center">
-            <p>No more payments due.</p>
+        <CCardBody class="py-4 d-flex justify-content-center align-items-center card-table">
+          <div class="card-body py-4 d-flex justify-content-center align-items-center card-table">
+            <div class="text-center" v-if="paymentData.downAmount.amount > 0">
+
+              <h2 v-if="customPaymentData">{{
+                formatCurrency(customPaymentData.downAmount.amount) }}</h2>
+              <h2 v-else>{{
+                formatCurrency(paymentData.downAmount.amount) }}
+              </h2>
+              <div class="mb-2">
+                Down Payment
+              </div>
+              <p>
+                <b>Due Date:
+                  <span>Now</span>
+                </b>
+                <br>
+              </p>
+            </div>
+            <div class="text-center"
+              v-else-if="(paymentData.status === 'activated' || paymentData.status === 'latePayment' || paymentData.status === 'intentToCancel') && paymentData.payment_details.autopay">
+              <h3 v-if="customPaymentData">{{
+                formatCurrency(customPaymentData.monthlyAmount.amount) }}</h3>
+              <h3 v-else>{{
+                formatCurrency(paymentData.monthlyAmount.amount) }}</h3>
+              <p>
+                No action required!<br />
+                This payment has been scheduled.
+              </p>
+            </div>
+
+            <div class="text-center" v-else-if="paymentData.lateAmount.amount > 0">
+
+              <h2 v-if="customPaymentData" class="text-danger">{{
+                formatCurrency(customPaymentData.lateAmount.amount) }}</h2>
+              <h2 v-else class="text-danger">{{
+                formatCurrency(paymentData.lateAmount.amount) }}
+              </h2>
+              <div class="mb-2">
+                Late Payment
+              </div>
+              <p>
+                <b>Due Date:
+                  <span>Now</span>
+                </b>
+                <br>
+              </p>
+            </div>
+            <div class="text-center" v-else-if="paymentData.monthlyDownAmount.amount > 0">
+              <h2 class="mb-1" v-if="customPaymentData">{{
+                formatCurrency(customPaymentData.downAmount.amount) }}</h2>
+              <h2 class="mb-1" v-else>{{
+                formatCurrency(paymentData.downAmount.amount) }}
+              </h2>
+              <div class="mb-2">
+                <span v-if="paymentData.downAmount.amount > 0">Down Payment</span>
+              </div>
+
+              <div class="mb-2"><b>Due Date: Now</b></div>
+              <span>Monthly payment of {{ formatCurrency(paymentData.monthlyAmount.amount) }} is due on {{ new
+                Date(paymentData.monthlyDueDate).toLocaleDateString("en-US") }}</span>
+            </div>
+            <div class="text-center"
+              v-else-if="(paymentData.status === 'activated' || paymentData.status === 'latePayment' || paymentData.status === 'intentToCancel') && !paymentData.payment_details.autopay">
+              <div class="mb-3 heading">
+                Amount Due
+              </div>
+              <h3 v-if="customPaymentData">{{
+                formatCurrency(customPaymentData.monthlyAmount.amount) }}</h3>
+              <h3 v-else>{{
+                formatCurrency(paymentData.monthlyAmount.amount) }}</h3>
+              <p><b>Due Date:{{ new Date(paymentData.monthlyDueDate).toLocaleDateString("en-US") }}</b></p>
+            </div>
+            <div class="text-center" v-else-if="paymentData.totalAmount.amount > 0">
+
+              <h2 v-if="customPaymentData">{{
+                formatCurrency(customPaymentData.totalAmount.amount) }}</h2>
+              <h2 v-else>{{
+                formatCurrency(paymentData.totalAmount.amount) }}
+              </h2>
+              <div class="mb-2">
+                <span v-if="paymentData.downAmount.amount > 0">Down Payment</span>
+                <span v-if="paymentData.lateAmount.amount > 0">
+                  <span v-if="paymentData.downAmount.amount > 0"> + </span>
+                  Late Payment
+                </span>
+                <span>
+                  <span v-if="paymentData.downAmount.amount > 0 || paymentData.lateAmount.amount > 0"> + </span>
+                  Monthly Payment
+                </span>
+              </div>
+              <p>
+                <b>Due Date:
+                  <span v-if="paymentData.downAmount.amount > 0 || paymentData.lateAmount.amount > 0">Now</span>
+                  <span v-else>{{ new Date(paymentData.monthlyDueDate).toLocaleDateString("en-US") }}</span>
+                </b>
+                <br>
+                <span v-if="paymentData.downAmount.amount > 0 || paymentData.lateAmount.amount > 0"> of which {{
+                  formatCurrency(paymentData.monthlyAmount.amount) }} is due on {{ paymentData.monthlyDueDate }}</span>
+              </p>
+            </div>
+            <div class="text-center"
+              v-else-if="['quoteAccepted', 'pendingApproval'].includes(paymentData.status) && paymentData.payment_details.number_of_monthly_payments_past_due > 0">
+              <div class="mb-3 heading">
+                Amount Due <br />
+                ( {{ paymentData.status === 'pendingApproval' ? '' : 'Down Payment + ' }}{{
+                paymentData.payment_details.number_of_monthly_payments_past_due }} Monthly Payment(s) )
+              </div>
+              <h2 v-if="customPaymentData">{{
+                formatCurrency(customPaymentData.payment_details.amount) }}</h2>
+              <h2 v-else>{{
+                formatCurrency(paymentData.payment_details.amount) }}</h2>
+            </div>
+            <div class="text-center" v-else-if="paymentData.status === 'quoteAccepted'">
+              <div class="mb-3 heading">
+                Amount Due
+                (Down Payment)
+              </div>
+              <h2 v-if="customPaymentData">{{
+                formatCurrency(customPaymentData.payment_details.amount) }}</h2>
+              <h2 v-else>{{
+                formatCurrency(paymentData.payment_details.amount) }}</h2>
+            </div>
+            <div class="text-center" v-else-if="!paymentData.payment_details.due_date">
+              <p>
+                No more payments due.
+              </p>
+            </div>
+            <div class="text-center"
+              v-else-if="(paymentData.status === 'activated' || paymentData.status === 'latePayment' || paymentData.status === 'intentToCancel') && paymentData.payment_details.autopay">
+              <div class="mb-3 heading">
+                Amount Due
+              </div>
+              <h3 v-if="customPaymentData">{{
+                formatCurrency(customPaymentData.payment_details.amount) }}</h3>
+              <h3 v-else>{{
+                formatCurrency(paymentData.payment_details.amount) }}</h3>
+              <p><b>Due Date: {{ new Date(paymentData.monthlyDueDate).toLocaleDateString("en-US") }}</b></p>
+            </div>
           </div>
         </CCardBody>
       </CCard>
@@ -43,54 +170,46 @@ const props = defineProps({
     </CCol>
 
     <!-- Payment History Section -->
-    <CCol lg="7" class="d-flex" v-if="paymentData">
-      <CCard class="mt-4 mb-3 boxShadow cardPavo rounded shadow-lg w-100">
+    <CCol lg="7" class="d-flex" style="height: auto;">
+      <CCard class="mt-4 mb-3 boxShadow cardPavo rounded shadow-lg w-100" style="height: auto;">
         <CCardHeader class="bg-primary text-white">
-          <div class="float-start mt-1">Payment History</div>
+          <h5 class="card-header">
+            <div class="text-start">Payment History</div>
+          </h5>
         </CCardHeader>
-        <CCardBody class="py-4 card-table">
-          <!-- <CVirtualScroller class="border" :visibleItems="5"> -->
-          <div
-          v-if="
-                !paymentData.payment_histories ||
-                paymentData.payment_histories.length === 0
-                "
-              class="text-center text-muted"
-              >
-              No payments have been made yet
-            </div>
-            <div v-else>
-              <CListGroup>
-                <CListGroupItem class="bg-light">
-                  <CRow>
-                    <CCol>Date</CCol>
-                    <CCol>Type</CCol>
-                    <CCol>Amount</CCol>
-                    <CCol>Status</CCol>
-                  </CRow>
-                </CListGroupItem>
-                <CListGroupItem
-                  v-for="payment_history in paymentData.payment_histories"
-                  :key="payment_history.uid"
-                  class="border-bottom"
-                >
-                  <CRow>
-                    <CCol>{{ payment_history.created_at.split("T")[0] }}</CCol>
-                    <CCol
-                      v-if="payment_history.payment_type === 'down_payment'"
-                    >
-                      Down Payment
-                    </CCol>
-                    <CCol v-else>Monthly Payment</CCol>
-                    <CCol>{{
-                      formatCurrency(payment_history.payment_amount)
+        <CCardBody class="py-4 card-table overflow-auto body-hight">
+          <div v-if="
+            !paymentData.payment_histories ||
+            paymentData.payment_histories.length === 0
+          " class="text-center text-muted">
+            No payments have been made yet
+          </div>
+          <div v-else>
+            <CListGroup class="overflow-auto">
+              <CListGroupItem class="bg-light">
+                <CRow>
+                  <CCol><b>Date</b></CCol>
+                  <CCol><b>Type</b></CCol>
+                  <CCol><b>Amount</b></CCol>
+                  <CCol><b>Status</b></CCol>
+                </CRow>
+              </CListGroupItem>
+              <CListGroupItem v-for="payment_history in paymentData.payment_histories" :key="payment_history.uid"
+                class="border-bottom">
+
+                <CRow>
+                  <CCol>{{ payment_history.created_at.split("T")[0] }}</CCol>
+                  <CCol v-if="payment_history.payment_type == 'down_payment'">Down Payment <span
+                      v-if="payment_history.endorsement_uid">{{ '(Endorsement)' }}</span></CCol>
+                  <CCol v-else>Monthly Payment</CCol>
+                  <CCol>{{
+                    formatCurrency(payment_history.payment_amount)
                     }}</CCol>
-                    <CCol>Processed</CCol>
-                  </CRow>
-                </CListGroupItem>
-              </CListGroup>
-            </div>
-          <!-- </CVirtualScroller> -->
+                  <CCol>Processed</CCol>
+                </CRow>
+              </CListGroupItem>
+            </CListGroup>
+          </div>
         </CCardBody>
       </CCard>
     </CCol>
@@ -126,7 +245,9 @@ const props = defineProps({
 .CListGroup::-webkit-scrollbar {
   width: 8px;
 }
-
+.body-hight{
+  max-height: 300px;
+}
 .CListGroup::-webkit-scrollbar-thumb {
   background-color: rgba(0, 0, 0, 0.2);
   border-radius: 4px;
