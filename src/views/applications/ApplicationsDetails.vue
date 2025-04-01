@@ -117,7 +117,8 @@ const voidApplication = async () => {
     console.log("Store methods:", Object.keys(applicationStore));
     // Call the voidApplication method from the store
     updateLoading.value = true
-    const response = await applicationStore.voidApplication(id);
+    const voidApp = applicationStore.voidApplication.bind(applicationStore);
+    const response = await voidApp(id);
     console.log("Response from voidApplication:", response);
     if (response && response.status === 200) {
       toastStore.showToastNotification(
