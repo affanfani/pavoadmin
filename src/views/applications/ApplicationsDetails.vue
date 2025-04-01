@@ -104,14 +104,14 @@ const handleUpdate = async (newStatus) => {
 function handleConfirmation(isConfirmed) {
   isPopupVisible.value = false;
   if (isConfirmed) {
-    voidApplication();
+    voidingApplication();
   } else {
     console.log('Action cancelled by the user');
   }
 }
 
 // void application
-const voidApplication = async () => {
+const voidingApplication = async () => {
   try {
     console.log("Voiding application with ID:", id);
     console.log("Store methods:", Object.keys(applicationStore));
