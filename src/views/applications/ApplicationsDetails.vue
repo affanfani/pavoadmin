@@ -125,8 +125,7 @@ const voidApplication = async () => {
   } catch (error) {
     toastStore.showToastNotification(
       "Error",
-      "An error occurred while voiding the application. Please try again.",
-      "error"
+      "An error occurred while voiding the application. Please try again." + error.message,
     );
   } finally {
     updateLoading.value = false;
