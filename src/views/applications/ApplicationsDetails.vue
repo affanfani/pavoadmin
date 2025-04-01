@@ -114,6 +114,7 @@ function handleConfirmation(isConfirmed) {
 const voidApplication = async () => {
   try {
     console.log("Voiding application with ID:", id);
+    console.log("Store methods:", Object.keys(applicationStore));
     // Call the voidApplication method from the store
     updateLoading.value = true
     const response = await applicationStore.voidApplication(id);
