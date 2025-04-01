@@ -178,6 +178,8 @@ export const useApplicationStore = defineStore("application", {
       }
     },
     async voidApplication(id) {
+      console.log("Application Store Void Application");
+      console.log(id);
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
       this.isLoading = true;
@@ -195,6 +197,8 @@ export const useApplicationStore = defineStore("application", {
           }
         );
         if (response.status === 200) {
+          console.log("Application Store Void Application Response");
+          console.log(response);
           this.voidApplication = "voided";
     
           this.applicationDetails.applicationStatus = "voided";

@@ -118,6 +118,7 @@ const voidApplication = async () => {
     // Call the voidApplication method from the store
     updateLoading.value = true
     const response = await applicationStore.voidApplication(id);
+    console.log("Response from voidApplication:", response);
     if (response && response.status === 200) {
       toastStore.showToastNotification(
         "Application Voided",
