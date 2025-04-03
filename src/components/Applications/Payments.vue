@@ -23,7 +23,23 @@ const customPaymentData = computed(() => applicationStore.getApplicationCustomPa
         </CCardHeader>
         <CCardBody class="py-4 d-flex justify-content-center align-items-center card-table">
           <div class="card-body py-4 d-flex justify-content-center align-items-center card-table">
-            <div class="text-center" v-if="paymentData.downAmount.amount > 0">
+            <div class="text-center" v-if="paymentData.monthlyDownAmount.amount > 0">
+
+              <h2 class="mb-1" v-if="customPaymentData">{{
+                formatCurrency(customPaymentData.monthlyDownAmount.amount) }}</h2>
+              <h2 class="mb-1" v-else>{{
+                formatCurrency(paymentData.monthlyDownAmount.amount) }}
+              </h2>
+              <!-- <div class="mb-2">
+                <span v-if="paymentData.downAmount.amount > 0">Down Payment</span>
+              </div> -->
+
+              <div class="mb-2"><b>Due Date: Now</b></div>
+              <span>Down payment ({{ formatCurrency(paymentData.downAmount.amount) }}) + First installment ({{
+                formatCurrency(paymentData.monthlyAmount.amount) }})</span>
+            </div>
+
+            <div class="text-center" v-else-if="paymentData.downAmount.amount > 0">
 
               <h2 v-if="customPaymentData">{{
                 formatCurrency(customPaymentData.downAmount.amount) }}</h2>
@@ -54,7 +70,7 @@ const customPaymentData = computed(() => applicationStore.getApplicationCustomPa
 
             <div class="text-center" v-else-if="paymentData.lateAmount.amount > 0">
 
-              <h2 v-if="customPaymentData" class="text-danger">{{
+              <h2 class="text-danger" v-if="customPaymentData">{{
                 formatCurrency(customPaymentData.lateAmount.amount) }}</h2>
               <h2 v-else class="text-danger">{{
                 formatCurrency(paymentData.lateAmount.amount) }}
@@ -69,20 +85,7 @@ const customPaymentData = computed(() => applicationStore.getApplicationCustomPa
                 <br>
               </p>
             </div>
-            <div class="text-center" v-else-if="paymentData.monthlyDownAmount.amount > 0">
-              <h2 class="mb-1" v-if="customPaymentData">{{
-                formatCurrency(customPaymentData.downAmount.amount) }}</h2>
-              <h2 class="mb-1" v-else>{{
-                formatCurrency(paymentData.downAmount.amount) }}
-              </h2>
-              <div class="mb-2">
-                <span v-if="paymentData.downAmount.amount > 0">Down Payment</span>
-              </div>
 
-              <div class="mb-2"><b>Due Date: Now</b></div>
-              <span>Monthly payment of {{ formatCurrency(paymentData.monthlyAmount.amount) }} is due on {{ new
-                Date(paymentData.monthlyDueDate).toLocaleDateString("en-US") }}</span>
-            </div>
             <div class="text-center"
               v-else-if="(paymentData.status === 'activated' || paymentData.status === 'latePayment' || paymentData.status === 'intentToCancel') && !paymentData.payment_details.autopay">
               <div class="mb-3 heading">
@@ -205,7 +208,7 @@ const customPaymentData = computed(() => applicationStore.getApplicationCustomPa
                   <CCol>{{
                     formatCurrency(payment_history.payment_amount)
                     }}</CCol>
-                  <CCol>Processed</CCol>
+                  <CCol>{{ (payment_history.status) ? payment_history.status : 'processed' }}</CCol>
                 </CRow>
               </CListGroupItem>
             </CListGroup>
