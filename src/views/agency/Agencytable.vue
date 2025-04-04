@@ -23,6 +23,9 @@ const isDropdownOpen = ref(false);
 onBeforeMount(async () => {
   try {
     await agencyStore.fetchAllAgencies();
+
+    // Extract unique names for suggestions
+    uniqueNames.value = [...new Set(agencyStore.allAgencies.map(agency => agency.name))].sort();
   } catch (error) {
     toastStore.showToastNotification("Error fetching agencies:", error);
   } finally {
