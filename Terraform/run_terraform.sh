@@ -22,7 +22,7 @@ ENV_PATH=./env/${ENV}/terraform.tfvars
 BACKEND_PATH=./env/${ENV}/backend.conf
 echo "Automated: ${TF_IN_AUTOMATION}."
 
-#rm -rf .terraform
+rm -rf .terraform
 echo "[INFO] terraform init and plan"
 terraform init  -backend-config=$BACKEND_PATH #-input=false 
 terraform plan -var-file=$ENV_PATH -compact-warnings   -lock=true  -parallelism=100 -input=false 

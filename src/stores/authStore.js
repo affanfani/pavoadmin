@@ -19,8 +19,9 @@ export const useAuthStore = defineStore("auth", {
     async sendMagicLink(userEmail) {
       const toast = useToastStore();
       await axios
-        .post(import.meta.env.VITE_PAVO_API_URL + "/api/v1/admin/login", {
+        .post(import.meta.env.VITE_PAVO_API_URL + "/api/v1/auth/login", {
           email: userEmail,
+          referral: null
         })
         .then((res) => {
           if (res.status === 200) {
