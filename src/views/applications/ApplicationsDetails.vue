@@ -104,18 +104,22 @@ const handleUpdate = async (newStatus) => {
 function handleConfirmation(isConfirmed) {
   isPopupVisible.value = false;
   if (isConfirmed) {
-    voidApplication();
+    voidingApplication();
   } else {
     console.log('Action cancelled by the user');
   }
 }
 
 // void application
-const voidApplication = async () => {
+const voidingApplication = async () => {
   try {
-
+    console.log("Voiding application with ID:", id);
+    console.log("Store methods:", Object.keys(applicationStore));
+    // Call the voidApplication method from the store
     updateLoading.value = true
-    const response = await applicationStore.voidApplication(id);
+    const voidApp = applicationStore.voidApplication.bind(applicationStore);
+    const response = await voidApp(id);
+    console.log("Response from voidApplication:", response);
     if (response && response.status === 200) {
       toastStore.showToastNotification(
         "Application Voided",
@@ -125,8 +129,7 @@ const voidApplication = async () => {
   } catch (error) {
     toastStore.showToastNotification(
       "Error",
-      "An error occurred while voiding the application. Please try again.",
-      "error"
+      "An error occurred while voiding the application. Please try again." + error.message,
     );
   } finally {
     updateLoading.value = false;
