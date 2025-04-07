@@ -274,7 +274,7 @@ const voidingApplication = async () => {
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 3">
               <!-- Payments -->
-              <Payments :paymentData="applicationDetails.payments.paymentData" />
+              <Payments  />
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 4">
               <!-- Files -->
