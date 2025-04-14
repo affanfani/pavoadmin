@@ -266,6 +266,49 @@ export const useApplicationStore = defineStore("application", {
       }
     },
 
+    async saveFile(id, file) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+      let isLoading = true;
+
+      const fileData = new FormData();
+      fileData.append("file", file);
+      fileData.append("application_id", id);
+      console.log("filedata", id);
+
+      try {
+        const res = await axios.post(
+          `${
+            import.meta.env.VITE_PAVO_API_URL
+          }/api/v1/admin/applications/files`,
+          fileData,
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        );
+
+        if (res.status === 200) {
+          const uploadedFile = res.data;
+
+          // Update local files array
+          this.applicationDetails.file.push({
+            name: uploadedFile.name,
+            fileType: uploadedFile.type,
+            createdAt: uploadedFile.createdAt,
+            url: uploadedFile.url,
+          });
+
+          return uploadedFile.name;
+        }
+      } catch (e) {
+        console.error("Upload failed", e.response?.data || e.message);
+      } finally {
+        isLoading = false;
+      }
+    },
+
     calculateAmountsData(data, status) {
       // Calculate amounts data
       let amountsData = {
