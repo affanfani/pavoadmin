@@ -21,6 +21,7 @@ export const useAuthStore = defineStore("auth", {
       await axios
         .post(import.meta.env.VITE_PAVO_API_URL + "/api/v1/admin/login", {
           email: userEmail,
+          referral: null
         })
         .then((res) => {
           if (res.status === 200) {
