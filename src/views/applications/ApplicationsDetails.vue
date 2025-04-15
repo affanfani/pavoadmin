@@ -444,7 +444,7 @@ document.addEventListener("keydown", (event) => {
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 4">
               <!-- Files -->
-              <Files :fileData="applicationDetails.file" />
+              <Files :fileData="applicationDetails.file" :applicationId="id" />
             </CTabPane>
           </CTabContent>
         </CCol>
