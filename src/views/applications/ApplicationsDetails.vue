@@ -4,6 +4,7 @@ import { ref, onBeforeMount, computed } from "vue";
 import { useApplicationStore } from "../../stores/applicationStore";
 import { useToastStore } from "../../stores/toastStore";
 import Policies from "../../components/Applications/Policies.vue";
+import Endorsements from "../../components/Applications/Endorsements.vue";
 import Quotes from "../../components/Applications/Quote.vue";
 import Payments from "../../components/Applications/Payments.vue";
 import MainLoader from "../../components/Loader/MainLoader.vue";
@@ -253,11 +254,16 @@ const voidingApplication = async () => {
             </CNavItem>
             <CNavItem>
               <CNavLink href="javascript:void(0);" :active="tabPaneActiveKey === 3" @click="tabPaneActiveKey = 3">
-                Payments
+                Endorsements
               </CNavLink>
             </CNavItem>
             <CNavItem>
               <CNavLink href="javascript:void(0);" :active="tabPaneActiveKey === 4" @click="tabPaneActiveKey = 4">
+                Payments
+              </CNavLink>
+            </CNavItem>
+            <CNavItem>
+              <CNavLink href="javascript:void(0);" :active="tabPaneActiveKey === 5" @click="tabPaneActiveKey = 5">
                 Files
               </CNavLink>
             </CNavItem>
@@ -272,11 +278,17 @@ const voidingApplication = async () => {
               <!-- <h2>Policies</h2> -->
               <Policies :policies="applicationDetails.policies" />
             </CTabPane>
+
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 3">
+              <!-- <h2>Policies</h2> -->
+              <Endorsements :endorsements="applicationDetails.endorsements" />
+            </CTabPane>
+
+            <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 4">
               <!-- Payments -->
               <Payments  />
             </CTabPane>
-            <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 4">
+            <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 5">
               <!-- Files -->
               <Files :fileData="applicationDetails.file" />
             </CTabPane>
