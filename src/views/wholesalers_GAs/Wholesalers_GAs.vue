@@ -65,10 +65,29 @@ const columns = [
   { key: 'show_details', label: '', filter: false, sorter: false, _style: { width: '5%' } },
   { key: 'name', label: 'Name', filter: false, sorter: true, _style: { width: '20%' } },
   { key: 'uid', label: 'UID', filter: false, sorter: true, _style: { width: '10%' } },
+  { key: 'approved', label: 'Approved', filter: false, sorter: true, _style: { width: '10%' } },
 ];
 
 const hideNameDropdown = () => {
   setTimeout(() => (nameSuggestions.value = []), 200);
+};
+
+const toggleApproved = async (item) => {
+  try {
+    // Convert to boolean and negate the current value
+    const newApprovedValue = !Boolean(item.approved);
+    
+    // Update local state immediately for responsive UI
+    item.approved = newApprovedValue;
+    
+    // Then send the update to the server
+    await wholesalersGAsStore.updateIntermediaryApproval(item.uid, newApprovedValue);
+    toastStore.showToastNotification("Success", "Wholesaler/GA approval status updated successfully");
+  } catch (error) {
+    // Revert the local change if the server update fails
+    item.approved = !newApprovedValue;
+    toastStore.showToastNotification("Error updating wholesaler/GA approval status", error);
+  }
 };
 </script>
 
@@ -118,6 +137,20 @@ const hideNameDropdown = () => {
           </CTable>
         </div>
       </CCollapse>
+    </template>
+    
+    <template #approved="{ item }">
+      <td>
+        <div class="d-flex align-items-center">
+          <CFormSwitch
+            size="lg"
+            :checked="Boolean(item.approved)"
+            @change="toggleApproved(item)"
+            :id="`intermediary-approved-${item.uid}`"
+          />
+          <span class="ms-2">{{ Boolean(item.approved) ? 'Yes' : 'No' }}</span>
+        </div>
+      </td>
     </template>
   </CSmartTable>
 </template>
