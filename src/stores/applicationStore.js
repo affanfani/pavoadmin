@@ -266,6 +266,109 @@ export const useApplicationStore = defineStore("application", {
       }
     },
 
+    async saveFile(id, file) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+      let isLoading = true;
+
+      const fileData = new FormData();
+      fileData.append("file", file);
+      fileData.append("application_id", id);
+      console.log("filedata", id);
+
+      try {
+        const res = await axios.post(
+          `${
+            import.meta.env.VITE_PAVO_API_URL
+          }/api/v1/admin/applications/files`,
+          fileData,
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        );
+
+        if (res.status === 200) {
+          const uploadedFile = res.data;
+
+          // Update local files array
+          this.applicationDetails.file.push({
+            name: uploadedFile.name,
+            fileType: uploadedFile.type,
+            createdAt: uploadedFile.createdAt,
+            url: uploadedFile.url,
+          });
+
+          return uploadedFile.name;
+        }
+      } catch (e) {
+        console.error("Upload failed", e.response?.data || e.message);
+      } finally {
+        isLoading = false;
+      }
+    },
+
+    async updateApplicationInsuredInfo() {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+      const toastStore = useToastStore();
+      this.isLoading = true;
+
+      const insuredInfo = {
+        name: this.applicationDetails.insured.name,
+        dba: this.applicationDetails.insured.dba || null,
+        addresses: {
+          business: {
+            address_uid: this.applicationDetails.insured.businessAddress.address1 || null,
+            address1: this.applicationDetails.insured.businessAddress.address1,
+            address2: this.applicationDetails.insured.businessAddress.address2 || null,
+            city: this.applicationDetails.insured.businessAddress.city,
+            state: this.applicationDetails.insured.businessAddress.state,
+            zip: this.applicationDetails.insured.businessAddress.zip,
+          }
+        },
+        contact: {
+          contact_uid: this.applicationDetails.insured.contactUid,
+          name: this.applicationDetails.insured.contactName,
+          email: this.applicationDetails.insured.contactEmail,
+          phone: this.applicationDetails.insured.contactPhone,
+          fax: this.applicationDetails.insured.contactFax || null,
+      }
+        
+      };
+
+
+      try {
+        const response = await axios.patch(
+          `${
+            import.meta.env.VITE_PAVO_API_URL
+          }/api/v1/admin/applications/details/${this.applicationDetails.insuredUid}`,
+          insuredInfo,
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        );
+        if (response.status === 200) {
+          console.log(response)
+          return response;
+        }
+      } catch (e) {
+        if (e.response && e.response.status === 401) {
+          
+          toastStore.showToastNotification(
+            "Session Expired",
+            "Your session has expired. Please sign in again."
+          );
+          authStore.signOutUser();
+        }
+      } finally {
+        this.isLoading = false;
+      }
+    },
+
     calculateAmountsData(data, status) {
       // Calculate amounts data
       let amountsData = {

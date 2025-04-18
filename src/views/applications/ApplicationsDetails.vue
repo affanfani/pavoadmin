@@ -24,7 +24,16 @@ const tabPaneActiveKey = ref(1);
 const isPopupVisible = ref(false);
 const showActivatePopup = ref(false);
 const showUpdateStatusPop = ref(false)
+const isEditing = ref(false);
+const editedData = ref({
+  name: "",
+  businessAddress: "",
+  phone: "",
+  email: "",
+});
 
+
+  
 onBeforeMount(async () => {
   try {
     isLoading.value = true;
@@ -135,6 +144,70 @@ const voidingApplication = async () => {
     updateLoading.value = false;
   }
 };
+
+
+const startEditing = () => {
+  editedData.value = {
+    name: applicationDetails.value.insured.name,
+    phone: applicationDetails.value.insured.contactPhone,
+    email: applicationDetails.value.insured.contactEmail,
+    businessAddressAddres1: applicationDetails.value.insured.businessAddress.address1,
+    businessAddressCity: applicationDetails.value.insured.businessAddress.city,
+    businessAddressState: applicationDetails.value.insured.businessAddress.state,
+    businessAddressZip: applicationDetails.value.insured.businessAddress.zip,
+    businessAddressCountry: applicationDetails.value.insured.businessAddress.country,
+  };
+  isEditing.value = true;
+};
+
+const saveChanges = async () => {
+  applicationDetails.value.insured.name = editedData.value.name.trim();
+  applicationDetails.value.insured.contactPhone = editedData.value.phone.trim();
+  applicationDetails.value.insured.contactEmail = editedData.value.email.trim();
+  applicationDetails.value.insured.businessAddress.address1 = editedData.value.businessAddressAddres1.trim();
+  applicationDetails.value.insured.businessAddress.city = editedData.value.businessAddressCity.trim();
+  applicationDetails.value.insured.businessAddress.state = editedData.value.businessAddressState.trim();
+  applicationDetails.value.insured.businessAddress.zip = editedData.value.businessAddressZip.trim();
+  applicationDetails.value.insured.businessAddress.country = editedData.value.businessAddressCountry.trim();
+  isEditing.value = false;
+  updateLoading.value = true;
+  
+  try {
+    const response =  await applicationStore.updateApplicationInsuredInfo();
+    console.log(response, "fuera")
+    
+
+    if (response.status === 200) {
+      updateLoading.value = false;
+      console.log(response, "dentro")
+      toastStore.showToastNotification("Success", "The insured info has been updated successfully!");
+      showUpdateStatusPop.value = false;
+    } else {
+      updateLoading.value = false;
+      throw new Error("Failed to update status");
+    }
+  } catch (error) {
+    updateLoading.value = false;
+    toastStore.showToastNotification("Error", error.message || "Failed to update the status", "error");
+  }
+
+};
+
+const cancelEditing = () => {
+  editedData.value.name = applicationDetails.value.insured.name;
+  editedData.value.businessAddress =
+    applicationDetails.value.insured.businessAddress.address1;
+  editedData.value.phone = applicationDetails.value.insured.contactPhone;
+  editedData.value.email = applicationDetails.value.insured.contactEmail;
+  isEditing.value = false;
+};
+
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && isEditing.value) {
+      cancelEditing();
+    }
+});
+
 </script>
 
 <!-- ApplicationDetails.vue -->
@@ -151,7 +224,14 @@ const voidingApplication = async () => {
         <CCol>
           <!-- Badge Wrapper positioned at top-right -->
           <div class="d-flex justify-content-between align-items-center">
-            <h1>{{ applicationDetails.insured.name }}</h1>
+            <h1 v-if="!isEditing">{{ applicationDetails.insured.name }}</h1>
+            <input
+              v-else
+              type="email"
+              v-model="editedData.name"
+              class="form-control d-inline w-auto ms-3"
+              @keyup.enter="saveChanges"
+            />
             <div class="d-flex justify-content-between align-items-center">
               <CBadge :class="getBadgeClass(applicationDetails.applicationStatus)">
                 {{ getStatusText(applicationDetails.applicationStatus) }}
@@ -166,13 +246,73 @@ const voidingApplication = async () => {
                 <CRow>
                   <CCol sm="6" class="d-flex ">
                     <h6 class="mb-0">Business Address:</h6>
-                    <p class="text-muted mb-0 ms-3">
-                      {{ applicationDetails.insured.businessAddress.address1 }}<br />
-                      {{ applicationDetails.insured.businessAddress.city }},
-                      {{ applicationDetails.insured.businessAddress.state }}
-                      {{ applicationDetails.insured.businessAddress.zip }}<br />
-                      {{ applicationDetails.insured.businessAddress.country }}
-                    </p>
+                    <div v-if="!isEditing">
+                      <p class="text-muted mb-0 ms-3">
+                        {{ applicationDetails.insured.businessAddress.address1 }}<br />
+                        {{ applicationDetails.insured.businessAddress.city }},
+                        {{ applicationDetails.insured.businessAddress.state }}
+                        {{ applicationDetails.insured.businessAddress.zip }}<br />
+                        {{ applicationDetails.insured.businessAddress.country }}
+                      </p>
+                    </div>
+                    <div v-else>
+                      <div class="row">
+                      <div class="col-md-6 mb-2">
+                        <label for="address1" class="form-label">Address:</label>
+                        <input
+                        id="address1"
+                        type="text"
+                        v-model="editedData.businessAddressAddres1"
+                        class="form-control"
+                        @keyup.enter="saveChanges"
+                        />
+                      </div>
+                      <div class="col-md-6 mb-2">
+                        <label for="city" class="form-label">City:</label>
+                        <input
+                        id="city"
+                        type="text"
+                        v-model="editedData.businessAddressCity"
+                        class="form-control"
+                        @keyup.enter="saveChanges"
+                        />
+                      </div>
+                      </div>
+                      <div class="row">
+                      <div class="col-md-6 mb-2">
+                        <label for="state" class="form-label">State:</label>
+                        <input
+                        id="state"
+                        type="text"
+                        v-model="editedData.businessAddressState"
+                        class="form-control"
+                        @keyup.enter="saveChanges"
+                        />
+                      </div>
+                      <div class="col-md-6 mb-2">
+                        <label for="zip" class="form-label">Zip:</label>
+                        <input
+                        id="zip"
+                        type="text"
+                        v-model="editedData.businessAddressZip"
+                        class="form-control"
+                        @keyup.enter="saveChanges"
+                        />
+                      </div>
+                      </div>
+                      <div class="row">
+                      <div class="col-md-6 mb-2">
+                        <label for="country" class="form-label">Country:</label>
+                        <input
+                        id="country"
+                        type="text"
+                        v-model="editedData.businessAddressCountry"
+                        class="form-control"
+                        @keyup.enter="saveChanges"
+                        />
+                      </div>
+                      </div>
+                    </div>
                   </CCol>
                   <CCol sm="6" class="d-flex">
                     <h6 class="mb-0">Agency:</h6>
@@ -185,9 +325,16 @@ const voidingApplication = async () => {
                 <CRow>
                   <CCol sm="6" class="d-flex">
                     <h6 class="mb-0">Phone:</h6>
-                    <p class="text-muted mb-0 ms-3">
+                    <p v-if="!isEditing" class="text-muted mb-0 ms-3">
                       {{ applicationDetails.insured.contactPhone }}
                     </p>
+                    <input
+                      v-else
+                      type="text"
+                      v-model="editedData.phone"
+                      class="form-control d-inline w-auto ms-3"
+                      @keyup.enter="saveChanges"
+                    />
                   </CCol>
                   <CCol sm="6" class="d-flex">
                     <h6 class="mb-0">Application UID:</h6>
@@ -199,9 +346,16 @@ const voidingApplication = async () => {
                 <CRow>
                   <CCol sm="6" class="d-flex my-3">
                     <h6 class="mb-0">Email:</h6>
-                    <p class="text-muted mb-0 ms-3 text-break">
+                    <p v-if="!isEditing" class="text-muted mb-0 ms-3 text-break">
                       {{ applicationDetails.insured.contactEmail }}
                     </p>
+                    <input
+                      v-else
+                      type="email"
+                      v-model="editedData.email"
+                      class="form-control d-inline w-auto ms-3"
+                      @keyup.enter="saveChanges"
+                    />
                   </CCol>
                 </CRow>
               </CCardBody>
@@ -222,6 +376,18 @@ const voidingApplication = async () => {
                 variant="outline" class="mb-2">
                 Void
               </CButton>
+              <CButton  v-if="!isEditing" color="primary" @click="startEditing" class="mb-2">
+                Edit
+              </CButton>
+              <div v-else>
+                <button class="btn btn-success me-2" @click="saveChanges">
+                  Save
+                </button>
+                <button class="btn btn-danger" @click="cancelEditing">
+                  Cancel
+                </button>
+              </div>
+              
             </div>
           </div>
 
@@ -278,7 +444,7 @@ const voidingApplication = async () => {
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 4">
               <!-- Files -->
-              <Files :fileData="applicationDetails.file" />
+              <Files :fileData="applicationDetails.file" :applicationId="id" />
             </CTabPane>
           </CTabContent>
         </CCol>

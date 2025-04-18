@@ -1,10 +1,40 @@
 <script setup>
+import { ref } from 'vue';
+import { useApplicationStore } from '../../stores/applicationStore';
+
+
+const applicationStore = useApplicationStore()
+
 const props = defineProps({
   fileData: {
     type: Array,
     default: () => [],
   },
+  applicationId: {
+    type: String,
+  }
 });
+
+
+const fileInput = ref(null);
+
+// Trigger file upload using the ref
+const triggerFileUpload = () => {
+  fileInput.value?.click();
+};
+
+// Handle file selection
+const handleFileChange = (event) => {
+  const selectedFile = event.target.files[0];
+  addFile(selectedFile);
+};
+
+// Add file to the list (stub logic for now)
+const addFile = async (file) => {
+  if (file) {
+    await applicationStore.saveFile(props.applicationId, file);
+  }
+};
 
 </script>
 
@@ -39,13 +69,13 @@ const props = defineProps({
                 <CCol class="w-25 text-center">{{ file.fileType }}</CCol>
                 <CCol class="w-25 text-center">{{
                   new Date(file.createdAt)
-                    .toLocaleString("en-US", {
-                      year: "numeric",
-                      month: "2-digit",
-                      day: "2-digit",
-                    })
-                    .replace(",", "")
-                }}</CCol>
+                  .toLocaleString("en-US", {
+                  year: "numeric",
+                  month: "2-digit",
+                  day: "2-digit",
+                  })
+                  .replace(",", "")
+                  }}</CCol>
                 <CCol class=" w-25 text-center">
                   <a :href="file.url ? file.url : null" target="_blank" color="primary">
                     Download
@@ -57,5 +87,14 @@ const props = defineProps({
         </CCardBody>
       </CCard>
     </CCol>
+    <div class="d-flex justify-content-end">
+      <!-- Hidden File Input -->
+      <input ref="fileInput" type="file" class="d-none" @change="handleFileChange" />
+
+      <!-- Upload Button -->
+      <CButton color="primary" shape="rounded-0" @click="triggerFileUpload">
+        Upload Files
+      </CButton>
+    </div>
   </CRow>
 </template>
