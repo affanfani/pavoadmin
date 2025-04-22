@@ -298,6 +298,7 @@ export const useApplicationStore = defineStore("application", {
             fileType: uploadedFile.type,
             createdAt: uploadedFile.createdAt,
             url: uploadedFile.url,
+            id: uploadedFile.id,
           });
 
           return uploadedFile.name;
@@ -306,6 +307,123 @@ export const useApplicationStore = defineStore("application", {
         console.error("Upload failed", e.response?.data || e.message);
       } finally {
         isLoading = false;
+      }
+    },
+
+    async getFileIdByName(applicationUid, fileName) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+      
+      try {
+        // Get all files for the application
+        const response = await axios.get(
+          `${
+            import.meta.env.VITE_PAVO_API_URL
+          }/api/v1/admin/applications/${applicationUid}/files`,
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        );
+        
+        if (response.status === 200) {
+          // Find the file with the matching name
+          const file = response.data.files.find(f => f.name === fileName);
+          
+          if (file) {
+            return file.id;
+          }
+        }
+        
+        return null;
+      } catch (e) {
+        console.error("Error getting file ID:", e);
+        return null;
+      }
+    },
+    
+    async updateFileType(applicationUid, fileName, newFileType) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+      const toastStore = useToastStore();
+      
+      if (!fileName) {
+        console.error("File name is undefined");
+        toastStore.showToastNotification(
+          "Error",
+          "Cannot update file type: File name is missing",
+          "error"
+        );
+        return;
+      }
+      
+      try {
+        // Log the request details for debugging
+        console.log("Updating file type:", { applicationUid, fileName, newFileType });
+        
+        // Get the file ID from the name
+        const fileId = await this.getFileIdByName(applicationUid, fileName);
+        
+        if (!fileId) {
+          console.error("File ID not found for file name:", fileName);
+          toastStore.showToastNotification(
+            "Error",
+            "Cannot update file type: File ID not found",
+            "error"
+          );
+          return;
+        }
+        
+        console.log("Found file ID:", fileId);
+        
+        // Make a request to update the file type using the file ID
+        const response = await axios.patch(
+          `${
+            import.meta.env.VITE_PAVO_API_URL
+          }/api/v1/admin/applications/files/${fileId}`,
+          { file_type: newFileType },
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        );
+
+        if (response.status === 200) {
+          // Update the file type in the local state
+          const fileIndex = this.applicationDetails.file.findIndex(
+            (file) => file.name === fileName
+          );
+          
+          if (fileIndex !== -1) {
+            // Update the file type
+            this.applicationDetails.file[fileIndex].fileType = newFileType;
+          }
+          
+          toastStore.showToastNotification(
+            "Success",
+            "File type updated successfully"
+          );
+          
+          return response;
+        }
+      } catch (e) {
+        console.error("Error updating file type:", e);
+        if (e.response && e.response.status === 401) {
+          toastStore.showToastNotification(
+            "Session Expired",
+            "Your session has expired. Please sign in again."
+          );
+          authStore.signOutUser();
+        } else {
+          toastStore.showToastNotification(
+            "Error",
+            e.response?.data?.detail || "Failed to update file type",
+            "error"
+          );
+        }
+        throw e;
       }
     },
 
