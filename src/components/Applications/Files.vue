@@ -1,9 +1,10 @@
 <script setup>
 import { ref } from 'vue';
 import { useApplicationStore } from '../../stores/applicationStore';
+import { useToastStore } from '../../stores/toastStore';
 
-
-const applicationStore = useApplicationStore()
+const applicationStore = useApplicationStore();
+const toastStore = useToastStore();
 
 const props = defineProps({
   fileData: {
@@ -15,6 +16,18 @@ const props = defineProps({
   }
 });
 
+// File type options
+const fileTypeOptions = [
+  'Signed PFA',
+  'Dec Page / Invoice',
+  'Policy',
+  'Broker communication',
+  'Insured communication',
+  'Finance company communication',
+  'Payment',
+  'Cancellation',
+  'Other'
+];
 
 const fileInput = ref(null);
 
@@ -33,6 +46,47 @@ const handleFileChange = (event) => {
 const addFile = async (file) => {
   if (file) {
     await applicationStore.saveFile(props.applicationId, file);
+  }
+};
+
+// Log file data for debugging
+console.log("File Data:", props.fileData);
+console.log("Application ID:", props.applicationId);
+
+// Handle file type change
+const handleFileTypeChange = async (fileId, fileName, newFileType) => {
+  console.log("Updating file type:", { fileId, fileName, newFileType });
+  
+  if (!fileName) {
+    console.error("File name is missing");
+    toastStore.showToastNotification(
+      "Error",
+      "Cannot update file type: File name is missing",
+      "error"
+    );
+    return;
+  }
+  
+  if (!props.applicationId) {
+    console.error("Application ID is missing");
+    toastStore.showToastNotification(
+      "Error",
+      "Cannot update file type: Application ID is missing",
+      "error"
+    );
+    return;
+  }
+  
+  try {
+    // Call the API to update the file type
+    await applicationStore.updateFileType(props.applicationId, fileName, newFileType);
+  } catch (error) {
+    console.error("Error updating file type:", error);
+    toastStore.showToastNotification(
+      "Error",
+      "Failed to update file type: " + error.message,
+      "error"
+    );
   }
 };
 
@@ -66,7 +120,16 @@ const addFile = async (file) => {
                     {{ file.name.length > 30 ? file.name.substring(0, 27) + "..." : file.name }}
                   </span>
                 </CCol>
-                <CCol class="w-25 text-center">{{ file.fileType }}</CCol>
+                <CCol class="w-25 text-center">
+                  <!-- Show dropdown only if file has an ID, otherwise just show text -->
+                  <CFormSelect
+                    v-if="file.id"
+                    :value="file.fileType || file.type"
+                    @change="(e) => handleFileTypeChange(file.id, file.name, e.target.value)"
+                    :options="fileTypeOptions"
+                  />
+                  <span v-else>{{ file.fileType || file.type }}</span>                  
+                </CCol>
                 <CCol class="w-25 text-center">{{
                   new Date(file.createdAt)
                   .toLocaleString("en-US", {
