@@ -2,6 +2,7 @@
 import { useRoute } from "vue-router";
 import { ref, onBeforeMount, computed } from "vue";
 import { useApplicationStore } from "../../stores/applicationStore";
+import { usePaymentStore } from "../../stores/paymentStore";
 import { useToastStore } from "../../stores/toastStore";
 import Policies from "../../components/Applications/Policies.vue";
 import Quotes from "../../components/Applications/Quote.vue";
@@ -15,6 +16,7 @@ import ActivatePopup from "../../components/popup/ActivatePopup.vue";
 import UpdateStatusPopup from "../../components/popup/UpdateStatusPopup.vue";
 
 const applicationStore = useApplicationStore();
+const paymentStore = usePaymentStore()
 const route = useRoute();
 const toastStore = useToastStore();
 const id = route.params.id;
@@ -38,6 +40,7 @@ onBeforeMount(async () => {
   try {
     isLoading.value = true;
     await applicationStore.fetchApplicationDetails(id);
+    await paymentStore.getPayments(id)
   } catch (error) {
     const toastStore = useToastStore();
     toastStore.showToastNotification(
@@ -48,6 +51,22 @@ onBeforeMount(async () => {
     isLoading.value = false;
   }
 });
+
+const reloadData = async () => {
+  try {
+    isLoading.value = true;
+    // await applicationStore.fetchApplicationDetails(id);
+    await paymentStore.getPayments(id)
+  } catch (error) {
+    const toastStore = useToastStore();
+    toastStore.showToastNotification(
+      "Error fetching application details:",
+      error
+    );
+  } finally {
+    isLoading.value = false;
+  }
+};
 
 const applicationDetails = computed(() => applicationStore.getApplicationDetails);
 
@@ -225,13 +244,8 @@ document.addEventListener("keydown", (event) => {
           <!-- Badge Wrapper positioned at top-right -->
           <div class="d-flex justify-content-between align-items-center">
             <h1 v-if="!isEditing">{{ applicationDetails.insured.name }}</h1>
-            <input
-              v-else
-              type="email"
-              v-model="editedData.name"
-              class="form-control d-inline w-auto ms-3"
-              @keyup.enter="saveChanges"
-            />
+            <input v-else type="email" v-model="editedData.name" class="form-control d-inline w-auto ms-3"
+              @keyup.enter="saveChanges" />
             <div class="d-flex justify-content-between align-items-center">
               <CBadge :class="getBadgeClass(applicationDetails.applicationStatus)">
                 {{ getStatusText(applicationDetails.applicationStatus) }}
@@ -257,60 +271,35 @@ document.addEventListener("keydown", (event) => {
                     </div>
                     <div v-else>
                       <div class="row">
-                      <div class="col-md-6 mb-2">
-                        <label for="address1" class="form-label">Address:</label>
-                        <input
-                        id="address1"
-                        type="text"
-                        v-model="editedData.businessAddressAddres1"
-                        class="form-control"
-                        @keyup.enter="saveChanges"
-                        />
-                      </div>
-                      <div class="col-md-6 mb-2">
-                        <label for="city" class="form-label">City:</label>
-                        <input
-                        id="city"
-                        type="text"
-                        v-model="editedData.businessAddressCity"
-                        class="form-control"
-                        @keyup.enter="saveChanges"
-                        />
-                      </div>
+                        <div class="col-md-6 mb-2">
+                          <label for="address1" class="form-label">Address:</label>
+                          <input id="address1" type="text" v-model="editedData.businessAddressAddres1"
+                            class="form-control" @keyup.enter="saveChanges" />
+                        </div>
+                        <div class="col-md-6 mb-2">
+                          <label for="city" class="form-label">City:</label>
+                          <input id="city" type="text" v-model="editedData.businessAddressCity" class="form-control"
+                            @keyup.enter="saveChanges" />
+                        </div>
                       </div>
                       <div class="row">
-                      <div class="col-md-6 mb-2">
-                        <label for="state" class="form-label">State:</label>
-                        <input
-                        id="state"
-                        type="text"
-                        v-model="editedData.businessAddressState"
-                        class="form-control"
-                        @keyup.enter="saveChanges"
-                        />
-                      </div>
-                      <div class="col-md-6 mb-2">
-                        <label for="zip" class="form-label">Zip:</label>
-                        <input
-                        id="zip"
-                        type="text"
-                        v-model="editedData.businessAddressZip"
-                        class="form-control"
-                        @keyup.enter="saveChanges"
-                        />
-                      </div>
+                        <div class="col-md-6 mb-2">
+                          <label for="state" class="form-label">State:</label>
+                          <input id="state" type="text" v-model="editedData.businessAddressState" class="form-control"
+                            @keyup.enter="saveChanges" />
+                        </div>
+                        <div class="col-md-6 mb-2">
+                          <label for="zip" class="form-label">Zip:</label>
+                          <input id="zip" type="text" v-model="editedData.businessAddressZip" class="form-control"
+                            @keyup.enter="saveChanges" />
+                        </div>
                       </div>
                       <div class="row">
-                      <div class="col-md-6 mb-2">
-                        <label for="country" class="form-label">Country:</label>
-                        <input
-                        id="country"
-                        type="text"
-                        v-model="editedData.businessAddressCountry"
-                        class="form-control"
-                        @keyup.enter="saveChanges"
-                        />
-                      </div>
+                        <div class="col-md-6 mb-2">
+                          <label for="country" class="form-label">Country:</label>
+                          <input id="country" type="text" v-model="editedData.businessAddressCountry"
+                            class="form-control" @keyup.enter="saveChanges" />
+                        </div>
                       </div>
                     </div>
                   </CCol>
@@ -328,13 +317,8 @@ document.addEventListener("keydown", (event) => {
                     <p v-if="!isEditing" class="text-muted mb-0 ms-3">
                       {{ applicationDetails.insured.contactPhone }}
                     </p>
-                    <input
-                      v-else
-                      type="text"
-                      v-model="editedData.phone"
-                      class="form-control d-inline w-auto ms-3"
-                      @keyup.enter="saveChanges"
-                    />
+                    <input v-else type="text" v-model="editedData.phone" class="form-control d-inline w-auto ms-3"
+                      @keyup.enter="saveChanges" />
                   </CCol>
                   <CCol sm="6" class="d-flex">
                     <h6 class="mb-0">Application UID:</h6>
@@ -349,13 +333,8 @@ document.addEventListener("keydown", (event) => {
                     <p v-if="!isEditing" class="text-muted mb-0 ms-3 text-break">
                       {{ applicationDetails.insured.contactEmail }}
                     </p>
-                    <input
-                      v-else
-                      type="email"
-                      v-model="editedData.email"
-                      class="form-control d-inline w-auto ms-3"
-                      @keyup.enter="saveChanges"
-                    />
+                    <input v-else type="email" v-model="editedData.email" class="form-control d-inline w-auto ms-3"
+                      @keyup.enter="saveChanges" />
                   </CCol>
                 </CRow>
               </CCardBody>
@@ -376,7 +355,7 @@ document.addEventListener("keydown", (event) => {
                 variant="outline" class="mb-2">
                 Void
               </CButton>
-              <CButton  v-if="!isEditing" color="primary" @click="startEditing" class="mb-2">
+              <CButton v-if="!isEditing" color="primary" @click="startEditing" class="mb-2">
                 Edit
               </CButton>
               <div v-else>
@@ -440,7 +419,7 @@ document.addEventListener("keydown", (event) => {
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 3">
               <!-- Payments -->
-              <Payments  />
+              <Payments :applicationId="id" @payment-updated="reloadData" />
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 4">
               <!-- Files -->
