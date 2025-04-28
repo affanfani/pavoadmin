@@ -6,6 +6,7 @@ import { useToastStore } from "../../stores/toastStore";
 import Policies from "../../components/Applications/Policies.vue";
 import Quotes from "../../components/Applications/Quote.vue";
 import Payments from "../../components/Applications/Payments.vue";
+import Notes from "../../components/Applications/Notes.vue"
 import MainLoader from "../../components/Loader/MainLoader.vue";
 import GenericLoader from "../../components/Loader/GenericLoader.vue";
 import Files from "../../components/Applications/Files.vue";
@@ -424,6 +425,11 @@ document.addEventListener("keydown", (event) => {
             </CNavItem>
             <CNavItem>
               <CNavLink href="javascript:void(0);" :active="tabPaneActiveKey === 4" @click="tabPaneActiveKey = 4">
+                Notes
+              </CNavLink>
+            </CNavItem>
+            <CNavItem>
+              <CNavLink href="javascript:void(0);" :active="tabPaneActiveKey === 5" @click="tabPaneActiveKey = 5">
                 Files
               </CNavLink>
             </CNavItem>
@@ -443,6 +449,9 @@ document.addEventListener("keydown", (event) => {
               <Payments  />
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 4">
+              <Notes/>
+            </CTabPane>
+            <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 5">
               <!-- Files -->
               <Files :fileData="applicationDetails.file" :applicationId="id" />
             </CTabPane>
