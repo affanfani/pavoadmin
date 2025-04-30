@@ -1,18 +1,121 @@
 <script setup>
-import { computed } from "vue";
+import { ref, computed, watch } from "vue";
 import { formatCurrency } from "@/utils/format";
-import { useApplicationStore } from "../../stores/applicationStore";
+import { usePaymentStore } from "../../stores/paymentStore";
 
-const applicationStore = useApplicationStore();
+const props = defineProps({
+  applicationId: {
+    type: String,
+    required: true
+  },
+})
+const emit = defineEmits(['payment-updated']);
 
-// Get application Payment data
-const paymentData = computed(() => applicationStore.getApplicationPaymentData);
-const customPaymentData = computed(() => applicationStore.getApplicationCustomPaymentData);
+const paymentStore = usePaymentStore();
+const appId = props.applicationId;
 
+const visibleModal = ref(false);
+const isEditing = ref(false);
+const formattedAmount = ref('');
+const paymentId = ref(null);
+const deleteRecord = ref(false);
+const confirmDeletion = ref(false)
+
+const paymentDetails = ref({
+  amount: null,
+  method: '',
+  type: '',
+  date: '',
+});
+const currentTimeUTC = new Date().toISOString().split('T')[1].split('.')[0];
+console.log(currentTimeUTC);
+
+// Computed payment data
+const paymentData = computed(() => paymentStore.getApplicationPaymentData);
+const customPaymentData = computed(() => paymentStore.getApplicationCustomPaymentData);
+
+// Format user-entered currency
+const formatAmount = (event) => {
+  const raw = event.target.value.replace(/[^0-9.]/g, '');
+  const [intPart, decimalPart] = raw.split('.');
+  const formatted = Number(intPart || 0).toLocaleString() + (decimalPart ? `.${decimalPart}` : '');
+  formattedAmount.value = formatted;
+  paymentDetails.value.amount = formatted.replace(/,/g, '');
+};
+
+// Prevent non-numeric characters
+const preventInvalidChars = (event) => {
+  const isValid = /[0-9]/.test(event.key)
+    || ['.', 'Backspace', 'Delete', 'ArrowLeft', 'ArrowRight'].includes(event.key);
+  if (!isValid || (event.key === '.' && formattedAmount.value.includes('.'))) {
+    event.preventDefault();
+  }
+};
+
+// Modal handlers
+const openAddPaymentModal = () => {
+  isEditing.value = false;
+  paymentDetails.value = { amount: null, method: '', type: '', date: '' };
+  formattedAmount.value = '';
+  visibleModal.value = true;
+};
+
+const openEditPaymentModal = (payment) => {
+  isEditing.value = true;
+  paymentDetails.value = {
+    amount: payment.payment_amount,
+    method: payment.payment_method,
+    type: payment.payment_type,
+    date: payment.created_at,
+  };
+
+  paymentId.value = payment.id;
+  formattedAmount.value = Number(payment.payment_amount).toLocaleString();
+  visibleModal.value = true;
+};
+
+// Payment operations
+const addPayment = async (appId) => {
+  const { amount, method, type, date } = paymentDetails.value;
+  if (amount && method && type && date) {
+    await paymentStore.addPayment(appId, paymentDetails.value);
+    visibleModal.value = false;
+    emit('payment-updated')
+  }
+};
+
+const updatePayment = async (recordId) => {
+  const { amount, method, type, date } = paymentDetails.value;
+  if (amount && method && type && date) {
+    await paymentStore.updatePayment(recordId, paymentDetails.value);
+    visibleModal.value = false;
+    emit('payment-updated')
+  }
+};
+
+const deletePayment = async (recordId) => {
+  await paymentStore.deletePayment(recordId);
+  visibleModal.value = false;
+  confirmDeletion.value = false
+  emit('payment-updated')
+};
+
+// Watcher to keep formattedAmount synced when amount changes externally
+watch(() => paymentDetails.value.amount, (newVal) => {
+  if (newVal) {
+    formattedAmount.value = Number(newVal).toLocaleString();
+    confirmDeletion.value = false
+  }
+});
 </script>
 
 <template>
-  <CRow class="g-0 w-100">
+  <CRow v-if="paymentData == null">
+    <CCol lg-12 class="w-100">
+      <CAlert color="info">No Payments available</CAlert>
+    </CCol>
+  </CRow>
+  <CRow v-else class="g-0 w-100">
     <!-- Payment Details Section -->
     <CCol lg="4" class="d-flex text-center" style="height: auto;">
       <CCard class="mt-4 mb-3 boxShadow cardPavo rounded shadow-lg w-100" style="height: auto;">
@@ -172,12 +275,13 @@ const customPaymentData = computed(() => applicationStore.getApplicationCustomPa
     <!-- Payment History Section -->
     <CCol lg="7" class="d-flex" style="height: auto;">
       <CCard class="mt-4 mb-3 boxShadow cardPavo rounded shadow-lg w-100" style="height: auto;">
-        <CCardHeader class="bg-primary text-white">
+        <CCardHeader class="bg-primary text-white d-flex justify-content-between">
           <h5 class="card-header">
             <div class="text-start">Payment History</div>
           </h5>
+          <CButton class="btn-info" @click="openAddPaymentModal">Add Payment</CButton>
         </CCardHeader>
-        <CCardBody class="py-4 card-table overflow-auto body-hight">
+        <CCardBody class=" py-4 card-table overflow-auto body-hight">
           <div v-if="
             !paymentData.payment_histories ||
             paymentData.payment_histories.length === 0
@@ -192,20 +296,27 @@ const customPaymentData = computed(() => applicationStore.getApplicationCustomPa
                   <CCol><b>Type</b></CCol>
                   <CCol><b>Amount</b></CCol>
                   <CCol><b>Status</b></CCol>
+                  <CCol></CCol>
                 </CRow>
               </CListGroupItem>
-              <CListGroupItem v-for="payment_history in paymentData.payment_histories" :key="payment_history.uid"
+              <CListGroupItem v-for="payment_history in paymentData.payment_histories" :key="payment_history.id"
                 class="border-bottom">
 
                 <CRow>
-                  <CCol>{{ payment_history.created_at.split("T")[0] }}</CCol>
-                  <CCol v-if="payment_history.payment_type == 'down_payment'">Down Payment <span
+                  <CCol>
+                    {{ new Date(payment_history.created_at + 'Z').toISOString().split("T")[0] }}
+                  </CCol>
+                  <CCol v-if="payment_history.payment_type == 'down_payment'">Down Payment<span
                       v-if="payment_history.endorsement_uid">{{ '(Endorsement)' }}</span></CCol>
                   <CCol v-else>Monthly Payment</CCol>
                   <CCol>{{
                     formatCurrency(payment_history.payment_amount)
                     }}</CCol>
-                  <CCol>Processed</CCol>
+                  <CCol>{{ (payment_history.status) ? payment_history.status : 'processed' }}</CCol>
+                  <CCol>
+                    <a href="#"
+                      @click.prevent="openEditPaymentModal(payment_history, deleteRecord = true, paymentId = payment_history.id)">Edit</a>
+                  </CCol>
                 </CRow>
               </CListGroupItem>
             </CListGroup>
@@ -216,11 +327,103 @@ const customPaymentData = computed(() => applicationStore.getApplicationCustomPa
 
     <!-- Fallback Message if paymentData is null -->
   </CRow>
-  <CRow>
-    <CCol v-if="paymentData == null" lg-12 class="w-100">
-      <CAlert color="info">No Payments available</CAlert>
-    </CCol>
-  </CRow>
+
+  <!-- Modal for payment -->
+  <CModal alignment="center" scrollable backdrop="static" :visible="visibleModal"
+    @close="() => { visibleModal = false; paymentDetails.amount = null, deleteRecord = false }"
+    aria-labelledby="VerticallyCenteredExample2">
+    <CModalHeader>
+      <CModalTitle id="VerticallyCenteredExample2"> {{ deleteRecord ? 'Edit Payment Details' : 'Enter New Payment' }}
+      </CModalTitle>
+    </CModalHeader>
+
+    <CModalBody>
+      <!-- Amount Input -->
+      <div class="mb-1">
+        <CInputGroup>
+          <CInputGroupText>💲</CInputGroupText>
+          <CFormInput v-model="formattedAmount" @input="formatAmount" @keydown="preventInvalidChars"
+            placeholder="Enter amount" type="text" />
+        </CInputGroup>
+      </div>
+
+      <!-- Date Picker -->
+      <div class="mb-1">
+        <CInputGroup>
+          <CInputGroupText>🗓️</CInputGroupText>
+          <CFormInput id="paymentDate" type="date" v-model="paymentDetails.date" />
+        </CInputGroup>
+      </div>
+
+      <!-- payment method -->
+      <div class="mb-1">
+        <CInputGroup>
+          <CInputGroupText>💳</CInputGroupText>
+          <CFormSelect v-model="paymentDetails.method" class="form-control" placeholder="Select Payment Method">
+            <option value=""></option>
+            <option value="cc"> Credit Card</option>
+            <option value="ach">ACH</option>
+            <option value="other">Other</option>
+          </CFormSelect>
+        </CInputGroup>
+      </div>
+
+      <!-- Dropdown Selection -->
+      <div class="mb-1">
+        <CInputGroup>
+          <CInputGroupText>📂</CInputGroupText>
+          <CFormSelect v-model="paymentDetails.type" class="form-control">
+            <option value=""></option>
+            <option value="down_payment">Down Payment</option>
+            <option value="monthly_payment">Monthly Payment</option>
+            <option value="late_payment">Late Payment</option>
+            <option disabled value="down_payment">Down Payment (Endorsement)</option>
+          </CFormSelect>
+        </CInputGroup>
+      </div>
+    </CModalBody>
+
+    <CModalFooter class="d-flex justify-content-between">
+      <div>
+        <CButton v-if="deleteRecord" type="submit" class="btn btn-danger text-light"
+          @click="() => { confirmDeletion = true }">
+          Delete
+        </CButton>
+      </div>
+
+      <div class="ms-auto">
+        <CButton class="mx-2" color="info"
+          @click="() => { visibleModal = false; paymentDetails.amount = null; deleteRecord = false }">
+          Close
+        </CButton>
+        <CButton v-if="deleteRecord" type="submit" color="primary" @click="updatePayment(paymentId)">
+          Update
+        </CButton>
+
+        <!-- Add Button -->
+        <CButton v-else type="submit" color="primary" @click="addPayment(appId)">
+          Add
+        </CButton>
+      </div>
+    </CModalFooter>
+  </CModal>
+
+
+  <!-- confirmation modal -->
+  <CModal alignment="center" backdrop="static" :visible="confirmDeletion" @close="() => { confirmDeletion = false }"
+    aria-labelledby="VerticallyCenteredExample">
+    <CModalHeader>
+      <CModalTitle id="VerticallyCenteredExample">Are you sure?</CModalTitle>
+    </CModalHeader>
+    <!-- <CModalBody>
+    </CModalBody> -->
+    <CModalFooter>
+      <CButton color="info" @click="() => { confirmDeletion = false }">
+        Close
+      </CButton>
+      <CButton class="btn btn-danger text-light" @click="deletePayment(paymentId)">Delete</CButton>
+    </CModalFooter>
+  </CModal>
 </template>
 
 <style scoped>
