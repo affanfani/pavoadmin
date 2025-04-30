@@ -7,7 +7,7 @@ const applicationStore = useApplicationStore();
 const route = useRoute();
 const appUid = computed(() => route.params.id);
 
-// Notes list from store
+// application_notes data from the store
 const applicationNotes = computed(() => applicationStore.applicationNotes);
 const isLoading = computed(() => applicationStore.isNotesLoading);
 
@@ -18,13 +18,14 @@ const newNoteText = ref("");
 const isSubmitting = ref(false);
 const noteToDelete = ref(null);
 
-// Load notes when component mounts
+// Loader for modal
 onMounted(async () => {
   await loadNotes();
 });
 
 // Methods
 const loadNotes = async () => {
+  // get notes
   await applicationStore.getNotes(appUid.value);
 };
 
@@ -49,6 +50,7 @@ const closeDeleteModal = () => {
 };
 
 const saveNote = async () => {
+  // post notes
   if (!newNoteText.value.trim()) return;
   
   isSubmitting.value = true;
@@ -70,6 +72,7 @@ const confirmDelete = async () => {
 };
 
 const formatDate = (dateString) => {
+  // formate the data 
   if (!dateString) return "";
   return new Date(dateString).toLocaleDateString("en-US");
 };
@@ -77,72 +80,63 @@ const formatDate = (dateString) => {
 
 <template>
   <div>
-    <!-- Notes Section -->
-    <CRow class="g-0 w-100">
-      <CCol lg="12" class="d-flex" style="height: auto;">
-        <CCard class="mt-4 mb-3 boxShadow cardPavo rounded shadow-lg w-100" style="height: auto;">
-          <CCardHeader class="bg-primary text-white">
-            <h5 class="card-header">
-              <div class="text-start">Notes</div>
-            </h5>
-          </CCardHeader>
-          <CCardBody class="py-4 card-table">
-            <!-- Loading state -->
-            <div v-if="isLoading" class="text-center p-4">
-              <CSpinner color="primary" />
-              <p class="mt-2">Loading notes...</p>
-            </div>
-            
-            <!-- Empty state -->
-            <div v-else-if="!applicationNotes || applicationNotes.length === 0" class="text-center text-muted py-4">
-              No notes have been added yet
-            </div>
-            
-            <!-- Notes list -->
-            <div v-else>
-              <CListGroup class="overflow-auto notes-list">
-                <CListGroupItem class="bg-light">
-                  <CRow>
-                    <CCol cols="2"><b>Author</b></CCol>
-                    <CCol cols="2"><b>Created At</b></CCol>
-                    <CCol cols="7"><b>Note Details</b></CCol>
-                    <CCol cols="1"><b>Action</b></CCol>
-                  </CRow>
-                </CListGroupItem>
-                <CListGroupItem v-for="note in applicationNotes" :key="note.id" class="border-bottom">
-                  <CRow>
-                    <CCol cols="2">{{ note.created_by || "Agent Name" }}</CCol>
-                    <CCol cols="2">{{ formatDate(note.created_at) }}</CCol>
-                    <CCol cols="7">{{ note.description }}</CCol>
-                    <CCol cols="1">
-                      <CButton 
-  color="danger" 
-  size="sm" 
-  variant="ghost"
-  @click="openDeleteModal(note.id)"
-  style="background-color: transparent; color: black; border: none;"
-  class="no-hover"
->
-  <CIcon icon="cil-trash" :style="{ color: 'black' }" />
-</CButton>
-                    </CCol>
-                  </CRow>
-                </CListGroupItem>
-              </CListGroup>
-            </div>
-          </CCardBody>
-        </CCard>
-      </CCol>
-    </CRow>
-    
-    <!-- Add Note Button (outside the box) -->
-    <CRow class="g-0 w-100">
-      <CCol cols="12" class="d-flex justify-content-end mb-4">
-        <CButton color="primary" @click="openAddModal" class="add-note-btn">
-          Add Note
-        </CButton>
-      </CCol>
-    </CRow>
+    <CRow v-if="applicationNotes && applicationNotes.length">
+    <CCol cols="12">
+      <CCard class="mt-4 mb-3 boxShadow cardPavo rounded shadow-lg w-100">
+        <CCardHeader class="d-flex justify-content-between bg-primary text-white">
+          <div class="float-start mt-1"><strong>Notes</strong></div>
+        </CCardHeader>
+        <CCardBody class="py-4 card-table">
+          <CListGroup>
+            <CListGroupItem class="bg-light">
+              <CRow>
+                <CCol class="text-center w-25"><strong>Author</strong></CCol>
+                <CCol class="text-center w-25"><strong>Created At</strong></CCol>
+                <CCol class="text-center w-40"><strong>Note Details</strong></CCol>
+                <CCol class="text-center w-10"><strong>Action</strong></CCol>
+              </CRow>
+            </CListGroupItem>
+
+            <CListGroupItem v-for="note in applicationNotes" :key="note.id">
+              <CRow>
+                <CCol class="text-center w-25">{{ note.created_by || "Agent Name" }}</CCol>
+                <CCol class="text-center w-25">{{ formatDate(note.created_at) }}</CCol>
+                <CCol class="text-center w-40">{{ note.description }}</CCol>
+                <CCol class="text-center w-10">
+                  <CButton 
+                    color="danger" 
+                    size="sm" 
+                    variant="ghost"
+                    @click="openDeleteModal(note.id)"
+                    style="background-color: transparent; color: black; border: none;"
+                    class="no-hover"
+                  >
+                    <CIcon icon="cil-trash" :style="{ color: 'black' }" />
+                  </CButton>
+                </CCol>
+              </CRow>
+            </CListGroupItem>
+          </CListGroup>
+        </CCardBody>
+      </CCard>
+    </CCol>
+  </CRow>
+
+
+  <CRow v-else>
+    <CCol>
+      <CAlert color="info" class="text-center">No notes available</CAlert>
+    </CCol>
+  </CRow>
+
+
+  <CRow class="g-0 w-100">
+    <CCol cols="12" class="d-flex justify-content-end mb-4">
+      <CButton color="primary" @click="openAddModal" class="add-note-btn">
+        Add Note
+      </CButton>
+    </CCol>
+  </CRow>
     
     <!-- Add Note Modal -->
     <CModal 
@@ -176,34 +170,34 @@ const formatDate = (dateString) => {
     
     <!-- Delete Confirmation Modal -->
     <CModal 
-  :visible="showDeleteModal"
-  @close="closeDeleteModal"
-  alignment="center"
-  size="md" 
->
-  <CModalHeader>
-    <CModalTitle>Are you sure?</CModalTitle>
-  </CModalHeader>
-  <CModalBody>
-    <p>Do you want to delete this note?</p>
-  </CModalBody>
-  <CModalFooter>  <!-- Removed the justify-content-between class -->
-    <CButton 
-      color="warning"
-      @click="closeDeleteModal"
-      class="px-4 me-2"  
-    >
-      Close
-    </CButton>
-    <CButton 
-      color="primary"
-      @click="confirmDelete"
-      class="px-4"
-    >
-      Continue
-    </CButton>
-  </CModalFooter>
-</CModal>
+    :visible="showDeleteModal"
+    @close="closeDeleteModal"
+    alignment="center"
+    size="md" 
+  >
+    <CModalHeader>
+      <CModalTitle>Are you sure?</CModalTitle>
+    </CModalHeader>
+    <CModalBody>
+      <p>Do you want to delete this note?</p>
+    </CModalBody>
+    <CModalFooter> 
+      <CButton 
+        color="warning"
+        @click="closeDeleteModal"
+        class="px-4 me-2"  
+      >
+        Close
+      </CButton>
+      <CButton 
+        color="primary"
+        @click="confirmDelete"
+        class="px-4"
+      >
+        Continue
+      </CButton>
+    </CModalFooter>
+  </CModal>
   </div>
 </template>
 
