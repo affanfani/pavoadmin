@@ -23,23 +23,7 @@ const customPaymentData = computed(() => applicationStore.getApplicationCustomPa
         </CCardHeader>
         <CCardBody class="py-4 d-flex justify-content-center align-items-center card-table">
           <div class="card-body py-4 d-flex justify-content-center align-items-center card-table">
-            <div class="text-center" v-if="paymentData.monthlyDownAmount.amount > 0">
-
-              <h2 class="mb-1" v-if="customPaymentData">{{
-                formatCurrency(customPaymentData.monthlyDownAmount.amount) }}</h2>
-              <h2 class="mb-1" v-else>{{
-                formatCurrency(paymentData.monthlyDownAmount.amount) }}
-              </h2>
-              <!-- <div class="mb-2">
-                <span v-if="paymentData.downAmount.amount > 0">Down Payment</span>
-              </div> -->
-
-              <div class="mb-2"><b>Due Date: Now</b></div>
-              <span>Down payment ({{ formatCurrency(paymentData.downAmount.amount) }}) + First installment ({{
-                formatCurrency(paymentData.monthlyAmount.amount) }})</span>
-            </div>
-
-            <div class="text-center" v-else-if="paymentData.downAmount.amount > 0">
+            <div class="text-center" v-if="paymentData.downAmount.amount > 0">
 
               <h2 v-if="customPaymentData">{{
                 formatCurrency(customPaymentData.downAmount.amount) }}</h2>
@@ -56,6 +40,7 @@ const customPaymentData = computed(() => applicationStore.getApplicationCustomPa
                 <br>
               </p>
             </div>
+
             <div class="text-center"
               v-else-if="(paymentData.status === 'activated' || paymentData.status === 'latePayment' || paymentData.status === 'intentToCancel') && paymentData.payment_details.autopay">
               <h3 v-if="customPaymentData">{{
@@ -84,6 +69,43 @@ const customPaymentData = computed(() => applicationStore.getApplicationCustomPa
                 </b>
                 <br>
               </p>
+            </div>
+
+            <div class="text-center" v-else-if="paymentData.monthlyDownAmount.amount > 0">
+
+              <h2 class="mb-1" v-if="customPaymentData">{{
+                formatCurrency(customPaymentData.monthlyDownAmount.amount) }}</h2>
+              <h2 class="mb-1" v-else>{{
+                formatCurrency(paymentData.monthlyDownAmount.amount) }}
+              </h2>
+              <!-- <div class="mb-2">
+                <span v-if="paymentData.downAmount.amount > 0">Down Payment</span>
+              </div> -->
+
+              <div class="mb-2"><b>Due Date: Now</b></div>
+              <span>Down payment ({{ formatCurrency(paymentData.downAmount.amount) }}) + First installment ({{
+                formatCurrency(paymentData.monthlyAmount.amount) }})</span>
+            </div>
+            
+            <div class="text-center" v-else-if="paymentData.status === 'pendingApproval'">
+                <h5 class="mb-3 mt-4">Please check back in a couple of days!</h5>
+                <p class="mb-3">
+                    The Down Payment has been received and the loan is pending approval.
+                </p>
+                <p>
+                    Once approved, they will be able to set up Autopay or make individual payments towards the
+                    monthly amount due.
+                </p>
+            </div>
+
+            <div class="text-center" v-else-if="paymentData.status === 'quoteAccepted' && paymentData.dp_collected === true">
+                <h5 class="mb-3 mt-4">Awaiting Signature</h5>
+                <p class="mb-3">
+                    We are waiting for the insured to sign the finance agreement.
+                </p>
+                <p>
+                    Once signed, this will be send to the Finance Company for activation.
+                </p>
             </div>
 
             <div class="text-center"
