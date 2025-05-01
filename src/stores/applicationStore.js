@@ -487,6 +487,52 @@ export const useApplicationStore = defineStore("application", {
       }
     },
 
+    async createEndorsement(application_id, endorsementData) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+      const toastStore = useToastStore();
+
+      this.isLoading = true;
+
+      try {
+        const response = await axios.post(
+          `${import.meta.env.VITE_PAVO_API_URL}/api/v1/admin/applications/${application_id}/endorsement`,
+          endorsementData,
+          {
+            headers: {
+              Authorization: `Bearer ${authToken}`,
+            },
+          }
+        );
+
+        if (response.status === 200 || response.status === 201) {
+          toastStore.showToastNotification(
+            "Endorsement Created",
+            "The endorsement was created successfully.",
+            "success"
+          );
+          return response.data;
+        }
+      } catch (e) {
+        if (e.response?.status === 401) {
+          toastStore.showToastNotification(
+            "Session Expired",
+            "Your session has expired. Please sign in again.",
+            "error"
+          );
+          authStore.signOutUser();
+        } else {
+          toastStore.showToastNotification(
+            "Endorsement Error",
+            e?.response?.data?.detail || "An unexpected error occurred.",
+            "error"
+          );
+        }
+      } finally {
+        this.isLoading = false;
+      }
+    },
+
     calculateAmountsData(data, status) {
       // Calculate amounts data
       let amountsData = {

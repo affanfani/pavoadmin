@@ -4,6 +4,7 @@ import { ref, onBeforeMount, computed } from "vue";
 import { useApplicationStore } from "../../stores/applicationStore";
 import { usePaymentStore } from "../../stores/paymentStore";
 import { useToastStore } from "../../stores/toastStore";
+import { useLineOfBusinessStore } from "../../stores/lineOfBusinessStore";
 import Policies from "../../components/Applications/Policies.vue";
 import Endorsements from "../../components/Applications/Endorsements.vue";
 import Quotes from "../../components/Applications/Quote.vue";
@@ -18,6 +19,7 @@ import UpdateStatusPopup from "../../components/popup/UpdateStatusPopup.vue";
 
 const applicationStore = useApplicationStore();
 const paymentStore = usePaymentStore()
+const lobStore = useLineOfBusinessStore()
 const route = useRoute();
 const toastStore = useToastStore();
 const id = route.params.id;
@@ -41,6 +43,7 @@ onBeforeMount(async () => {
   try {
     isLoading.value = true;
     await applicationStore.fetchApplicationDetails(id);
+    await lobStore.fetchLobs()
     await paymentStore.getPayments(id)
   } catch (error) {
     const toastStore = useToastStore();
@@ -56,7 +59,7 @@ onBeforeMount(async () => {
 const reloadData = async () => {
   try {
     isLoading.value = true;
-    // await applicationStore.fetchApplicationDetails(id);
+    await applicationStore.fetchApplicationDetails(id);
     await paymentStore.getPayments(id)
   } catch (error) {
     const toastStore = useToastStore();
@@ -426,7 +429,8 @@ document.addEventListener("keydown", (event) => {
 
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 3">
               <!-- <h2>Policies</h2> -->
-              <Endorsements :endorsements="applicationDetails.endorsements" />
+              <Endorsements :endorsements="applicationDetails.endorsements" :policies="applicationDetails.policies"
+                :appId="id" :status="applicationDetails.applicationStatus" @endorsements-update="reloadData"/>
             </CTabPane>
 
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 4">
