@@ -434,7 +434,7 @@ export const useApplicationStore = defineStore("application", {
       this.isNotesLoading = true;
       await axios
         .get(
-          import.meta.env.VITE_PAVO_API_URL + "/api/v1/applications/" + appUid + "/notes",
+          import.meta.env.VITE_PAVO_API_URL + "/api/v1/admin/applications/" + appUid + "/notes",
           {
             headers: {
               Authorization: "Bearer " + authToken,
@@ -461,10 +461,11 @@ export const useApplicationStore = defineStore("application", {
       
       await axios
         .post(
-          import.meta.env.VITE_PAVO_API_URL + "/api/v1/applications/notes",
+          import.meta.env.VITE_PAVO_API_URL + "/api/v1/admin/applications/notes",
           {
             application_uid: appUid,
-            text: noteText
+            text: noteText,
+            is_admin: true
           },
           {
             headers: {
@@ -496,7 +497,7 @@ export const useApplicationStore = defineStore("application", {
       
       await axios
         .delete(
-          import.meta.env.VITE_PAVO_API_URL + "/api/v1/applications/notes/" + noteID,
+          import.meta.env.VITE_PAVO_API_URL + "/api/v1/admin/applications/notes/" + noteID,
           {
             headers: {
               Authorization: "Bearer " + authToken,
