@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, nextTick } from 'vue';
 import { formatCurrency, useAutoCommaCurrency } from '@/utils/format';
 import { findLOB } from '../../utils/arraySort';
 import { useApplicationStore } from '../../stores/applicationStore';
@@ -104,6 +104,7 @@ const createEndorsements = async () => {
     }
     isLoading.value = false
     showModel.value = false;
+    await nextTick();
     emit('endorsements-update')
   } else {
     console.warn("Please fill all required fields.");
@@ -197,9 +198,11 @@ watch(brokerFeeRaw, val => endorsementData.value.fees.brokerFee = val)
         <!-- Line of Business -->
         <div class="mb-2 d-flex align-items-center">
           <CFormLabel class="me-2 mb-0" style="min-width: 150px;">Line of Business:</CFormLabel>
-          <CFormSelect v-model="endorsementData.lob_uid" v-for="(lobUid, key) in applicationLOBs" :key="key">
-            <option value=""></option>
-            <option :value="lobUid">{{ findLOB(lineOfBusiness, lobUid) }}</option>
+          <CFormSelect v-model="endorsementData.lob_uid">
+            <option value="">Select Line of Business</option>
+            <option v-for="lobUid in applicationLOBs" :key="lobUid" :value="lobUid">
+              {{ findLOB(lineOfBusiness, lobUid) }}
+            </option>
           </CFormSelect>
         </div>
 
