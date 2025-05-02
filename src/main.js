@@ -17,6 +17,7 @@ import DocsExample from '@/components/DocsExample'
 
 // Css Assets
 import "./assets/css/main.css";
+import "vue-multiselect/dist/vue-multiselect.min.css";
 
 import piniaPluginPersistedstate from "pinia-plugin-persistedstate";
 
