@@ -32,4 +32,18 @@ app.provide("icons", icons);
 app.component("CIcon", CIcon);
 app.component("DocsExample", DocsExample);
 
+switch (import.meta.env.VITE_PAVO_API_URL) {
+    case "http://127.0.0.1:8000":
+      document.title = "Admin Dashboard | Pavo Insurance - LOCAL";
+      break;
+    case "https://stg.portal.api.pavoinsure.com":
+      document.title = "Admin Dashboard | Pavo Insurance - STAGING";
+      break;
+    case "https://sub2.portal.api.pavoinsure.com":
+      document.title = "Admin Dashboard | Pavo Insurance - SUB2";
+      break;
+    default:
+      document.title = "Admin Dashboard | Pavo Insurance";
+  }
+
 app.mount("#app");
