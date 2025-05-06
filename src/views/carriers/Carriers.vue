@@ -2,6 +2,9 @@
 import { computed, ref, onBeforeMount, watch } from "vue";
 import { useCarrierStore } from "@/stores/carriers";
 import { useToastStore } from "@/stores/toastStore";
+import GenericLoader from "../../components/Loader/GenericLoader.vue";
+import { getAddressByRef } from "../../utils/addressAutoComplete";
+import UsaStates from "@/assets/json/US-states.json";
 
 const carriersStore = useCarrierStore();
 const isLoading = ref(true);
@@ -12,6 +15,22 @@ const nameFilter = ref("");
 const nameSuggestions = ref([]);
 const details = ref([]);
 const filteredCarriers = ref([]);
+const showModel = ref(false)
+const AddressRefs = ref({
+  AddressAutocomplete: "",
+  AddressCity: "",
+  AddressState: "",
+  AddressZip: ""
+});
+const carrierData = ref({
+  insuranceCompany: "",
+  address: {
+  address1: "",
+  city: "",
+  state: "",
+  zip: "",
+}
+})
 
 onBeforeMount(async () => {
   try {
@@ -66,6 +85,64 @@ const columns = [
   { key: 'name', label: 'Name', filter: false, sorter: true, _style: { width: '20%' } },
   { key: 'uid', label: 'UID', filter: false, sorter: true, _style: { width: '10%' } },
 ];
+
+// create carriers
+const openModal = () => {
+  showModel.value = true;
+  // handleAddressAutocomplete();
+};
+
+// Call the address autocomplete utility function on modal open
+// const handleAddressAutocomplete = () => {
+//   getAddressByRef(AddressRefs.value, "AddressAutocompleteInput");
+// };
+
+const createCarrier = async () => {
+  if (
+    !carrierData.value.insuranceCompany.trim() ||
+    !AddressRefs.value.AddressAutocomplete.trim() ||
+    !AddressRefs.value.AddressCity.trim() ||
+    !AddressRefs.value.AddressState.trim() ||
+    !AddressRefs.value.AddressZip.trim()
+  ) {
+    console.warn("Please fill all fields values.")
+    return;
+  }
+  try {
+    isLoading.value = true;
+    carrierData.value.address = {
+      address1: AddressRefs.value.AddressAutocomplete,
+      city: AddressRefs.value.AddressCity,
+      state: AddressRefs.value.AddressState,
+      zip: AddressRefs.value.AddressZip
+    };
+    await carriersStore.createCarrier(carrierData.value);
+  } catch (e) {
+    toastStore.showToastNotification("Error creating carrier:", e.message || e);
+  } finally {
+    await carriersStore.fetchCarriers();
+
+    carrierData.value = {
+      insuranceCompany: "",
+      address: {
+        address1: "",
+        city: "",
+        state: "",
+        zip: ""
+      }
+    };
+
+    AddressRefs.value = {
+      AddressAutocomplete: "",
+      AddressCity: "",
+      AddressState: "",
+      AddressZip: ""
+    };
+
+    showModel.value = false;
+    isLoading.value = false;
+  }
+};
 </script>
 
 <template>
@@ -80,6 +157,7 @@ const columns = [
         </div>
       </div>
     </div>
+    <CButton class="btn-primary" @click="openModal">Add carriers</CButton>
   </div>
 
   <CSmartTable :activePage="1" columnFilter :columns="columns" clickableRows :items="filteredCarriers"
@@ -123,6 +201,57 @@ const columns = [
       </CCollapse>
     </template>
   </CSmartTable>
+
+  <!-- create Carrier Modal -->
+  <CModal alignment="center" backdrop="static" :visible="showModel" @close="() => { showModel = false }">
+    <CModalHeader>
+      <CModalTitle>Add new Carrier</CModalTitle>
+    </CModalHeader>
+
+    <CModalBody>
+      <div>
+        <!-- company Name -->
+        <div class="mb-2 d-flex align-items-center">
+          <CFormLabel class="me-2 mb-0" style="min-width: 150px;">Insurance Company:</CFormLabel>
+          <CFormInput type="text" v-model="carrierData.insuranceCompany" />
+        </div>
+
+        <!-- Address fields -->
+        <div class="mb-2 d-flex align-items-center">
+          <CFormLabel class="me-2 mb-0" style="min-width: 150px;">Address:</CFormLabel>
+          <CFormInput type="text" v-model="AddressRefs.AddressAutocomplete" id="AddressAutocompleteInput" />
+        </div>
+        <div class="mb-2 d-flex align-items-center">
+          <CFormLabel class="me-2 mb-0" style="min-width: 150px;">City:</CFormLabel>
+          <CFormInput type="text" v-model="AddressRefs.AddressCity" />
+        </div>
+
+        <!-- states -->
+        <div class="mb-2 d-flex align-items-center">
+          <CFormLabel class="me-2 mb-0" style="min-width: 150px;">State:</CFormLabel>
+          <CFormSelect v-model="AddressRefs.AddressState">
+            <option value="">Select a state</option>
+            <option v-for="(state, key) in UsaStates" :key="key" :value="state.value">
+              {{ state.text }}
+            </option>
+          </CFormSelect>
+        </div>
+
+        <!-- Zip code -->
+        <div class="mb-2 d-flex align-items-center">
+          <CFormLabel class="me-2 mb-0" style="min-width: 150px;">Zip Code:</CFormLabel>
+          <CFormInput type="text" v-model="AddressRefs.AddressZip" />
+        </div>
+      </div>
+    </CModalBody>
+
+    <CModalFooter>
+      <CButton color="primary" :disabled="isLoading" @click="createCarrier">
+        Save
+      </CButton>
+    </CModalFooter>
+  </CModal>
+
 </template>
 
 <style scoped>
