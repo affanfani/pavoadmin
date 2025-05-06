@@ -2,7 +2,6 @@
 import { computed, ref, onBeforeMount, watch } from "vue";
 import { useCarrierStore } from "@/stores/carriers";
 import { useToastStore } from "@/stores/toastStore";
-import GenericLoader from "../../components/Loader/GenericLoader.vue";
 import { getAddressByRef } from "../../utils/addressAutoComplete";
 import UsaStates from "@/assets/json/US-states.json";
 
@@ -15,7 +14,7 @@ const nameFilter = ref("");
 const nameSuggestions = ref([]);
 const details = ref([]);
 const filteredCarriers = ref([]);
-const showModel = ref(false)
+const showModal = ref(false)
 const AddressRefs = ref({
   AddressAutocomplete: "",
   AddressCity: "",
@@ -31,6 +30,8 @@ const carrierData = ref({
   zip: "",
 }
 })
+const stateInput = ref("");
+const filteredStates = ref([]); 
 
 onBeforeMount(async () => {
   try {
@@ -88,15 +89,42 @@ const columns = [
 
 // create carriers
 const openModal = () => {
-  showModel.value = true;
+  showModal.value = true;
   // handleAddressAutocomplete();
 };
 
 // Call the address autocomplete utility function on modal open
 // const handleAddressAutocomplete = () => {
-//   getAddressByRef(AddressRefs.value, "AddressAutocompleteInput");
+//   getAddressByRef(AddressRefs.value, "CarrierAddressAutocompleteInput");
 // };
 
+// filter the states
+const clearFilteredStates = () => {
+  setTimeout(() => {
+    filteredStates.value = [];
+  }, 200);
+}
+
+// searchable input states
+watch(stateInput, (val) => {
+  if (!val) {
+    filteredStates.value = [];
+    return;
+  }
+
+  filteredStates.value = UsaStates.filter((state) =>
+    state.text.toLowerCase().includes(val.toLowerCase()) ||
+    state.value.toLowerCase().includes(val.toLowerCase())
+  );
+});
+
+const selectState = (state) => {
+  AddressRefs.value.AddressState = state.value;
+  stateInput.value = state.text;
+  filteredStates.value = [];
+};
+
+// create carriers
 const createCarrier = async () => {
   if (
     !carrierData.value.insuranceCompany.trim() ||
@@ -122,6 +150,7 @@ const createCarrier = async () => {
   } finally {
     await carriersStore.fetchCarriers();
 
+    // resetting the values
     carrierData.value = {
       insuranceCompany: "",
       address: {
@@ -139,7 +168,9 @@ const createCarrier = async () => {
       AddressZip: ""
     };
 
-    showModel.value = false;
+    stateInput.value = ""
+
+    showModal.value = false;
     isLoading.value = false;
   }
 };
@@ -203,7 +234,7 @@ const createCarrier = async () => {
   </CSmartTable>
 
   <!-- create Carrier Modal -->
-  <CModal alignment="center" backdrop="static" :visible="showModel" @close="() => { showModel = false }">
+  <CModal alignment="center" backdrop="static" :visible="showModal" @close="() => { showModal = false }">
     <CModalHeader>
       <CModalTitle>Add new Carrier</CModalTitle>
     </CModalHeader>
@@ -219,15 +250,17 @@ const createCarrier = async () => {
         <!-- Address fields -->
         <div class="mb-2 d-flex align-items-center">
           <CFormLabel class="me-2 mb-0" style="min-width: 150px;">Address:</CFormLabel>
-          <CFormInput type="text" v-model="AddressRefs.AddressAutocomplete" id="AddressAutocompleteInput" />
+          <CFormInput type="text" v-model="AddressRefs.AddressAutocomplete" id="CarrierAddressAutocompleteInput" />
         </div>
+
+        <!-- city -->
         <div class="mb-2 d-flex align-items-center">
           <CFormLabel class="me-2 mb-0" style="min-width: 150px;">City:</CFormLabel>
           <CFormInput type="text" v-model="AddressRefs.AddressCity" />
         </div>
 
         <!-- states -->
-        <div class="mb-2 d-flex align-items-center">
+        <!-- <div class="mb-2 d-flex align-items-center">
           <CFormLabel class="me-2 mb-0" style="min-width: 150px;">State:</CFormLabel>
           <CFormSelect v-model="AddressRefs.AddressState">
             <option value="">Select a state</option>
@@ -235,6 +268,20 @@ const createCarrier = async () => {
               {{ state.text }}
             </option>
           </CFormSelect>
+        </div> -->
+        <div class="d-flex align-items-center mb-3" style="min-width: 150px;">
+          <CFormLabel class="me-2 mb-0" style="min-width: 150px;">State:</CFormLabel>
+          <div class="position-relative w-100">
+            <CFormInput v-model="stateInput" placeholder="Select a state" style="min-width: 150px;"
+              @focus="filteredStates = UsaStates" @blur="clearFilteredStates" />
+            <div v-if="filteredStates.length"
+              class="dropdown-suggestions position-absolute bg-white border rounded w-100 zindex-dropdown">
+              <div v-for="(state, index) in filteredStates" :key="index" @mousedown.prevent="selectState(state)"
+                class="dropdown-item" style="cursor: pointer;">
+                {{ state.text }}
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Zip code -->

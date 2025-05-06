@@ -77,7 +77,7 @@ export const useCarrierStore = defineStore("carriers", {
           authStore.signOutUser();
         } else {
           toastStore.showToastNotification(
-            "Carrier Error",
+            "Error",
             e?.response?.data?.detail || "An unexpected error occurred.",
             "error"
           );
