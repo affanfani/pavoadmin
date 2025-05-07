@@ -9,7 +9,7 @@ export async function getAddress(
 ) {
   // Set API key and API version
   const loader = new Loader({
-    apiKey: "AIzaSyCm3qJQgPhsoX55IT55CTgjJQ_7h-W6Buk",
+    apiKey: import.meta.env.GOOGLE_ADDRESS_AUTOCOMPLETE,
     version: "weekly",
   });
 
@@ -43,7 +43,7 @@ export async function getAddress(
 export async function getAddressByRef(ref, id) {
   // Set API key and API version
   const loader = new Loader({
-    apiKey: "AIzaSyCm3qJQgPhsoX55IT55CTgjJQ_7h-W6Buk",
+    apiKey: import.meta.env.GOOGLE_ADDRESS_AUTOCOMPLETE,
     version: "weekly",
   });
 

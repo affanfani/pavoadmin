@@ -260,15 +260,6 @@ const createCarrier = async () => {
         </div>
 
         <!-- states -->
-        <!-- <div class="mb-2 d-flex align-items-center">
-          <CFormLabel class="me-2 mb-0" style="min-width: 150px;">State:</CFormLabel>
-          <CFormSelect v-model="AddressRefs.AddressState">
-            <option value="">Select a state</option>
-            <option v-for="(state, key) in UsaStates" :key="key" :value="state.value">
-              {{ state.text }}
-            </option>
-          </CFormSelect>
-        </div> -->
         <div class="d-flex align-items-center mb-3" style="min-width: 150px;">
           <CFormLabel class="me-2 mb-0" style="min-width: 150px;">State:</CFormLabel>
           <div class="position-relative w-100">
