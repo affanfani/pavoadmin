@@ -2,6 +2,7 @@
 import { ref, computed, watch } from "vue";
 import { formatCurrency } from "@/utils/format";
 import { usePaymentStore } from "../../stores/paymentStore";
+import { useApplicationStore } from "../../stores/applicationStore";
 
 const props = defineProps({
   applicationId: {
@@ -11,6 +12,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['payment-updated']);
 
+const applicationStore = useApplicationStore();
 const paymentStore = usePaymentStore();
 const appId = props.applicationId;
 
@@ -19,20 +21,49 @@ const isEditing = ref(false);
 const formattedAmount = ref('');
 const paymentId = ref(null);
 const deleteRecord = ref(false);
-const confirmDeletion = ref(false)
+const confirmDeletion = ref(false);
+const endorsementDropdownVisible = ref(false);
 
 const paymentDetails = ref({
   amount: null,
   method: '',
   type: '',
   date: '',
+  endorsementUid: '', // Ensure endorsementUid is part of payment details
 });
 const currentTimeUTC = new Date().toISOString().split('T')[1].split('.')[0];
 console.log(currentTimeUTC);
 
 // Computed payment data
 const paymentData = computed(() => paymentStore.getApplicationPaymentData);
+const paymentDetailse = computed(() => paymentStore.getPaymentsDetails);
+console.log (paymentDetailse.value, "the payment details")
 const customPaymentData = computed(() => paymentStore.getApplicationCustomPaymentData);
+
+const endorsements = computed(() => {
+  const endorsementList = paymentDetailse.value?.endorsements;
+
+  console.log("Using endorsements from paymentDetailse:", endorsementList);
+
+  if (!endorsementList || !Array.isArray(endorsementList)) {
+    return [];
+  }
+
+  return endorsementList.map((endorsement) => {
+    let display = endorsement.endorsementUid;
+    if (endorsement.downPayment != null && endorsement.downPayment !== undefined) {
+      const formattedDownPayment = formatCurrency(endorsement.downPayment);
+      display = `${endorsement.endorsementUid} (${formattedDownPayment})`;
+    }
+
+    return {
+      value: endorsement.endorsementUid,
+      display,
+    };
+  });
+});
+
+
 
 // Format user-entered currency
 const formatAmount = (event) => {
@@ -55,62 +86,90 @@ const preventInvalidChars = (event) => {
 // Modal handlers
 const openAddPaymentModal = () => {
   isEditing.value = false;
-  paymentDetails.value = { amount: null, method: '', type: '', date: '' };
+  paymentDetails.value = { amount: null, method: '', type: '', date: '', endorsementUid: '' };
   formattedAmount.value = '';
   visibleModal.value = true;
-};
+  endorsementDropdownVisible.value = false;
+};;
 
 const openEditPaymentModal = (payment) => {
   isEditing.value = true;
+  deleteRecord.value = true;
+  paymentId.value = payment.id;
+  
   paymentDetails.value = {
     amount: payment.payment_amount,
     method: payment.payment_method,
     type: payment.payment_type,
-    date: payment.created_at,
+    date: payment.created_at ? payment.created_at.split('T')[0] : '', 
+    endorsementUid: payment.endorsement_uid || '',
   };
 
-  paymentId.value = payment.id;
   formattedAmount.value = Number(payment.payment_amount).toLocaleString();
+
+  if (payment.endorsement_uid) {
+    paymentDetails.value.type = 'down_payment_endorsement';
+    endorsementDropdownVisible.value = true;
+    console.log("Setting endorsementUid to:", payment.endorsement_uid);
+  } else {
+    endorsementDropdownVisible.value = payment.payment_type === 'down_payment_endorsement';
+  }
+
   visibleModal.value = true;
 };
 
+
 // Payment operations
 const addPayment = async (appId) => {
-  const { amount, method, type, date } = paymentDetails.value;
+  const { amount, method, type, date, endorsementUid } = paymentDetails.value;
   if (amount && method && type && date) {
-    await paymentStore.addPayment(appId, paymentDetails.value);
+    const normalizedType = type === 'down_payment_endorsement' ? 'down_payment' : type;
+    await paymentStore.addPayment(appId, {
+      ...paymentDetails.value,
+      type: normalizedType,
+      endorsementUid,  
+    });
     visibleModal.value = false;
-    emit('payment-updated')
+    emit('payment-updated');
   }
 };
 
 const updatePayment = async (recordId) => {
-  const { amount, method, type, date } = paymentDetails.value;
+  const { amount, method, type, date, endorsementUid } = paymentDetails.value;
   if (amount && method && type && date) {
-    await paymentStore.updatePayment(recordId, paymentDetails.value);
+    const normalizedType = type === 'down_payment_endorsement' ? 'down_payment' : type;
+    await paymentStore.updatePayment(recordId, {
+      ...paymentDetails.value,
+      type: normalizedType,
+      endorsementUid,
+    });
     visibleModal.value = false;
-    emit('payment-updated')
+    emit('payment-updated');
   }
 };
+
 
 const deletePayment = async (recordId) => {
   await paymentStore.deletePayment(recordId);
   visibleModal.value = false;
-  confirmDeletion.value = false
-  emit('payment-updated')
+  confirmDeletion.value = false;
+  emit('payment-updated');
 };
+
+watch(() => paymentDetails.value.type, (newType) => {
+  endorsementDropdownVisible.value = newType === 'down_payment_endorsement';
+});
 
 // Watcher to keep formattedAmount synced when amount changes externally
 watch(() => paymentDetails.value.amount, (newVal) => {
   if (newVal) {
     formattedAmount.value = Number(newVal).toLocaleString();
-    confirmDeletion.value = false
+    confirmDeletion.value = false;
   }
 });
-</script>
-
+</script> 
 <template>
-  <CRow v-if="paymentData == null">
+ <CRow v-if="paymentData == null">
     <CCol lg-12 class="w-100">
       <CAlert color="info">No Payments available</CAlert>
     </CCol>
@@ -307,7 +366,7 @@ watch(() => paymentDetails.value.amount, (newVal) => {
                     {{ new Date(payment_history.created_at + 'Z').toISOString().split("T")[0] }}
                   </CCol>
                   <CCol v-if="payment_history.payment_type == 'down_payment'">Down Payment<span
-                      v-if="payment_history.endorsement_uid">{{ '(Endorsement)' }}</span></CCol>
+                      v-if="payment_history.endorsement_uid">{{ ' (Endorsement)' }}</span></CCol>
                   <CCol v-else>Monthly Payment</CCol>
                   <CCol>{{
                     formatCurrency(payment_history.payment_amount)
@@ -315,7 +374,7 @@ watch(() => paymentDetails.value.amount, (newVal) => {
                   <CCol>{{ (payment_history.status) ? payment_history.status : 'processed' }}</CCol>
                   <CCol>
                     <a href="#"
-                      @click.prevent="openEditPaymentModal(payment_history, deleteRecord = true, paymentId = payment_history.id)">Edit</a>
+                      @click.prevent="openEditPaymentModal(payment_history)">Edit</a>
                   </CCol>
                 </CRow>
               </CListGroupItem>
@@ -337,53 +396,68 @@ watch(() => paymentDetails.value.amount, (newVal) => {
       </CModalTitle>
     </CModalHeader>
 
-    <CModalBody>
-      <!-- Amount Input -->
-      <div class="mb-1">
-        <CInputGroup>
-          <CInputGroupText>💲</CInputGroupText>
-          <CFormInput v-model="formattedAmount" @input="formatAmount" @keydown="preventInvalidChars"
-            placeholder="Enter amount" type="text" />
-        </CInputGroup>
-      </div>
+  <CModalBody>
+    <!-- Amount Input -->
+    <div class="mb-1">
+      <CInputGroup>
+        <CInputGroupText>💲</CInputGroupText>
+        <CFormInput v-model="formattedAmount" @input="formatAmount" @keydown="preventInvalidChars"
+          placeholder="Enter amount" type="text" />
+      </CInputGroup>
+    </div>
 
-      <!-- Date Picker -->
-      <div class="mb-1">
-        <CInputGroup>
-          <CInputGroupText>🗓️</CInputGroupText>
-          <CFormInput id="paymentDate" type="date" v-model="paymentDetails.date" />
-        </CInputGroup>
-      </div>
+    <!-- Date Picker -->
+    <div class="mb-1">
+      <CInputGroup>
+        <CInputGroupText>🗓️</CInputGroupText>
+        <CFormInput id="paymentDate" type="date" v-model="paymentDetails.date" />
+      </CInputGroup>
+    </div>
 
-      <!-- payment method -->
-      <div class="mb-1">
-        <CInputGroup>
-          <CInputGroupText>💳</CInputGroupText>
-          <CFormSelect v-model="paymentDetails.method" class="form-control" placeholder="Select Payment Method">
-            <option value=""></option>
-            <option value="cc"> Credit Card</option>
-            <option value="ach">ACH</option>
-            <option value="other">Other</option>
-          </CFormSelect>
-        </CInputGroup>
-      </div>
+    <!-- Payment method -->
+    <div class="mb-1">
+      <CInputGroup>
+        <CInputGroupText>💳</CInputGroupText>
+        <CFormSelect v-model="paymentDetails.method" class="form-control" placeholder="Select Payment Method">
+          <option value=""></option>
+          <option value="cc"> Credit Card</option>
+          <option value="ach">ACH</option>
+          <option value="other">Other</option>
+        </CFormSelect>
+      </CInputGroup>
+    </div>
 
-      <!-- Dropdown Selection -->
-      <div class="mb-1">
-        <CInputGroup>
-          <CInputGroupText>📂</CInputGroupText>
-          <CFormSelect v-model="paymentDetails.type" class="form-control">
-            <option value=""></option>
-            <option value="down_payment">Down Payment</option>
-            <option value="monthly_payment">Monthly Payment</option>
-            <option value="late_payment">Late Payment</option>
-            <option disabled value="down_payment">Down Payment (Endorsement)</option>
-          </CFormSelect>
-        </CInputGroup>
-      </div>
-    </CModalBody>
+    <!-- Dropdown Selection -->
+    <div class="mb-1">
+      <CInputGroup>
+        <CInputGroupText>📂</CInputGroupText>
+        <CFormSelect v-model="paymentDetails.type" class="form-control">
+          <option value=""></option>
+          <option value="down_payment">Down Payment</option>
+          <option value="monthly_payment">Monthly Payment</option>
+          <option value="late_payment">Late Payment</option>
+          <option value="down_payment_endorsement">Down Payment (Endorsement)</option>
+        </CFormSelect>
+      </CInputGroup>
+    </div>
 
-    <CModalFooter class="d-flex justify-content-between">
+    <!-- Conditional Endorsement Dropdown -->
+    <div v-show="endorsementDropdownVisible" class="mt-1" style="transition: opacity 0.3s ease;">
+      <CInputGroup>
+        <CInputGroupText>📄</CInputGroupText>
+        <CFormSelect v-model="paymentDetails.endorsementUid" class="form-control" placeholder="Select Endorsement">
+          <option value=""></option>
+          <option v-for="endorsement in endorsements" :key="endorsement.value" :value="endorsement.value">
+            {{ endorsement.display }}
+          </option>
+        </CFormSelect>
+      </CInputGroup>
+      <div v-if="paymentDetails.endorsementUid && !endorsements.some(e => e.value === paymentDetails.endorsementUid)" class="text-warning mt-1">
+        <small>Current value: {{ paymentDetails.endorsementUid }} (not in available endorsements)</small>
+      </div>
+    </div>
+  </CModalBody>
+  <CModalFooter class="d-flex justify-content-between">
       <div>
         <CButton v-if="deleteRecord" type="submit" class="btn btn-danger text-light"
           @click="() => { confirmDeletion = true }">
