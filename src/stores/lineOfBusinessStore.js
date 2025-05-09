@@ -11,23 +11,23 @@ export const useLineOfBusinessStore = defineStore("lineOfBusiness", {
   actions: {
     async fetchLobs() {
       try {
-      const authStore = useAuthStore();
-      const authToken = authStore.getAuthToken;
+        const authStore = useAuthStore();
+        const authToken = authStore.getAuthToken;
 
-      const response = await axios.get(
-        `${import.meta.env.VITE_PAVO_API_URL}/api/v1/admin/lob`,
-        {
-        headers: {
-          Authorization: `Bearer ${authToken}`,
-        },
-        }
-      );
+        const response = await axios.get(
+          `${import.meta.env.VITE_PAVO_API_URL}/api/v1/admin/lob`,
+          {
+          headers: {
+            Authorization: `Bearer ${authToken}`,
+          },
+          }
+        );
 
-      this.lobs = response.data;
+        this.lobs = response.data;
       } catch (error) {
-      console.error("Error fetching LOBs:", error);
-      this.lobs = [];
-      this.error = error.response?.data?.message || error.message;
+        console.error("Error fetching LOBs:", error);
+        this.lobs = [];
+        this.error = error.response?.data?.message || error.message;
       }
     }
   },
