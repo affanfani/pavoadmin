@@ -453,7 +453,7 @@ document.addEventListener("keydown", (event) => {
               <Files :fileData="applicationDetails.file" :applicationId="id" />
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 7">
-              <!-- Files -->
+              <!-- Disbursements -->
               <Disbursements :fileData="applicationDetails.file" :applicationId="id" />
             </CTabPane>
           </CTabContent>
