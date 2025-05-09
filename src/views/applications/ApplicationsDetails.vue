@@ -9,6 +9,7 @@ import Endorsements from "../../components/Applications/Endorsements.vue";
 import Quotes from "../../components/Applications/Quote.vue";
 import Payments from "../../components/Applications/Payments.vue";
 import Notes from "../../components/Applications/Notes.vue"
+import Disbursements from "../../components/Applications/Disbursements.vue";
 import MainLoader from "../../components/Loader/MainLoader.vue";
 import GenericLoader from "../../components/Loader/GenericLoader.vue";
 import Files from "../../components/Applications/Files.vue";
@@ -414,8 +415,13 @@ document.addEventListener("keydown", (event) => {
               </CNavLink>
             </CNavItem>
             <CNavItem>
-              <CNavLink href="javascript:void(0);" :active="tabPaneActiveKey === 5" @click="tabPaneActiveKey = 5">
+              <CNavLink href="javascript:void(0);" :active="tabPaneActiveKey === 6" @click="tabPaneActiveKey = 6">
                 Files
+              </CNavLink>
+            </CNavItem>
+              <CNavItem>
+              <CNavLink href="javascript:void(0);" :active="tabPaneActiveKey === 7" @click="tabPaneActiveKey = 7">
+                Disbursement
               </CNavLink>
             </CNavItem>
           </CNav>
@@ -442,9 +448,13 @@ document.addEventListener("keydown", (event) => {
               <!-- Payments -->
               <Payments :applicationId="id" @payment-updated="reloadData" />
             </CTabPane>
-            <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 5">
+            <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 6">
               <!-- Files -->
               <Files :fileData="applicationDetails.file" :applicationId="id" />
+            </CTabPane>
+            <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 7">
+              <!-- Files -->
+              <Disbursements :fileData="applicationDetails.file" :applicationId="id" />
             </CTabPane>
           </CTabContent>
         </CCol>
