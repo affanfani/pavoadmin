@@ -126,6 +126,9 @@ const selectState = (state) => {
 
 // create carriers
 const createCarrier = async () => {
+  console.log("Creating carrier with data:", carrierData.value);
+  console.log("AddressRefs:", AddressRefs.value);
+  // Check if all fields are filled
   if (
     !carrierData.value.insuranceCompany.trim() ||
     !AddressRefs.value.AddressAutocomplete.trim() ||
