@@ -2,6 +2,7 @@
 import { ref, onBeforeMount, watch } from "vue";
 import { useWholesalersGAsStore } from "@/stores/Wholesalers-GAs";
 import { useToastStore } from "@/stores/toastStore";
+import ApprovedSwitch from '@/components/ApprovedSwitch.vue';
 
 const wholesalersGAsStore = useWholesalersGAsStore();
 const toastStore = useToastStore();
@@ -61,10 +62,47 @@ const toggleDetails = (item) => {
     : details.value.push(item.uid);
 };
 
+// Toggle details approved visibility
+const onToggleApproved = (item) => {  
+  toastStore.showToastNotification(
+    `Wholesaler ${item.name} has been ${item.approved ? 'disapproved' : 'approved'}.`
+  );
+  /*try {
+    const updatedApproved = item.approved;
+
+    // Aquí haces la llamada al backend (ajusta la URL según tu API)
+    const response = await fetch(`/api/wholesalers/${item.uid}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ approved: updatedApproved }),
+    });
+
+    if (!response.ok) {
+      throw new Error("Error updating approved status");
+    }
+
+    toastStore.showToastNotification(
+      `Wholesaler ${item.name} has been ${updatedApproved ? 'disapproved' : 'approved'}.`
+    );
+  } catch (error) {
+    // Si algo falla, revertimos el cambio local para mantener coherencia
+    item.approved = !item.approved;
+    toastStore.showToastNotification(
+      `Error updating ${item.name}'s status: ${error.message}`,
+      "danger"
+    );
+  }*/
+  // await endpoint.updateApprovedStatus(item.uid, item.approved);
+};
+
+
 const columns = [
   { key: 'show_details', label: '', filter: false, sorter: false, _style: { width: '5%' } },
   { key: 'name', label: 'Name', filter: false, sorter: true, _style: { width: '20%' } },
   { key: 'uid', label: 'UID', filter: false, sorter: true, _style: { width: '10%' } },
+  { key: 'approved', label: 'Approved', filter: false, sorter: true, _style: { width: '15%' } },
 ];
 
 const hideNameDropdown = () => {
@@ -118,6 +156,16 @@ const hideNameDropdown = () => {
           </CTable>
         </div>
       </CCollapse>
+    </template>    
+    <template #approved="{ item }">
+      <td>
+        <ApprovedSwitch
+          v-model="item.approved"
+          :itemId="item.uid"
+          :name="item.name"
+          @change="onToggleApproved"
+        />
+      </td>
     </template>
   </CSmartTable>
 </template>

@@ -2,6 +2,7 @@
 import { computed, ref, onBeforeMount, watch } from "vue";
 import { useCarrierStore } from "@/stores/carriers";
 import { useToastStore } from "@/stores/toastStore";
+import ApprovedSwitch from '@/components/ApprovedSwitch.vue';
 
 const carriersStore = useCarrierStore();
 const isLoading = ref(true);
@@ -61,10 +62,17 @@ const hideNameDropdown = () => {
   setTimeout(() => (nameSuggestions.value = []), 200);
 };
 
+const onToggleApprovedCarrier = (item) => {  
+  toastStore.showToastNotification(
+    `Wholesaler ${item.name} has been ${item.approved ? 'disapproved' : 'approved'}.`
+  );
+};
+
 const columns = [
   { key: 'show_details', label: '', filter: false, sorter: false, _style: { width: '5%' } },
   { key: 'name', label: 'Name', filter: false, sorter: true, _style: { width: '20%' } },
   { key: 'uid', label: 'UID', filter: false, sorter: true, _style: { width: '10%' } },
+  { key: 'approved', label: 'Approved', filter: false, sorter: true, _style: { width: '15%' } },
 ];
 </script>
 
@@ -121,6 +129,17 @@ const columns = [
           </CTable>
         </div>
       </CCollapse>
+    </template>
+
+    <template #approved="{ item }">
+      <td>
+        <ApprovedSwitch
+          v-model="item.approved"
+          :itemId="item.uid"
+          :name="item.name"
+          @change="onToggleApprovedCarrier"
+        />
+      </td>
     </template>
   </CSmartTable>
 </template>
