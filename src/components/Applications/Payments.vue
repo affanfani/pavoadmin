@@ -135,14 +135,20 @@ const addPayment = async (appId) => {
 };
 
 const updatePayment = async (recordId) => {
-  const { amount, method, type, date, endorsementUid } = paymentDetails.value;
+  const { amount, method, type, date } = paymentDetails.value;
+
   if (amount && method && type && date) {
     const normalizedType = type === 'down_payment_endorsement' ? 'down_payment' : type;
-    await paymentStore.updatePayment(recordId, {
+
+    const payload = {
       ...paymentDetails.value,
       type: normalizedType,
-      endorsementUid,
-    });
+      endorsementUid: type === 'down_payment_endorsement' 
+        ? paymentDetails.value.endorsementUid 
+        : null, 
+    };
+
+    await paymentStore.updatePayment(recordId, payload);
     visibleModal.value = false;
     emit('payment-updated');
   }
