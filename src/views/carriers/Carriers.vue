@@ -81,6 +81,12 @@ const hideNameDropdown = () => {
   setTimeout(() => (nameSuggestions.value = []), 200);
 };
 
+const onToggleApprovedCarrier = (item) => {  
+  toastStore.showToastNotification(
+    `Wholesaler ${item.name} has been ${item.approved ? 'disapproved' : 'approved'}.`
+  );
+};
+
 const columns = [
   { key: 'show_details', label: '', filter: false, sorter: false, _style: { width: '5%' } },
   { key: 'name', label: 'Name', filter: false, sorter: true, _style: { width: '20%' } },
@@ -233,6 +239,17 @@ const createCarrier = async () => {
           </CTable>
         </div>
       </CCollapse>
+    </template>
+
+    <template #approved="{ item }">
+      <td>
+        <ApprovedSwitch
+          v-model="item.approved"
+          :itemId="item.uid"
+          :name="item.name"
+          @change="onToggleApprovedCarrier"
+        />
+      </td>
     </template>
   </CSmartTable>
 
