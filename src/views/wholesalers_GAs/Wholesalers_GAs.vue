@@ -65,7 +65,7 @@ const toggleDetails = (item) => {
 // Toggle details approved visibility
 const onToggleApproved = (item) => {  
   toastStore.showToastNotification(
-    `Wholesaler ${item.name} has been ${item.approved ? 'disapproved' : 'approved'}.`
+    `Wholesaler ${item.name} has been ${item.approved ? 'approved' : 'disapproved'}.`
   );
   /*try {
     const updatedApproved = item.approved;
@@ -158,7 +158,7 @@ const hideNameDropdown = () => {
       </CCollapse>
     </template>    
     <template #approved="{ item }">
-      <td>
+      <td @click.stop>
         <ApprovedSwitch
           v-model="item.approved"
           :itemId="item.uid"
