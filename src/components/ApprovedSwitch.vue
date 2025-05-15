@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 <script setup>
 import { defineProps, defineEmits, watch, ref } from 'vue';
 
@@ -43,26 +44,43 @@ const toggle = () => {
   />
 </template>
 
+=======
+>>>>>>> f20c70f (feat:Integrate endpoint carriers api portal-api)
 <script setup>
-import { ref, watch } from 'vue';
+import { defineProps, defineEmits, watch, ref } from 'vue';
 
 const props = defineProps({
   modelValue: Boolean,
-  itemId: [String, Number],
-  name: String,
+  itemId: String,
+  name: String
 });
-
 const emit = defineEmits(['update:modelValue', 'change']);
 
-const modelValueInternal = ref(props.modelValue);
+const isChecked = ref(props.modelValue);
 
-watch(() => props.modelValue, (val) => {
-  modelValueInternal.value = val;
+watch(() => props.modelValue, (newVal) => {
+  isChecked.value = newVal;
 });
 
-const emitChange = () => {
-  emit('update:modelValue', modelValueInternal.value);
-  emit('change', { id: props.itemId, value: modelValueInternal.value, name: props.name });
+const toggle = () => {
+  isChecked.value = !isChecked.value;
+  emit('update:modelValue', isChecked.value);
+  emit('change', {
+    approved: isChecked.value,
+    itemId: props.itemId,
+    name: props.name
+  });
 };
 </script>
+<<<<<<< HEAD
 >>>>>>> d0bf1e1 (feat: Add Approved column to Carrier and Wholesalers tables)
+=======
+
+<template>
+  <div class="d-flex align-items-center gap-2">
+    <CFormSwitch :checked="isChecked" @change="toggle" />
+    <span>{{ isChecked ? 'Yes' : 'No' }}</span>
+  </div>
+</template>
+
+>>>>>>> f20c70f (feat:Integrate endpoint carriers api portal-api)

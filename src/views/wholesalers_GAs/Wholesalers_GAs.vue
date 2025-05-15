@@ -82,10 +82,19 @@ const toggleDetails = (item) => {
 };
 
 // Toggle details approved visibility
+<<<<<<< HEAD
 const onToggleApprovedWholesalers = async ({ approved, itemId, name }) => {
   const wholesalersGAsStore = useWholesalersGAsStore();
   const toastStore = useToastStore();
   isLoading.value = true;
+=======
+const onToggleApproved = (item) => {  
+  toastStore.showToastNotification(
+    `Wholesaler ${item.name} has been ${item.approved ? 'approved' : 'disapproved'}.`
+  );
+  /*try {
+    const updatedApproved = item.approved;
+>>>>>>> f20c70f (feat:Integrate endpoint carriers api portal-api)
 
   try {
     await wholesalersGAsStore.updateWholeSalerApproval(itemId, approved);

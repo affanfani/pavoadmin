@@ -6,6 +6,7 @@ import { getAddressByRef } from "../../utils/addressAutoComplete";
 import UsaStates from "@/assets/json/US-states.json";
 
 
+
 const carriersStore = useCarrierStore();
 const isLoading = ref(true);
 const toastStore = useToastStore();
@@ -87,6 +88,7 @@ const hideNameDropdown = () => {
 
 const onToggleApprovedCarrier = async ({ approved, itemId, name }) => {
   const carrierStore = useCarrierStore();
+<<<<<<< HEAD
   const toastStore = useToastStore();
   isLoading.value = true;
 
@@ -98,6 +100,15 @@ const onToggleApprovedCarrier = async ({ approved, itemId, name }) => {
     toastStore.showToastNotification(
       "Success",
       `Carrier "${name}" approval updated to ${approvedLabel}`
+=======
+  isLoading.value = true;
+
+  try {
+    await carrierStore.updateCarrierApproval(carrierUid, true);
+    toastStore.showToastNotification(
+      "Success",
+      `Carrier "${name}" approval updated to ${approved}`
+>>>>>>> f20c70f (feat:Integrate endpoint carriers api portal-api)
     );
   } catch (error) {
     toastStore.showToastNotification(
@@ -106,7 +117,11 @@ const onToggleApprovedCarrier = async ({ approved, itemId, name }) => {
     );
   } finally {
     isLoading.value = false;
+<<<<<<< HEAD
   }
+=======
+  }  
+>>>>>>> f20c70f (feat:Integrate endpoint carriers api portal-api)
 };
 
 const columns = [
