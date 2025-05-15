@@ -5,6 +5,7 @@ import { useToastStore } from "@/stores/toastStore";
 import { getAddressByRef } from "../../utils/addressAutoComplete";
 import UsaStates from "@/assets/json/US-states.json";
 
+
 const carriersStore = useCarrierStore();
 const isLoading = ref(true);
 const toastStore = useToastStore();
@@ -81,10 +82,24 @@ const hideNameDropdown = () => {
   setTimeout(() => (nameSuggestions.value = []), 200);
 };
 
-const onToggleApprovedCarrier = (item) => {  
-  toastStore.showToastNotification(
-    `Wholesaler ${item.name} has been ${item.approved ? 'disapproved' : 'approved'}.`
-  );
+const onToggleApprovedCarrier = async ({ approved, itemId, name }) => {
+  const carrierStore = useCarrierStore();
+  isLoading.value = true;
+
+  try {
+    await carrierStore.updateCarrierApproval(carrierUid, true);
+    toastStore.showToastNotification(
+      "Success",
+      `Carrier "${name}" approval updated to ${approved}`
+    );
+  } catch (error) {
+    toastStore.showToastNotification(
+      "Error updating carrier approval",
+      error?.response?.data?.message || error.message || String(error)
+    );
+  } finally {
+    isLoading.value = false;
+  }  
 };
 
 const columns = [
@@ -242,7 +257,7 @@ const createCarrier = async () => {
     </template>
 
     <template #approved="{ item }">
-      <td>
+      <td @click.stop>
         <ApprovedSwitch
           v-model="item.approved"
           :itemId="item.uid"
