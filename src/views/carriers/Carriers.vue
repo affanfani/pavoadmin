@@ -89,6 +89,7 @@ const hideNameDropdown = () => {
 const onToggleApprovedCarrier = async ({ approved, itemId, name }) => {
   const carrierStore = useCarrierStore();
 <<<<<<< HEAD
+<<<<<<< HEAD
   const toastStore = useToastStore();
   isLoading.value = true;
 
@@ -101,10 +102,13 @@ const onToggleApprovedCarrier = async ({ approved, itemId, name }) => {
       "Success",
       `Carrier "${name}" approval updated to ${approvedLabel}`
 =======
+=======
+  const toastStore = useToastStore();
+>>>>>>> 32942c7 (feat: Correct url for request)
   isLoading.value = true;
 
   try {
-    await carrierStore.updateCarrierApproval(carrierUid, true);
+    await carrierStore.updateCarrierApproval(itemId, approved);
     toastStore.showToastNotification(
       "Success",
       `Carrier "${name}" approval updated to ${approved}`
@@ -118,10 +122,14 @@ const onToggleApprovedCarrier = async ({ approved, itemId, name }) => {
   } finally {
     isLoading.value = false;
 <<<<<<< HEAD
+<<<<<<< HEAD
   }
 =======
   }  
 >>>>>>> f20c70f (feat:Integrate endpoint carriers api portal-api)
+=======
+  }
+>>>>>>> 32942c7 (feat: Correct url for request)
 };
 
 const columns = [
