@@ -18,7 +18,7 @@ const toggle = () => {
   isChecked.value = !isChecked.value;
   emit('update:modelValue', isChecked.value);
   emit('change', {
-    approved: isChecked.value,
+    approved: isChecked.value ? 1 : 0,
     itemId: props.itemId,
     name: props.name
   });

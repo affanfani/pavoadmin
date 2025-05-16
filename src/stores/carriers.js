@@ -91,37 +91,38 @@ export const useCarrierStore = defineStore("carriers", {
     const authStore = useAuthStore();
     const authToken = authStore.getAuthToken;
 
-    try {
-      const response = await axios.put(
-        `${import.meta.env.VITE_PAVO_API_URL}/api/v1/admin/carrier/${carrierUid}/approval`,
-        { approved },
-        {
-          headers: {
-            Authorization: "Bearer " + authToken,
-          },
-        }
-      );
+      try {
+        const response = await axios.put(
+          url,
+          { approved },
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        );
 
-      if (response.status === 200) {          
-        return response.data;
-      }
-    } catch (error) {
-      const toastStore = useToastStore();
-      if (error.response && error.response.status === 401) {
-        toastStore.showToastNotification(
-          "Session Expired",
-          "Your session has expired. Please sign in again."
-        );
-        authStore.signOutUser();
-      } else {
-        toastStore.showToastNotification(
-          "Error",
-          "There was an error updating the carrier approval."
-        );
-      }
-      throw error;
-    }  
-  },
+        if (response.status === 200) {          
+          return response.data;
+        }
+      } catch (error) {
+        const toastStore = useToastStore();
+        if (error.response && error.response.status === 401) {
+          toastStore.showToastNotification(
+            "Session Expired",
+            "Your session has expired. Please sign in again."
+          );
+          authStore.signOutUser();
+        } else {
+          toastStore.showToastNotification(
+            "Error",
+            "There was an error updating the carrier approval."
+          );
+        }
+        throw error;
+      }  
+    },
+  },  
   getters: {
     getCarriers: (state) => {
       return state.carriers;
