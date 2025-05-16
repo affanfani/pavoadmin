@@ -65,10 +65,11 @@ const hideNameDropdown = () => {
 
 const onToggleApprovedCarrier = async ({ approved, itemId, name }) => {
   const carrierStore = useCarrierStore();
+  const toastStore = useToastStore();
   isLoading.value = true;
 
   try {
-    await carrierStore.updateCarrierApproval(carrierUid, true);
+    await carrierStore.updateCarrierApproval(itemId, approved);
     toastStore.showToastNotification(
       "Success",
       `Carrier "${name}" approval updated to ${approved}`
@@ -80,7 +81,7 @@ const onToggleApprovedCarrier = async ({ approved, itemId, name }) => {
     );
   } finally {
     isLoading.value = false;
-  }  
+  }
 };
 
 const columns = [
