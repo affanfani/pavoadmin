@@ -38,6 +38,7 @@ const filteredStates = ref([]);
 onBeforeMount(async () => {
   try {
 <<<<<<< HEAD
+<<<<<<< HEAD
     await carriersStore.fetchCarriers();    
     filteredCarriers.value = carriersStore.carriers.map((carrier) => ({
       ...carrier,
@@ -54,6 +55,13 @@ onBeforeMount(async () => {
     console.log(filteredCarriers.value);
     
 >>>>>>> 778bbd0 (feat: Add event for service call update wholesalers)
+=======
+    await carriersStore.fetchCarriers();    
+    filteredCarriers.value = carriersStore.carriers.map((carrier) => ({
+      ...carrier,
+      approved: Boolean(carrier.approved),
+    }));    
+>>>>>>> 60ffcdc (feat: Updates the status of the approved change column)
   } catch (error) {
     toastStore.showToastNotification("Error fetching carriers:", error);
   } finally {
