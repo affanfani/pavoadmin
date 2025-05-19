@@ -42,11 +42,11 @@ export const useWholesalersGAsStore = defineStore("wholesalersGAs", {
         this.isLoading = false;
       }
     },
-    async updateWholeSalerApproval(carrierUid, approved) {
+    async updateWholeSalerApproval(intermediary_uid, approved) {
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
 
-      const url = `${import.meta.env.VITE_PAVO_API_URL}/api/v1/admin/carriers/${carrierUid}/update_approval`;
+      const url = `${import.meta.env.VITE_PAVO_API_URL}/api/v1/admin/intermediaries/${intermediary_uid}/update_approval`;
       console.log("Calling URL:", url);
 
       try {
@@ -74,7 +74,7 @@ export const useWholesalersGAsStore = defineStore("wholesalersGAs", {
         } else {
           toastStore.showToastNotification(
             "Error",
-            "There was an error updating the carrier approval."
+            "There was an error updating the intermediary approval."
           );
         }
         throw error;

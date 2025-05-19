@@ -17,15 +17,11 @@ const filteredCarriers = ref([]);
 
 onBeforeMount(async () => {
   try {
-    await carriersStore.fetchCarriers();
-    //filteredCarriers.value = carriersStore.carriers;
+    await carriersStore.fetchCarriers();    
     filteredCarriers.value = carriersStore.carriers.map((carrier) => ({
       ...carrier,
       approved: Boolean(carrier.approved),
-    }));
-
-    console.log(filteredCarriers.value);
-    
+    }));    
   } catch (error) {
     toastStore.showToastNotification("Error fetching carriers:", error);
   } finally {

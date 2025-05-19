@@ -64,22 +64,22 @@ const toggleDetails = (item) => {
 
 // Toggle details approved visibility
 const onToggleApprovedWholesalers = async ({ approved, itemId, name }) => {
-  const carrierStore = useCarrierStore();
+  const wholesalersGAsStore = useWholesalersGAsStore();
   const toastStore = useToastStore();
   isLoading.value = true;
 
   try {
-    await carrierStore.updateWholeSalerApproval(itemId, approved);
+    await wholesalersGAsStore.updateWholeSalerApproval(itemId, approved);
 
     const approvedLabel = approved === 1 || approved === true ? 'approved' : 'not approved';
 
     toastStore.showToastNotification(
       "Success",
-      `Carrier "${name}" approval updated to ${approvedLabel}`
+      `Wholesaler "${name}" approval updated to ${approvedLabel}`
     );
   } catch (error) {
     toastStore.showToastNotification(
-      "Error updating carrier approval",
+      "Error updating wholesaler approval",
       error?.response?.data?.message || error.message || String(error)
     );
   } finally {
