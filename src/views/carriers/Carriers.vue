@@ -37,7 +37,14 @@ const filteredStates = ref([]);
 onBeforeMount(async () => {
   try {
     await carriersStore.fetchCarriers();
-    filteredCarriers.value = carriersStore.carriers;
+    //filteredCarriers.value = carriersStore.carriers;
+    filteredCarriers.value = carriersStore.carriers.map((carrier) => ({
+      ...carrier,
+      approved: Boolean(carrier.approved),
+    }));
+
+    console.log(filteredCarriers.value);
+    
   } catch (error) {
     toastStore.showToastNotification("Error fetching carriers:", error);
   } finally {
@@ -89,9 +96,12 @@ const onToggleApprovedCarrier = async ({ approved, itemId, name }) => {
 
   try {
     await carrierStore.updateCarrierApproval(itemId, approved);
+
+    const approvedLabel = approved === 1 || approved === true ? 'approved' : 'not approved';
+
     toastStore.showToastNotification(
       "Success",
-      `Carrier "${name}" approval updated to ${approved}`
+      `Carrier "${name}" approval updated to ${approvedLabel}`
     );
   } catch (error) {
     toastStore.showToastNotification(
