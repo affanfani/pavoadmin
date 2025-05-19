@@ -83,6 +83,7 @@ const toggleDetails = (item) => {
 
 // Toggle details approved visibility
 <<<<<<< HEAD
+<<<<<<< HEAD
 const onToggleApprovedWholesalers = async ({ approved, itemId, name }) => {
   const wholesalersGAsStore = useWholesalersGAsStore();
   const toastStore = useToastStore();
@@ -98,16 +99,33 @@ const onToggleApproved = (item) => {
 
   try {
     await wholesalersGAsStore.updateWholeSalerApproval(itemId, approved);
+=======
+const onToggleApprovedWholesalers = async ({ approved, itemId, name }) => {
+  const carrierStore = useCarrierStore();
+  const toastStore = useToastStore();
+  isLoading.value = true;
+
+  try {
+    await carrierStore.updateWholeSalerApproval(itemId, approved);
+>>>>>>> 778bbd0 (feat: Add event for service call update wholesalers)
 
     const approvedLabel = approved === 1 || approved === true ? 'approved' : 'not approved';
 
     toastStore.showToastNotification(
       "Success",
+<<<<<<< HEAD
       `Wholesaler "${name}" approval updated to ${approvedLabel}`
     );
   } catch (error) {
     toastStore.showToastNotification(
       "Error updating wholesaler approval",
+=======
+      `Carrier "${name}" approval updated to ${approvedLabel}`
+    );
+  } catch (error) {
+    toastStore.showToastNotification(
+      "Error updating carrier approval",
+>>>>>>> 778bbd0 (feat: Add event for service call update wholesalers)
       error?.response?.data?.message || error.message || String(error)
     );
   } finally {

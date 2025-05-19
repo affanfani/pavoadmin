@@ -37,11 +37,23 @@ const filteredStates = ref([]);
 
 onBeforeMount(async () => {
   try {
+<<<<<<< HEAD
     await carriersStore.fetchCarriers();    
     filteredCarriers.value = carriersStore.carriers.map((carrier) => ({
       ...carrier,
       approved: Boolean(carrier.approved),
     }));    
+=======
+    await carriersStore.fetchCarriers();
+    //filteredCarriers.value = carriersStore.carriers;
+    filteredCarriers.value = carriersStore.carriers.map((carrier) => ({
+      ...carrier,
+      approved: Boolean(carrier.approved),
+    }));
+
+    console.log(filteredCarriers.value);
+    
+>>>>>>> 778bbd0 (feat: Add event for service call update wholesalers)
   } catch (error) {
     toastStore.showToastNotification("Error fetching carriers:", error);
   } finally {
@@ -98,6 +110,7 @@ const onToggleApprovedCarrier = async ({ approved, itemId, name }) => {
 
     const approvedLabel = approved === 1 || approved === true ? 'approved' : 'not approved';
 
+<<<<<<< HEAD
     toastStore.showToastNotification(
       "Success",
       `Carrier "${name}" approval updated to ${approvedLabel}`
@@ -113,6 +126,11 @@ const onToggleApprovedCarrier = async ({ approved, itemId, name }) => {
       "Success",
       `Carrier "${name}" approval updated to ${approved}`
 >>>>>>> f20c70f (feat:Integrate endpoint carriers api portal-api)
+=======
+    toastStore.showToastNotification(
+      "Success",
+      `Carrier "${name}" approval updated to ${approvedLabel}`
+>>>>>>> 778bbd0 (feat: Add event for service call update wholesalers)
     );
   } catch (error) {
     toastStore.showToastNotification(
