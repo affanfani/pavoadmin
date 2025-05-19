@@ -63,40 +63,29 @@ const toggleDetails = (item) => {
 };
 
 // Toggle details approved visibility
-const onToggleApproved = (item) => {  
-  toastStore.showToastNotification(
-    `Wholesaler ${item.name} has been ${item.approved ? 'approved' : 'disapproved'}.`
-  );
-  /*try {
-    const updatedApproved = item.approved;
+const onToggleApprovedWholesalers = async ({ approved, itemId, name }) => {
+  const carrierStore = useCarrierStore();
+  const toastStore = useToastStore();
+  isLoading.value = true;
 
-    // Aquí haces la llamada al backend (ajusta la URL según tu API)
-    const response = await fetch(`/api/wholesalers/${item.uid}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ approved: updatedApproved }),
-    });
+  try {
+    await carrierStore.updateWholeSalerApproval(itemId, approved);
 
-    if (!response.ok) {
-      throw new Error("Error updating approved status");
-    }
+    const approvedLabel = approved === 1 || approved === true ? 'approved' : 'not approved';
 
     toastStore.showToastNotification(
-      `Wholesaler ${item.name} has been ${updatedApproved ? 'disapproved' : 'approved'}.`
+      "Success",
+      `Carrier "${name}" approval updated to ${approvedLabel}`
     );
   } catch (error) {
-    // Si algo falla, revertimos el cambio local para mantener coherencia
-    item.approved = !item.approved;
     toastStore.showToastNotification(
-      `Error updating ${item.name}'s status: ${error.message}`,
-      "danger"
+      "Error updating carrier approval",
+      error?.response?.data?.message || error.message || String(error)
     );
-  }*/
-  // await endpoint.updateApprovedStatus(item.uid, item.approved);
+  } finally {
+    isLoading.value = false;
+  }
 };
-
 
 const columns = [
   { key: 'show_details', label: '', filter: false, sorter: false, _style: { width: '5%' } },
@@ -163,7 +152,7 @@ const hideNameDropdown = () => {
           v-model="item.approved"
           :itemId="item.uid"
           :name="item.name"
-          @change="onToggleApproved"
+          @change="onToggleApprovedWholesalers"
         />
       </td>
     </template>
