@@ -86,7 +86,6 @@ export const useCarrierStore = defineStore("carriers", {
         this.isLoading = false;
       }
     },
-  },
     async updateCarrierApproval(carrierUid, approved) {
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
@@ -125,7 +124,7 @@ export const useCarrierStore = defineStore("carriers", {
         throw error;
       }  
     },
-  },  
+  },
   getters: {
     getCarriers: (state) => {
       return state.carriers;
