@@ -2,6 +2,8 @@
 import { ref, onBeforeMount, watch } from "vue";
 import { useWholesalersGAsStore } from "@/stores/Wholesalers-GAs";
 import { useToastStore } from "@/stores/toastStore";
+import { getAddressByRef } from "../../utils/addressAutoComplete";
+import UsaStates from "@/assets/json/US-states.json";
 import ApprovedSwitch from '@/components/ApprovedSwitch.vue';
 
 const wholesalersGAsStore = useWholesalersGAsStore();
@@ -13,6 +15,24 @@ const nameFilter = ref("");
 const nameSuggestions = ref([]);
 const details = ref([]);
 const filteredWholesalers = ref([]);
+const showModal = ref(false)
+const AddressRefs = ref({
+  AddressAutocomplete: "",
+  AddressCity: "",
+  AddressState: "",
+  AddressZip: ""
+});
+const WholesalerData = ref({
+  name: "",
+  address: {
+    address1: "",
+    city: "",
+    state: "",
+    zip: "",
+  }
+})
+const stateInput = ref("");
+const filteredStates = ref([]); 
 
 // Fetch wholesalers data on mount
 onBeforeMount(async () => {
@@ -97,6 +117,95 @@ const columns = [
 const hideNameDropdown = () => {
   setTimeout(() => (nameSuggestions.value = []), 200);
 };
+
+// create wholesalers/GAs
+const openModal = () => {
+  showModal.value = true;
+  // handleAddressAutocomplete();
+};
+
+// Call the address autocomplete utility function on modal open
+// const handleAddressAutocomplete = () => {
+//   getAddressByRef(AddressRefs.value, "WholesalerAddressAutocompleteInput");
+// };
+
+// filter the states
+const clearFilteredStates = () => {
+  setTimeout(() => {
+    filteredStates.value = [];
+  }, 200);
+}
+
+// searchable input states
+watch(stateInput, (val) => {
+  if (!val) {
+    filteredStates.value = [];
+    return;
+  }
+
+  filteredStates.value = UsaStates.filter((state) =>
+    state.text.toLowerCase().includes(val.toLowerCase()) ||
+    state.value.toLowerCase().includes(val.toLowerCase())
+  );
+});
+
+const selectState = (state) => {
+  AddressRefs.value.AddressState = state.value;
+  stateInput.value = state.text;
+  filteredStates.value = [];
+};
+
+// create wholesalersGA
+const createWholesalersGA = async () => {
+  if (
+    !WholesalerData.value.name.trim() ||
+    !AddressRefs.value.AddressAutocomplete.trim() ||
+    !AddressRefs.value.AddressCity.trim() ||
+    !AddressRefs.value.AddressState.trim() ||
+    !AddressRefs.value.AddressZip.trim()
+  ) {
+    console.warn("Please fill all fields values.")
+    return;
+  }
+  try {
+    isLoading.value = true;
+    WholesalerData.value.address = {
+      address1: AddressRefs.value.AddressAutocomplete,
+      city: AddressRefs.value.AddressCity,
+      state: AddressRefs.value.AddressState,
+      zip: AddressRefs.value.AddressZip
+    };
+    await wholesalersGAsStore.createWholesalersGA(WholesalerData.value);
+  } catch (e) {
+    toastStore.showToastNotification("Error creating WholesalersGAs:", e.message || e);
+  } finally {
+    await wholesalersGAsStore.fetchWholesalersGAs();
+    filteredWholesalers.value = wholesalersGAsStore.wholesalersGAs;
+    
+    // resetting the values
+    WholesalerData.value = {
+      name: "",
+      address: {
+        address1: "",
+        city: "",
+        state: "",
+        zip: ""
+      }
+    };
+
+    AddressRefs.value = {
+      AddressAutocomplete: "",
+      AddressCity: "",
+      AddressState: "",
+      AddressZip: ""
+    };
+
+    stateInput.value = ""
+
+    showModal.value = false;
+    isLoading.value = false;
+  }
+};
 </script>
 
 <template>
@@ -111,6 +220,7 @@ const hideNameDropdown = () => {
         </div>
       </div>
     </div>
+    <CButton class="btn-primary" @click="openModal">Add Wholesaler/GA</CButton>
   </div>
 
   <CSmartTable :activePage="1" columnFilter :columns="columns" clickableRows :items="filteredWholesalers"
@@ -157,6 +267,61 @@ const hideNameDropdown = () => {
       </td>
     </template>
   </CSmartTable>
+
+  <!-- create Carrier Modal -->
+  <CModal alignment="center" backdrop="static" :visible="showModal" @close="() => { showModal = false }">
+    <CModalHeader>
+      <CModalTitle>Add new Wholesaler or General Agent</CModalTitle>
+    </CModalHeader>
+
+    <CModalBody>
+      <div>
+        <!-- company Name -->
+        <div class="mb-2 d-flex align-items-center">
+          <CFormLabel class="me-2 mb-0" style="min-width: 150px;">Wholesaler/GA:</CFormLabel>
+          <CFormInput type="text" v-model="WholesalerData.name" />
+        </div>
+
+        <!-- Address fields -->
+        <div class="mb-2 d-flex align-items-center">
+          <CFormLabel class="me-2 mb-0" style="min-width: 150px;">Address:</CFormLabel>
+          <CFormInput type="text" v-model="AddressRefs.AddressAutocomplete" id="WholesalerAddressAutocompleteInput" />
+        </div>
+        <div class="mb-2 d-flex align-items-center">
+          <CFormLabel class="me-2 mb-0" style="min-width: 150px;">City:</CFormLabel>
+          <CFormInput type="text" v-model="AddressRefs.AddressCity" />
+        </div>
+
+        <!-- states -->
+        <div class="d-flex align-items-center mb-3" style="min-width: 150px;">
+          <CFormLabel class="me-2 mb-0" style="min-width: 150px;">State:</CFormLabel>
+          <div class="position-relative w-100">
+            <CFormInput v-model="stateInput" placeholder="Select a state" style="min-width: 150px;"
+              @focus="filteredStates = UsaStates" @blur="clearFilteredStates" />
+            <div v-if=" filteredStates.length"
+              class="dropdown-suggestions position-absolute bg-white border rounded w-100 zindex-dropdown">
+              <div v-for="(state, index) in filteredStates" :key="index" @mousedown.prevent="selectState(state)"
+                class="dropdown-item" style="cursor: pointer;">
+                {{ state.text }}
+              </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Zip code -->
+      <div class="mb-2 d-flex align-items-center">
+        <CFormLabel class="me-2 mb-0" style="min-width: 150px;">Zip Code:</CFormLabel>
+        <CFormInput type="text" v-model="AddressRefs.AddressZip" />
+      </div>
+      </div>
+    </CModalBody>
+
+    <CModalFooter>
+      <CButton color="primary" :disabled="isLoading" @click="createWholesalersGA">
+        Save
+      </CButton>
+    </CModalFooter>
+  </CModal>
 </template>
 
 <style scoped>

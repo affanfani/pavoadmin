@@ -2,6 +2,8 @@
 import { computed, ref, onBeforeMount, watch } from "vue";
 import { useCarrierStore } from "@/stores/carriers";
 import { useToastStore } from "@/stores/toastStore";
+import { getAddressByRef } from "../../utils/addressAutoComplete";
+import UsaStates from "@/assets/json/US-states.json";
 import ApprovedSwitch from '@/components/ApprovedSwitch.vue';
 
 
@@ -14,6 +16,24 @@ const nameFilter = ref("");
 const nameSuggestions = ref([]);
 const details = ref([]);
 const filteredCarriers = ref([]);
+const showModal = ref(false)
+const AddressRefs = ref({
+  AddressAutocomplete: "",
+  AddressCity: "",
+  AddressState: "",
+  AddressZip: ""
+});
+const carrierData = ref({
+  insuranceCompany: "",
+  address: {
+  address1: "",
+  city: "",
+  state: "",
+  zip: "",
+}
+})
+const stateInput = ref("");
+const filteredStates = ref([]); 
 
 onBeforeMount(async () => {
   try {
@@ -96,6 +116,97 @@ const columns = [
   { key: 'uid', label: 'UID', filter: false, sorter: true, _style: { width: '10%' } },
   { key: 'approved', label: 'Approved', filter: false, sorter: true, _style: { width: '15%' } },
 ];
+
+// create carriers
+const openModal = () => {
+  showModal.value = true;
+  // handleAddressAutocomplete();
+};
+
+// Call the address autocomplete utility function on modal open
+// const handleAddressAutocomplete = () => {
+//   getAddressByRef(AddressRefs.value, "CarrierAddressAutocompleteInput");
+// };
+
+// filter the states
+const clearFilteredStates = () => {
+  setTimeout(() => {
+    filteredStates.value = [];
+  }, 200);
+}
+
+// searchable input states
+watch(stateInput, (val) => {
+  if (!val) {
+    filteredStates.value = [];
+    return;
+  }
+
+  filteredStates.value = UsaStates.filter((state) =>
+    state.text.toLowerCase().includes(val.toLowerCase()) ||
+    state.value.toLowerCase().includes(val.toLowerCase())
+  );
+});
+
+const selectState = (state) => {
+  AddressRefs.value.AddressState = state.value;
+  stateInput.value = state.text;
+  filteredStates.value = [];
+};
+
+// create carriers
+const createCarrier = async () => {
+  console.log("Creating carrier with data:", carrierData.value);
+  console.log("AddressRefs:", AddressRefs.value);
+  // Check if all fields are filled
+  if (
+    !carrierData.value.insuranceCompany.trim() ||
+    !AddressRefs.value.AddressAutocomplete.trim() ||
+    !AddressRefs.value.AddressCity.trim() ||
+    !AddressRefs.value.AddressState.trim() ||
+    !AddressRefs.value.AddressZip.trim()
+  ) {
+    console.warn("Please fill all fields values.")
+    return;
+  }
+  try {
+    isLoading.value = true;
+    carrierData.value.address = {
+      address1: AddressRefs.value.AddressAutocomplete,
+      city: AddressRefs.value.AddressCity,
+      state: AddressRefs.value.AddressState,
+      zip: AddressRefs.value.AddressZip
+    };
+    await carriersStore.createCarrier(carrierData.value);
+  } catch (e) {
+    toastStore.showToastNotification("Error creating carrier:", e.message || e);
+  } finally {
+    await carriersStore.fetchCarriers();
+
+    // resetting the values
+    carrierData.value = {
+      insuranceCompany: "",
+      address: {
+        address1: "",
+        city: "",
+        state: "",
+        zip: ""
+      }
+    };
+
+    AddressRefs.value = {
+      AddressAutocomplete: "",
+      AddressCity: "",
+      AddressState: "",
+      AddressZip: ""
+    };
+
+    stateInput.value = ""
+
+    showModal.value = false;
+    isLoading.value = false;
+  }
+};
 </script>
 
 <template>
@@ -110,6 +221,7 @@ const columns = [
         </div>
       </div>
     </div>
+    <CButton class="btn-primary" @click="openModal">Add carriers</CButton>
   </div>
 
   <CSmartTable :activePage="1" columnFilter :columns="columns" clickableRows :items="filteredCarriers"
@@ -164,6 +276,64 @@ const columns = [
       </td>
     </template>
   </CSmartTable>
+
+  <!-- create Carrier Modal -->
+  <CModal alignment="center" backdrop="static" :visible="showModal" @close="() => { showModal = false }">
+    <CModalHeader>
+      <CModalTitle>Add new Carrier</CModalTitle>
+    </CModalHeader>
+
+    <CModalBody>
+      <div>
+        <!-- company Name -->
+        <div class="mb-2 d-flex align-items-center">
+          <CFormLabel class="me-2 mb-0" style="min-width: 150px;">Insurance Company:</CFormLabel>
+          <CFormInput type="text" v-model="carrierData.insuranceCompany" />
+        </div>
+
+        <!-- Address fields -->
+        <div class="mb-2 d-flex align-items-center">
+          <CFormLabel class="me-2 mb-0" style="min-width: 150px;">Address:</CFormLabel>
+          <CFormInput type="text" v-model="AddressRefs.AddressAutocomplete" id="CarrierAddressAutocompleteInput" />
+        </div>
+
+        <!-- city -->
+        <div class="mb-2 d-flex align-items-center">
+          <CFormLabel class="me-2 mb-0" style="min-width: 150px;">City:</CFormLabel>
+          <CFormInput type="text" v-model="AddressRefs.AddressCity" />
+        </div>
+
+        <!-- states -->
+        <div class="d-flex align-items-center mb-3" style="min-width: 150px;">
+          <CFormLabel class="me-2 mb-0" style="min-width: 150px;">State:</CFormLabel>
+          <div class="position-relative w-100">
+            <CFormInput v-model="stateInput" placeholder="Select a state" style="min-width: 150px;"
+              @focus="filteredStates = UsaStates" @blur="clearFilteredStates" />
+            <div v-if="filteredStates.length"
+              class="dropdown-suggestions position-absolute bg-white border rounded w-100 zindex-dropdown">
+              <div v-for="(state, index) in filteredStates" :key="index" @mousedown.prevent="selectState(state)"
+                class="dropdown-item" style="cursor: pointer;">
+                {{ state.text }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Zip code -->
+        <div class="mb-2 d-flex align-items-center">
+          <CFormLabel class="me-2 mb-0" style="min-width: 150px;">Zip Code:</CFormLabel>
+          <CFormInput type="text" v-model="AddressRefs.AddressZip" />
+        </div>
+      </div>
+    </CModalBody>
+
+    <CModalFooter>
+      <CButton color="primary" :disabled="isLoading" @click="createCarrier">
+        Save
+      </CButton>
+    </CModalFooter>
+  </CModal>
+
 </template>
 
 <style scoped>
