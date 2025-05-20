@@ -2,6 +2,9 @@
 import { ref } from 'vue';
 import { useApplicationStore } from '../../stores/applicationStore';
 import { useToastStore } from '../../stores/toastStore';
+import { computed } from 'vue';
+
+
 
 const applicationStore = useApplicationStore();
 const toastStore = useToastStore();
@@ -18,6 +21,7 @@ const props = defineProps({
 
 // File type options
 const fileTypeOptions = [
+  'PFA',
   'Signed PFA',
   'Dec Page / Invoice',
   'Policy',
@@ -30,6 +34,32 @@ const fileTypeOptions = [
 ];
 
 const fileInput = ref(null);
+
+
+const downloadUrl = computed(() => {
+  const firstFile = props.fileData?.[0];
+  if (firstFile?.url) {
+    console.log ("the url is there")
+    return firstFile.url;
+  }
+
+  // Fallback: get accepted quote
+  const acceptedQuote = applicationStore.applicationDetails?.quotes?.find(q => q.status === 'accepted');
+  if (acceptedQuote?.quoteUrl?.startsWith('http')) {
+    return acceptedQuote.quoteUrl;
+  }
+  return null;
+});
+
+const effectiveFileType = computed(() => {
+  const firstFile = props.fileData?.[0];
+  
+  // Force override if no actual file and accepted quote exists
+  if (!firstFile?.url && applicationStore.applicationDetails?.quotes?.some(q => q.status === 'accepted')) {
+    return 'PFA';
+  }
+  return firstFile?.fileType || '';
+});
 
 // Trigger file upload using the ref
 const triggerFileUpload = () => {
@@ -124,11 +154,11 @@ const handleFileTypeChange = async (fileId, fileName, newFileType) => {
                   <!-- Show dropdown only if file has an ID, otherwise just show text -->
                   <CFormSelect
                     v-if="file.id"
-                    :value="file.fileType || file.type"
+                    :value="index === 0 ? effectiveFileType : (file.fileType || file.type)"
                     @change="(e) => handleFileTypeChange(file.id, file.name, e.target.value)"
                     :options="fileTypeOptions"
                   />
-                  <span v-else>{{ file.fileType || file.type }}</span>                  
+                  <span v-else>{{ index === 0 ? effectiveFileType : (file.fileType || file.type) }}</span>
                 </CCol>
                 <CCol class="w-25 text-center">{{
                   new Date(file.createdAt)
@@ -139,10 +169,15 @@ const handleFileTypeChange = async (fileId, fileName, newFileType) => {
                   })
                   .replace(",", "")
                   }}</CCol>
-                <CCol class=" w-25 text-center">
-                  <a :href="file.url ? file.url : null" target="_blank" color="primary">
+                <CCol class="w-25 text-center">
+                  <a 
+                   v-if="index === 0 ? !!downloadUrl : !!file.url"
+                   :href="index === 0 ? downloadUrl : file.url"
+                    target="_blank"
+                  >
                     Download
                   </a>
+                  <span v-else class="text-muted">Not Available</span>
                 </CCol>
               </CRow>
             </CListGroupItem>
