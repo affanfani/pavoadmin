@@ -122,7 +122,7 @@ export const useCarrierStore = defineStore("carriers", {
         throw error;
       }  
     },
-  },  
+  },
   getters: {
     getCarriers: (state) => {
       return state.carriers;
