@@ -36,9 +36,9 @@ const endorsementData = ref({
   premium: null,
   description: '',
   fees: {
-    taxStampFee: 0.0,
-    policyFee: 0.0,
-    brokerFee: 0.0
+    taxStampFee: null,
+    policyFee: null,
+    brokerFee: null
   }
 })
 
