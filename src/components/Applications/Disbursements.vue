@@ -97,8 +97,7 @@ const formatDate = (dateString) => {
 
 const isFormValid = computed(() => {
   return newDisbursement.value.amount && !isNaN(parseFloat(newDisbursement.value.amount)) &&
-         newDisbursement.value.pay_to && newDisbursement.value.payment_sent_on &&
-         newDisbursement.value.memo && newDisbursement.value.notes;
+         newDisbursement.value.pay_to && newDisbursement.value.payment_sent_on;
 });
 </script>
 
