@@ -377,7 +377,7 @@ watch(() => paymentDetails.value.amount, (newVal) => {
                   <CCol>{{
                     formatCurrency(payment_history.payment_amount)
                     }}</CCol>
-                  <CCol>{{ (payment_history.status) ? payment_history.status : 'processed' }}</CCol>
+                  <CCol>{{ (payment_history.payment_status) ? payment_history.payment_status : 'processed' }}</CCol>
                   <CCol>
                     <a href="#"
                       @click.prevent="openEditPaymentModal(payment_history)">Edit</a>

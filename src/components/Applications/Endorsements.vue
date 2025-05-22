@@ -96,9 +96,9 @@ const createEndorsements = async () => {
         premium: null,
         description: '',
         fees: {
-          taxStampFee: null,
-          policyFee: null,
-          brokerFee: null,
+          taxStampFee: 0.0,
+          policyFee: 0.0,
+          brokerFee: 0.0,
         }
       };
     }
