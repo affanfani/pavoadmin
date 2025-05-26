@@ -6,9 +6,6 @@ import { useRoute } from "vue-router";
 const selectedPolicyUid = ref("");
 const selectedEndorsementUid = ref(null);
 
-// watch(selectedPolicyUid, (val) => {
-//   newDisbursement.value.policyUid = val;
-// });
 
 watch(selectedPolicyUid, (val) => {
   if (!val) return;
@@ -247,24 +244,6 @@ const isFormValid = computed(() => {
         <option value="Wholesaler">Wholesaler</option>
         <option value="Other">Other</option>
         </CFormSelect>
-        <!-- <CFormTextarea
-          v-model="newDisbursement.memo"
-          class="mt-2"
-          placeholder="Memo"
-          rows="1"
-          :disabled="isSubmitting"
-        /> -->
-        <!-- Policy Select -->
-        <!-- <CFormSelect
-          v-model="selectedPolicyUid"
-          class="mt-2"
-          :disabled="isSubmitting"
-        >
-          <option value="" disabled selected>Coverage Type</option>
-          <option v-for="policy in props.policies" :key="policy.policyUid" :value="policy.policyUid">
-            {{ policy.lineOfBusiness.name }}
-          </option>
-        </CFormSelect> -->
         <CFormSelect
           v-model="selectedPolicyUid"
           class="mt-2"
