@@ -9,9 +9,15 @@ const selectedEndorsementUid = ref(null);
 
 watch(selectedPolicyUid, (val) => {
   if (!val) return;
-  const parsed = JSON.parse(val);
-  newDisbursement.value.policyUid = parsed.policyUid;
-  selectedEndorsementUid.value = parsed.endorsementUid;
+
+  try {
+    const parsed = JSON.parse(val);
+    newDisbursement.value.policyUid = parsed.policyUid;
+    selectedEndorsementUid.value = parsed.endorsementUid;
+  } catch (e) {
+    newDisbursement.value.policyUid = val;
+    selectedEndorsementUid.value = null;
+  }
 });
 
 // defining the props expecting to recieve
