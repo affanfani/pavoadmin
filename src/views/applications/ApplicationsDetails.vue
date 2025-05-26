@@ -424,7 +424,7 @@ document.addEventListener("keydown", (event) => {
             </CNavItem>
               <CNavItem>
               <CNavLink href="javascript:void(0);" :active="tabPaneActiveKey === 7" @click="tabPaneActiveKey = 7">
-                Disbursement
+                Disbursements
               </CNavLink>
             </CNavItem>
           </CNav>
@@ -458,7 +458,7 @@ document.addEventListener("keydown", (event) => {
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 7">
               <!-- Disbursements -->
-              <Disbursements :fileData="applicationDetails.file" :applicationId="id" />
+              <Disbursements :fileData="applicationDetails.file" :applicationId="id" :policies="applicationDetails.policies" />
             </CTabPane>
           </CTabContent>
         </CCol>
