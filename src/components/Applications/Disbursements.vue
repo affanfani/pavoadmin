@@ -1,7 +1,22 @@
 <script setup>
-import { ref, onMounted, computed } from "vue";
+import { ref, onMounted, computed, watch } from "vue";
 import { useApplicationStore } from "../../stores/applicationStore";
 import { useRoute } from "vue-router";
+const selectedPolicyUid = ref("");
+
+watch(selectedPolicyUid, (val) => {
+  newDisbursement.value.policyUid = val;
+});
+
+// defining the props expecting to recieve
+const props = defineProps({
+  policies: {
+    type: Array,
+    default: () => [],
+  },
+  applicationId: String,
+  fileData: Array,
+});
 
 const applicationStore = useApplicationStore();
 const route = useRoute();
@@ -16,12 +31,22 @@ const showDeleteModal = ref(false);
 const disbursementsToDelete = ref(null);
 const isSubmitting = ref(false);
 
+const filteredPolicies = computed(() => {
+  if (!selectedLineOfBusiness.value) return props.policies;
+  return props.policies.filter(
+    (p) => p.lineOfBusiness.name === selectedLineOfBusiness.value
+  );
+});
+
+
+
 const newDisbursement = ref({
   amount: "",
   pay_to: "",
   payment_sent_on: "",
-  memo: "",
+  policyUid:"", 
   notes: ""
+
 });
 
 // Loader
@@ -45,9 +70,10 @@ const openAddModal = () => {
     amount: "",
     pay_to: "",
     payment_sent_on: "",
-    memo: "",
-    notes: ""
+    notes: "",
+    policyUid: "",
   };
+  selectedPolicyUid.value = ""; 
 };
 
 const closeAddModal = () => {
@@ -56,7 +82,7 @@ const closeAddModal = () => {
     amount: "",
     pay_to: "",
     payment_sent_on: "",
-    memo: "",
+    policyUid: "",
     notes: ""
   };
 };
@@ -97,7 +123,7 @@ const formatDate = (dateString) => {
 
 const isFormValid = computed(() => {
   return newDisbursement.value.amount && !isNaN(parseFloat(newDisbursement.value.amount)) &&
-         newDisbursement.value.pay_to && newDisbursement.value.payment_sent_on;
+         newDisbursement.value.pay_to && newDisbursement.value.payment_sent_on && newDisbursement.value.policyUid;
 });
 </script>
 
@@ -117,7 +143,7 @@ const isFormValid = computed(() => {
             <CCol class="text-center fixed-col-10"><strong>Amount</strong></CCol>
             <CCol class="text-center fixed-col-15"><strong>Date Payment Sent</strong></CCol>
             <CCol class="text-center fixed-col-10"><strong>Paid To</strong></CCol>
-            <CCol class="text-center fixed-col-25"><strong>Memo</strong></CCol>
+            <!-- <CCol class="text-center fixed-col-25"><strong>Memo</strong></CCol> -->
             <CCol class="text-center fixed-col-30"><strong>Notes</strong></CCol>
             <CCol class="text-center fixed-col-10"><strong>Action</strong></CCol>
             </CRow>
@@ -131,7 +157,7 @@ const isFormValid = computed(() => {
               </CCol>
               <CCol class="text-center fixed-col-15">{{ formatDate(disbursements.payment_date) }}</CCol>
               <CCol class="text-center fixed-col-10">{{ disbursements.pay_to }}</CCol>
-              <CCol class="text-center fixed-col-25">{{ disbursements.memo }}</CCol>
+              <!-- <CCol class="text-center fixed-col-25">{{ disbursements.memo }}</CCol> -->
               <CCol class="text-center fixed-col-30">{{ disbursements.notes }}</CCol>
               <CCol class="text-center fixed-col-10">
                 <CButton 
@@ -204,13 +230,24 @@ const isFormValid = computed(() => {
         <option value="Wholesaler">Wholesaler</option>
         <option value="Other">Other</option>
         </CFormSelect>
-        <CFormTextarea
+        <!-- <CFormTextarea
           v-model="newDisbursement.memo"
           class="mt-2"
           placeholder="Memo"
           rows="1"
           :disabled="isSubmitting"
-        />
+        /> -->
+        <!-- Policy Select -->
+        <CFormSelect
+          v-model="selectedPolicyUid"
+          class="mt-2"
+          :disabled="isSubmitting"
+        >
+          <option value="" disabled selected>Select Policy</option>
+          <option v-for="policy in props.policies" :key="policy.policyUid" :value="policy.policyUid">
+            {{ policy.lineOfBusiness.name }}
+          </option>
+        </CFormSelect>
         <CFormTextarea
           v-model="newDisbursement.notes"
           class="mt-2"
