@@ -62,6 +62,7 @@ const newDisbursement = ref({
   payment_sent_on: "",
   policyUid: "", 
   notes: ""
+
 });
 
 // rawAmount holds the cleaned numeric input string without $ or commas
