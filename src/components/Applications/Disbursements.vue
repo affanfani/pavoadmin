@@ -16,12 +16,33 @@ const showDeleteModal = ref(false);
 const disbursementsToDelete = ref(null);
 const isSubmitting = ref(false);
 
+const filteredPolicies = computed(() => {
+  if (!selectedLineOfBusiness?.value) return props.policies;
+  return props.policies.filter(
+    (p) => p.lineOfBusiness.name === selectedLineOfBusiness.value
+  );
+});
+
+
+
 const newDisbursement = ref({
   amount: "",
   pay_to: "",
   payment_sent_on: "",
-  memo: "",
+  policyUid: "", 
   notes: ""
+});
+
+// rawAmount holds the cleaned numeric input string without $ or commas
+const rawAmount = ref("");
+
+const maskedAmount = computed({
+  get() {
+    return formatAmount(rawAmount.value);
+  },
+  set(val) {
+    rawAmount.value = parseAmountInput(val);
+  }
 });
 
 // Loader
@@ -48,6 +69,8 @@ const openAddModal = () => {
     memo: "",
     notes: ""
   };
+  rawAmount.value = "";
+  selectedPolicyUid.value = ""; 
 };
 
 const closeAddModal = () => {
@@ -59,6 +82,7 @@ const closeAddModal = () => {
     memo: "",
     notes: ""
   };
+  rawAmount.value = "";
 };
 
 const openDeleteModal = (disbursementsId) => {
@@ -72,10 +96,15 @@ const closeDeleteModal = () => {
 };
 
 const saveDisbursements = async () => {
-  if (!newDisbursement.value.amount || isNaN(parseFloat(newDisbursement.value.amount))) return;
+  const cleanAmount = parseFloat(rawAmount.value);
+  if (!cleanAmount || isNaN(cleanAmount)) return;
 
   isSubmitting.value = true;
-  await applicationStore.saveDisbursements(appUid.value, newDisbursement.value);
+  await applicationStore.saveDisbursements(appUid.value, {
+    ...newDisbursement.value,
+    amount: cleanAmount,
+    endorsementUid: selectedEndorsementUid.value,
+  });
   isSubmitting.value = false;
 
   closeAddModal();
@@ -96,9 +125,39 @@ const formatDate = (dateString) => {
 };
 
 const isFormValid = computed(() => {
-  return newDisbursement.value.amount && !isNaN(parseFloat(newDisbursement.value.amount)) &&
-         newDisbursement.value.pay_to && newDisbursement.value.payment_sent_on;
+  const amountNumber = parseFloat(rawAmount.value);
+  return amountNumber > 0 &&
+         newDisbursement.value.pay_to &&
+         newDisbursement.value.payment_sent_on &&
+         newDisbursement.value.policyUid;
 });
+
+// Parses input, removes $ and commas, keeps valid decimal number string in case number is pasted
+function parseAmountInput(value) {
+  if (!value) return "";
+  let clean = value.replace(/[$,]/g, "");
+  clean = clean.replace(/[^\d.]/g, "");
+  const parts = clean.split('.');
+  if(parts.length > 2){
+    clean = parts[0] + '.' + parts.slice(1).join('');
+  }
+  return clean;
+}
+
+// Format number in USD
+function formatAmount(value) {
+  if (!value) return "";
+  const num = Number(value);
+  if (isNaN(num)) return "";
+  return num.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 20 });
+}
+
+
+// make the decimal to 2 only
+function onAmountBlur() {
+  if (!rawAmount.value) return;
+  rawAmount.value = Number(parseAmountInput(rawAmount.value)).toFixed(2);
+}
 </script>
 
 <template>
@@ -110,6 +169,7 @@ const isFormValid = computed(() => {
         <div class="float-start mt-1"><strong>Disbursements</strong></div>
       </CCardHeader>
       <CCardBody class="py-4 card-table">
+        <div class="disbursement-list">
         <CListGroup>
           <!-- Header Row -->
           <CListGroupItem class="bg-light">
@@ -132,6 +192,13 @@ const isFormValid = computed(() => {
               <CCol class="text-center fixed-col-15">{{ formatDate(disbursements.payment_date) }}</CCol>
               <CCol class="text-center fixed-col-10">{{ disbursements.pay_to }}</CCol>
               <CCol class="text-center fixed-col-25">{{ disbursements.memo }}</CCol>
+              <CCol class="text-center fixed-col-25">
+                {{
+                  disbursements.endorsement_uid
+                    ? `${disbursements.coverage_type} (Endorsement)`
+                    : (disbursements.coverage_type || "Not Available")
+                }}
+              </CCol>
               <CCol class="text-center fixed-col-30">{{ disbursements.notes }}</CCol>
               <CCol class="text-center fixed-col-10">
                 <CButton 
@@ -148,6 +215,7 @@ const isFormValid = computed(() => {
             </CRow>
           </CListGroupItem>
         </CListGroup>
+        </div>
       </CCardBody>
     </CCard>
   </CCol>
@@ -178,11 +246,12 @@ const isFormValid = computed(() => {
         <CModalTitle>Add a new disbursement</CModalTitle>
       </CModalHeader>
       <CModalBody>
-        <CFormTextarea
-          v-model="newDisbursement.amount"
+        <CFormInput
+          v-model="maskedAmount"
           placeholder="Amount"
-          rows="1"
+          type="text"
           :disabled="isSubmitting"
+          @blur="onAmountBlur"
         />
         <CFormInput
         v-model="newDisbursement.payment_sent_on"
@@ -211,6 +280,26 @@ const isFormValid = computed(() => {
           rows="1"
           :disabled="isSubmitting"
         />
+        >
+          <option value="" disabled selected>Coverage Type</option>
+          <!-- Policy Options -->
+          <option 
+            v-for="policy in props.policies" 
+            :key="'policy-' + policy.policyUid" 
+            :value="policy.policyUid"
+          >
+            {{ policy.lineOfBusiness.name }}
+          </option>
+
+          <!-- Endorsement Options -->
+          <option 
+          v-for="endorsement in props.endorsements" 
+          :key="'endorsement-' + endorsement.endorsementUid" 
+          :value="JSON.stringify({ policyUid: endorsement.policyUid, endorsementUid: endorsement.endorsementUid })"
+        >
+          Endorsement - {{ endorsement.lineOfBusinessName }} -- Eff. Date [{{ formatDate(endorsement.effectiveDate) }}]
+        </option>
+        </CFormSelect>
         <CFormTextarea
           v-model="newDisbursement.notes"
           class="mt-2"
@@ -307,4 +396,9 @@ const isFormValid = computed(() => {
   max-width: 25% !important;
 }
 
+.disbursement-list {
+  max-height: 300px;
+  overflow-y: auto;
+  width: 100%;
+}
 </style>
