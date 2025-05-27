@@ -1,7 +1,38 @@
 <script setup>
-import { ref, onMounted, computed } from "vue";
+import { ref, onMounted, computed, watch } from "vue";
 import { useApplicationStore } from "../../stores/applicationStore";
 import { useRoute } from "vue-router";
+
+const selectedPolicyUid = ref("");
+const selectedEndorsementUid = ref(null);
+
+
+watch(selectedPolicyUid, (val) => {
+  if (!val) return;
+
+  try {
+    const parsed = JSON.parse(val);
+    newDisbursement.value.policyUid = parsed.policyUid;
+    selectedEndorsementUid.value = parsed.endorsementUid;
+  } catch (e) {
+    newDisbursement.value.policyUid = val;
+    selectedEndorsementUid.value = null;
+  }
+});
+
+// defining the props expecting to recieve
+const props = defineProps({
+  policies: {
+    type: Array,
+    default: () => [],
+  },
+  endorsements: {
+    type: Array,
+    default: () => [],
+  },
+  applicationId: String,
+  fileData: Array,
+});
 
 const applicationStore = useApplicationStore();
 const route = useRoute();
@@ -16,12 +47,22 @@ const showDeleteModal = ref(false);
 const disbursementsToDelete = ref(null);
 const isSubmitting = ref(false);
 
+const filteredPolicies = computed(() => {
+  if (!selectedLineOfBusiness.value) return props.policies;
+  return props.policies.filter(
+    (p) => p.lineOfBusiness.name === selectedLineOfBusiness.value
+  );
+});
+
+
+
 const newDisbursement = ref({
   amount: "",
   pay_to: "",
   payment_sent_on: "",
-  memo: "",
+  policyUid:"", 
   notes: ""
+
 });
 
 // Loader
@@ -45,9 +86,10 @@ const openAddModal = () => {
     amount: "",
     pay_to: "",
     payment_sent_on: "",
-    memo: "",
-    notes: ""
+    notes: "",
+    policyUid: "",
   };
+  selectedPolicyUid.value = ""; 
 };
 
 const closeAddModal = () => {
@@ -56,7 +98,7 @@ const closeAddModal = () => {
     amount: "",
     pay_to: "",
     payment_sent_on: "",
-    memo: "",
+    policyUid: "",
     notes: ""
   };
 };
@@ -75,7 +117,10 @@ const saveDisbursements = async () => {
   if (!newDisbursement.value.amount || isNaN(parseFloat(newDisbursement.value.amount))) return;
 
   isSubmitting.value = true;
-  await applicationStore.saveDisbursements(appUid.value, newDisbursement.value);
+  await applicationStore.saveDisbursements(appUid.value, {
+  ...newDisbursement.value,
+  endorsementUid: selectedEndorsementUid.value,
+  });
   isSubmitting.value = false;
 
   closeAddModal();
@@ -97,8 +142,9 @@ const formatDate = (dateString) => {
 
 const isFormValid = computed(() => {
   return newDisbursement.value.amount && !isNaN(parseFloat(newDisbursement.value.amount)) &&
-         newDisbursement.value.pay_to && newDisbursement.value.payment_sent_on;
+         newDisbursement.value.pay_to && newDisbursement.value.payment_sent_on && newDisbursement.value.policyUid;
 });
+
 </script>
 
 <template>
@@ -114,10 +160,10 @@ const isFormValid = computed(() => {
           <!-- Header Row -->
           <CListGroupItem class="bg-light">
             <CRow>
-            <CCol class="text-center fixed-col-10"><strong>Amount</strong></CCol>
             <CCol class="text-center fixed-col-15"><strong>Date Payment Sent</strong></CCol>
+            <CCol class="text-center fixed-col-10"><strong>Amount</strong></CCol>
             <CCol class="text-center fixed-col-10"><strong>Paid To</strong></CCol>
-            <CCol class="text-center fixed-col-25"><strong>Memo</strong></CCol>
+            <CCol class="text-center fixed-col-25"><strong>Coverage Type</strong></CCol>
             <CCol class="text-center fixed-col-30"><strong>Notes</strong></CCol>
             <CCol class="text-center fixed-col-10"><strong>Action</strong></CCol>
             </CRow>
@@ -126,12 +172,12 @@ const isFormValid = computed(() => {
           <!-- Data Rows -->
           <CListGroupItem v-for="disbursements in applicationDisbursements" :key="disbursements.id">
             <CRow>
+              <CCol class="text-center fixed-col-15">{{ formatDate(disbursements.payment_date) }}</CCol>
               <CCol class="text-center fixed-col-10">
                 ${{ Number(disbursements.amount).toLocaleString(undefined, { minimumFractionDigits: 2 }) }}
               </CCol>
-              <CCol class="text-center fixed-col-15">{{ formatDate(disbursements.payment_date) }}</CCol>
               <CCol class="text-center fixed-col-10">{{ disbursements.pay_to }}</CCol>
-              <CCol class="text-center fixed-col-25">{{ disbursements.memo }}</CCol>
+              <CCol class="text-center fixed-col-25">{{ disbursements.coverage_type || "Not Available"}}</CCol>
               <CCol class="text-center fixed-col-30">{{ disbursements.notes }}</CCol>
               <CCol class="text-center fixed-col-10">
                 <CButton 
@@ -204,13 +250,31 @@ const isFormValid = computed(() => {
         <option value="Wholesaler">Wholesaler</option>
         <option value="Other">Other</option>
         </CFormSelect>
-        <CFormTextarea
-          v-model="newDisbursement.memo"
+        <CFormSelect
+          v-model="selectedPolicyUid"
           class="mt-2"
-          placeholder="Memo"
-          rows="1"
           :disabled="isSubmitting"
-        />
+        >
+          <option value="" disabled selected>Coverage Type</option>
+          
+          <!-- Policy Options -->
+          <option 
+            v-for="policy in props.policies" 
+            :key="'policy-' + policy.policyUid" 
+            :value="policy.policyUid"
+          >
+            {{ policy.lineOfBusiness.name }}
+          </option>
+
+          <!-- Endorsement Options -->
+          <option 
+          v-for="endorsement in props.endorsements" 
+          :key="'endorsement-' + endorsement.endorsementUid" 
+          :value="JSON.stringify({ policyUid: endorsement.policyUid, endorsementUid: endorsement.endorsementUid })"
+        >
+          Endorsement - {{ endorsement.lineOfBusinessName }} -- Eff. Date [{{ formatDate(endorsement.effectiveDate) }}]
+        </option>
+        </CFormSelect>
         <CFormTextarea
           v-model="newDisbursement.notes"
           class="mt-2"
