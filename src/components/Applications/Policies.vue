@@ -10,18 +10,22 @@
         <CCard>
             <CCardHeader class="bg-primary text-white d-flex justify-content-between align-items-center">
             <strong>Policy #{{ index + 1 }}</strong>
-            <CButton color="light" size="sm" v-if="!isEditing" @click="startEditing(policy)" disabled>Edit</CButton>
-            <div v-else>
-              <CButton color="success" size="sm" class="me-2" @click="saveChanges">
-                Save
-              </CButton>
-              <CButton color="danger" size="sm" @click="cancelEditing">
-                Cancel
-              </CButton>
-              </div>
+            <template v-if="editingIndex !== index">
+              <CButton color="light" size="sm" @click="startEditing(policy, index)">Edit</CButton>
+            </template>
+            <template v-else >
+              <CButtonGroup size="sm" class="gap-2">
+              <CButton color="success"  @click="saveChanges(index)">Save</CButton>
+              <CButton color="danger"   @click="cancelEditing(index)">Cancel</CButton>
+            </CButtonGroup>
+            </template>
+            
+
+
+
             </CCardHeader>
           <CCardBody>
-            <CListGroup v-if="!isEditing">
+            <CListGroup v-if="editingIndex !== index">
               <CListGroupItem ><strong>Line of Business:</strong> {{ policy.lineOfBusiness.name }}</CListGroupItem>
               <CListGroupItem ><strong>Carrier:</strong> {{ policy.carrier ? policy.carrier.name : 'N/A' }}</CListGroupItem>
               <CListGroupItem><strong>Wholesaler/GA:</strong> {{ policy.intermediary.name }}</CListGroupItem>
@@ -86,10 +90,10 @@
                 </CInputGroup>
                 </CListGroupItem>
                 <CListGroupItem>
-                <strong>Broker Fee:</strong>
+                <strong>Taxes:</strong>
                 <CInputGroup>
                   <CInputGroupText>$</CInputGroupText>
-                  <CFormInput v-model.number="policy.brokerFee" type="number" min="0" step="0.01" />
+                  <CFormInput v-model.number="policy.taxes" type="number" min="0" step="0.01" />
                 </CInputGroup>
                 </CListGroupItem>
                 <CListGroupItem>
@@ -100,14 +104,12 @@
                 </CInputGroup>
                 </CListGroupItem>
                 <CListGroupItem>
-                <strong>Taxes:</strong>
+                <strong>Broker Fee:</strong>
                 <CInputGroup>
                   <CInputGroupText>$</CInputGroupText>
-                  <CFormInput v-model.number="policy.taxes" type="number" min="0" step="0.01" />
+                  <CFormInput v-model.number="policy.brokerFee" type="number" min="0" step="0.01" />
                 </CInputGroup>
                 </CListGroupItem>
-
-
 
             </CListGroup>
             
@@ -131,7 +133,7 @@
 <script setup>
 import Multiselect from 'vue-multiselect'
 import { formatCurrency } from "@/utils/format";
-import { ref, onBeforeMount} from "vue";
+import { ref, onBeforeMount, reactive} from "vue";
 import { useCarrierStore } from "@/stores/carriers";
 import { useWholesalersGAsStore } from "@/stores/Wholesalers-GAs";
 import { useLineOfBusinessStore } from "@/stores/lineOfBusinessStore";
@@ -160,6 +162,10 @@ const policiesValue = ref({});
 const isLoading = ref(false);
 
 
+const editingIndex = ref(null)     // ① cuál tarjeta está en modo edición
+const originalPolicyBackup  = ref(null) 
+
+
 onBeforeMount(async () => {
   try {
     await carriersStore.fetchCarriers();
@@ -181,7 +187,10 @@ onBeforeMount(async () => {
 });
 
 
-const startEditing = (value) => {
+const startEditing = (policy, idx) => {
+
+  editingIndex.value = idx
+  originalPolicyBackup.value = JSON.parse(JSON.stringify(policy)) //
 
   props.policies.forEach((policy) => {
     policiesValue.value.lineOfBusiness = policy.lineOfBusiness;
@@ -197,87 +206,52 @@ const startEditing = (value) => {
   isEditing.value = true;
 };
 
-const cancelEditing = () => {
-  isEditing.value = false;
-  props.policies.forEach((policy) => {
-    policy.lineOfBusiness = policiesValue.value.lineOfBusiness;
-    policy.carrier = policiesValue.value.carrier;
-    policy.intermediary = policiesValue.value.intermediary;
-    policy.premium = policiesValue.value.premium;
-    policy.brokerFee = policiesValue.value.brokerFee;
-    policy.policyFee = policiesValue.value.policyFee;
-    policy.taxes = policiesValue.value.taxes;
-  });
+const cancelEditing = (idx) => {
+  // restaurar la copia y salir de modo edición
+  Object.assign(props.policies[idx], originalPolicyBackup.value)
+  editingIndex.value = null
 
 };
 
-const saveChanges = async () => {
+async function saveChanges (idx) {
+  const policy     = props.policies[idx]
+  const prev       = originalPolicyBackup.value
+  const diff       = { policyUid: policy.policyUid }
 
-  const differences = {};
-
-  props.policies.forEach((policy) => {
-    differences.policyUid = policy.policyUid;
-    if (policy.lineOfBusiness !== policiesValue.value.lineOfBusiness) {
-      differences.lineOfBusinessUid = policy.lineOfBusiness.uid;
-    }
-    if (policy.carrier !== policiesValue.value.carrier) {
-      differences.carrierUid = policy.carrier.uid ;
-    }
-    if (policy.intermediary !== policiesValue.value.intermediary) {
-      differences.intermediaryUid = policy.intermediary.uid;
-    }
-    if (policy.premium !== policiesValue.value.premium) {
-      differences.premium = policy.premium;
-    }
-    if (policy.brokerFee !== policiesValue.value.brokerFee) {
-      differences.brokerFee = policy.brokerFee;
-    }
-    if (policy.policyFee !== policiesValue.value.policyFee) {
-      differences.policyFee = policy.policyFee;
-    }
-    if (policy.taxes !== policiesValue.value.taxes) {
-      differences.taxStampFee = policy.taxes;
-    }
-
-  });
-
+  // solo mandamos campos que cambiaron
+  if (policy.lineOfBusiness?.uid !== prev.lineOfBusiness?.uid)
+    diff.lineOfBusinessUid = policy.lineOfBusiness.uid
+  if (policy.carrier?.uid       !== prev.carrier?.uid)
+    diff.carrierUid       = policy.carrier.uid
+  if (policy.intermediary?.uid  !== prev.intermediary?.uid)
+    diff.intermediaryUid  = policy.intermediary.uid
+  if (policy.premium       !== prev.premium)       diff.premium       = policy.premium
+  if (policy.brokerFee     !== prev.brokerFee)     diff.brokerFee     = policy.brokerFee
+  if (policy.policyFee     !== prev.policyFee)     diff.policyFee     = policy.policyFee
+  if (policy.taxes         !== prev.taxes)         diff.taxStampFee   = policy.taxes
 
   try {
-    isLoading.value = true;
-    const response =  await policyStore.updatePolicies(differences);
-    
-    if (response.status === 200) {
-      toastStore.showToastNotification("Success", "The policy info has been updated successfully!");
-      isLoading.value = false;
-      isEditing.value = false;
+    isLoading.value = true
+    const res = await policyStore.updatePolicies(diff)
+    if (res.status !== 200) throw new Error('Failed to update')
 
-      props.policies.forEach(policy => {
-      policy.fees.forEach(fee => {
-        if (fee.feeTypeName === "Broker Fee") {
-          fee.feeAmount = policy.brokerFee;
-        }
-        if (fee.feeTypeName === "Policy Fee") {
-          fee.feeAmount = policy.policyFee;
-        }
-        if (fee.feeTypeName === "Tax or Stamp Fee") {
-          fee.feeAmount = policy.taxes;
-        }
-      });
+    policy.fees.forEach(fee => {
+      switch (fee.feeTypeName) {
+        case 'Broker Fee':       fee.feeAmount = policy.brokerFee; break
+        case 'Policy Fee':       fee.feeAmount = policy.policyFee; break
+        case 'Tax or Stamp Fee': fee.feeAmount = policy.taxes;     break
+      }
+    })
 
-     });
-
-    } else {
-      isLoading.value = false;
-      throw new Error("Failed to update status");
-    }
-  } catch (error) {
-    isLoading.value = false;
-    toastStore.showToastNotification("Error", error.message || "Failed to update the status", "error");
+    toastStore.showToastNotification('Success', 'Policy updated!')
+    editingIndex.value = null
+  } catch (e) {
+    Object.assign(policy, prev)          // revertir si hay error
+    toastStore.showToastNotification('Error', e.message, 'error')
+  } finally {
+    isLoading.value = false
   }
-
-
-
-};
+}
 
 
 const editPolicydata = (policy) => {
