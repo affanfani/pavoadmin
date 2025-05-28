@@ -4,6 +4,7 @@ import { useWholesalersGAsStore } from "@/stores/Wholesalers-GAs";
 import { useToastStore } from "@/stores/toastStore";
 import { getAddressByRef } from "../../utils/addressAutoComplete";
 import UsaStates from "@/assets/json/US-states.json";
+import ApprovedSwitch from '@/components/ApprovedSwitch.vue';
 
 const wholesalersGAsStore = useWholesalersGAsStore();
 const toastStore = useToastStore();
@@ -81,10 +82,36 @@ const toggleDetails = (item) => {
     : details.value.push(item.uid);
 };
 
+// Toggle details approved visibility
+const onToggleApprovedWholesalers = async ({ approved, itemId, name }) => {
+  const wholesalersGAsStore = useWholesalersGAsStore();
+  const toastStore = useToastStore();
+  isLoading.value = true;
+
+  try {
+    await wholesalersGAsStore.updateWholeSalerApproval(itemId, approved);
+
+    const approvedLabel = approved === 1 || approved === true ? 'approved' : 'not approved';
+
+    toastStore.showToastNotification(
+      "Success",
+      `Wholesaler "${name}" approval updated to ${approvedLabel}`
+    );
+  } catch (error) {
+    toastStore.showToastNotification(
+      "Error updating wholesaler approval",
+      error?.response?.data?.message || error.message || String(error)
+    );
+  } finally {
+    isLoading.value = false;
+  }
+};
+
 const columns = [
   { key: 'show_details', label: '', filter: false, sorter: false, _style: { width: '5%' } },
   { key: 'name', label: 'Name', filter: false, sorter: true, _style: { width: '20%' } },
   { key: 'uid', label: 'UID', filter: false, sorter: true, _style: { width: '10%' } },
+  { key: 'approved', label: 'Approved', filter: false, sorter: true, _style: { width: '15%' } },
 ];
 
 const hideNameDropdown = () => {
@@ -228,6 +255,16 @@ const createWholesalersGA = async () => {
           </CTable>
         </div>
       </CCollapse>
+    </template>    
+    <template #approved="{ item }">
+      <td @click.stop>
+        <ApprovedSwitch
+          v-model="item.approved"
+          :itemId="item.uid"
+          :name="item.name"
+          @change="onToggleApprovedWholesalers"
+        />
+      </td>
     </template>
   </CSmartTable>
 
