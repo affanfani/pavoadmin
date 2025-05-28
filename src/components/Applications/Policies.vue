@@ -10,7 +10,7 @@
         <CCard>
             <CCardHeader class="bg-primary text-white d-flex justify-content-between align-items-center">
             <strong>Policy #{{ index + 1 }}</strong>
-            <CButton color="light" size="sm" v-if="!isEditing" @click="startEditing(policy)">Edit</CButton>
+            <CButton color="light" size="sm" v-if="!isEditing" @click="startEditing(policy)" disabled>Edit</CButton>
             <div v-else>
               <CButton color="success" size="sm" class="me-2" @click="saveChanges">
                 Save
