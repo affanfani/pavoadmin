@@ -43,18 +43,15 @@ const customPaymentData = computed(() => paymentStore.getApplicationCustomPaymen
 const endorsements = computed(() => {
   const endorsementList = paymentDetailse.value?.endorsements;
 
-  console.log("Using endorsements from paymentDetailse:", endorsementList);
-
   if (!endorsementList || !Array.isArray(endorsementList)) {
     return [];
   }
 
   return endorsementList.map((endorsement) => {
-    let display = endorsement.endorsementUid;
-    if (endorsement.downPayment != null && endorsement.downPayment !== undefined) {
-      const formattedDownPayment = formatCurrency(endorsement.downPayment);
-      display = `${endorsement.endorsementUid} (${formattedDownPayment})`;
-    }
+    const effDate = endorsement.effectiveDate
+    ? new Date(endorsement.effectiveDate).toLocaleDateString('en-US')
+    : '';
+    const display = `${endorsement.lineOfBusinessName} - Eff. Date: ${effDate}`;
 
     return {
       value: endorsement.endorsementUid,
@@ -62,8 +59,6 @@ const endorsements = computed(() => {
     };
   });
 });
-
-
 
 // Format user-entered currency
 const formatAmount = (event) => {
@@ -168,9 +163,10 @@ watch(() => paymentDetails.value.type, (newType) => {
 
 // Watcher to keep formattedAmount synced when amount changes externally
 watch(() => paymentDetails.value.amount, (newVal) => {
-  if (newVal) {
+  if (newVal !== null && newVal !== '' && !isNaN(newVal) && Number(newVal) > 0) {
     formattedAmount.value = Number(newVal).toLocaleString();
-    confirmDeletion.value = false;
+  } else {
+    formattedAmount.value = '';
   }
 });
 </script> 
@@ -407,7 +403,7 @@ watch(() => paymentDetails.value.amount, (newVal) => {
     <div class="mb-1">
       <CInputGroup>
         <CInputGroupText>💲</CInputGroupText>
-        <CFormInput v-model="formattedAmount" @input="formatAmount" @keydown="preventInvalidChars"
+        <CFormInput v-model="formattedAmount" @input="formatAmount"
           placeholder="Enter amount" type="text" />
       </CInputGroup>
     </div>
