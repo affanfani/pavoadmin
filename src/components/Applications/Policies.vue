@@ -19,10 +19,6 @@
               <CButton color="danger"   @click="cancelEditing(index)">Cancel</CButton>
             </CButtonGroup>
             </template>
-            
-
-
-
             </CCardHeader>
           <CCardBody>
             <CListGroup v-if="editingIndex !== index">
