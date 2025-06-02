@@ -4,6 +4,8 @@ import { useCarrierStore } from "@/stores/carriers";
 import { useToastStore } from "@/stores/toastStore";
 import { getAddressByRef } from "../../utils/addressAutoComplete";
 import UsaStates from "@/assets/json/US-states.json";
+import ApprovedSwitch from '@/components/ApprovedSwitch.vue';
+
 
 const carriersStore = useCarrierStore();
 const isLoading = ref(true);
@@ -35,8 +37,11 @@ const filteredStates = ref([]);
 
 onBeforeMount(async () => {
   try {
-    await carriersStore.fetchCarriers();
-    filteredCarriers.value = carriersStore.carriers;
+    await carriersStore.fetchCarriers();    
+    filteredCarriers.value = carriersStore.carriers.map((carrier) => ({
+      ...carrier,
+      approved: Boolean(carrier.approved),
+    }));    
   } catch (error) {
     toastStore.showToastNotification("Error fetching carriers:", error);
   } finally {
@@ -81,10 +86,35 @@ const hideNameDropdown = () => {
   setTimeout(() => (nameSuggestions.value = []), 200);
 };
 
+const onToggleApprovedCarrier = async ({ approved, itemId, name }) => {
+  const carrierStore = useCarrierStore();
+  const toastStore = useToastStore();
+  isLoading.value = true;
+
+  try {
+    await carrierStore.updateCarrierApproval(itemId, approved);
+
+    const approvedLabel = approved === 1 || approved === true ? 'approved' : 'not approved';
+
+    toastStore.showToastNotification(
+      "Success",
+      `Carrier "${name}" approval updated to ${approvedLabel}`
+    );
+  } catch (error) {
+    toastStore.showToastNotification(
+      "Error updating carrier approval",
+      error?.response?.data?.message || error.message || String(error)
+    );
+  } finally {
+    isLoading.value = false;
+  }
+};
+
 const columns = [
   { key: 'show_details', label: '', filter: false, sorter: false, _style: { width: '5%' } },
   { key: 'name', label: 'Name', filter: false, sorter: true, _style: { width: '20%' } },
   { key: 'uid', label: 'UID', filter: false, sorter: true, _style: { width: '10%' } },
+  { key: 'approved', label: 'Approved', filter: false, sorter: true, _style: { width: '15%' } },
 ];
 
 // create carriers
@@ -233,6 +263,17 @@ const createCarrier = async () => {
           </CTable>
         </div>
       </CCollapse>
+    </template>
+
+    <template #approved="{ item }">
+      <td @click.stop>
+        <ApprovedSwitch
+          v-model="item.approved"
+          :itemId="item.uid"
+          :name="item.name"
+          @change="onToggleApprovedCarrier"
+        />
+      </td>
     </template>
   </CSmartTable>
 
