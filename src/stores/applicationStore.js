@@ -564,8 +564,9 @@ export const useApplicationStore = defineStore("application", {
             amount: newDisbursement.amount,
             pay_to: newDisbursement.pay_to,
             payment_sent_on: newDisbursement.payment_sent_on,
-            memo: newDisbursement.memo,
-            notes: newDisbursement.notes
+            policyUid: newDisbursement.policyUid,
+            notes: newDisbursement.notes,
+            ...(newDisbursement.endorsementUid && { endorsementUid: newDisbursement.endorsementUid })
           },
           {
             headers: {
