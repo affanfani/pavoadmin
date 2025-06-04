@@ -234,7 +234,7 @@ export const useApplicationStore = defineStore("application", {
         this.isLoading = false;
       }
     },
-    async updateApplicationStatus(id, applicationStatus) {
+    async updateApplicationStatus(application_uid, applicationStatus) {
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
       this.isLoading = true;
@@ -243,8 +243,8 @@ export const useApplicationStore = defineStore("application", {
         const response = await axios.patch(
           `${
             import.meta.env.VITE_PAVO_API_URL
-          }/api/v1/admin/applications/status/update/${id}`,
-          {application_id: id, status: applicationStatus},
+          }/api/v1/admin/applications/status/update/${application_uid}`,
+          {application_uid: application_uid, status: applicationStatus},
           {
             headers: {
               Authorization: "Bearer " + authToken,
