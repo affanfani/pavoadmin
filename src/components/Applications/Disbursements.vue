@@ -33,7 +33,6 @@ const props = defineProps({
   fileData: Array,
 });
 
-
 const applicationStore = useApplicationStore();
 const route = useRoute();
 const appUid = computed(() => route.params.id);
@@ -53,14 +52,11 @@ const filteredPolicies = computed(() => {
   );
 });
 
-
-
 const newDisbursement = ref({
   amount: "",
   pay_to: "",
   payment_sent_on: "",
-  policyUid: "", 
-  policyUid: "", 
+  policyUid: "",
   notes: ""
 });
 
@@ -133,7 +129,6 @@ const closeAddModal = () => {
     pay_to: "",
     payment_sent_on: "",
     policyUid: "",
-    policyUid: "",
     notes: ""
   };
   rawAmount.value = "";
@@ -167,7 +162,6 @@ const saveDisbursements = async () => {
   await loadDisbursements();
 };
 
-
 const updateDisbursements = async () => {
   if (!editingDisbursementId.value) return;
 
@@ -189,7 +183,6 @@ const updateDisbursements = async () => {
   closeAddModal();
   await loadDisbursements();
 };
-
 
 const confirmDelete = async () => {
   if (!disbursementsToDelete.value) return;
@@ -234,7 +227,6 @@ function onAmountBlur() {
   if (!rawAmount.value) return;
   rawAmount.value = Number(parseAmountInput(rawAmount.value)).toFixed(2);
 }
-
 
 const isEditing = computed(() => editingDisbursementId.value !== null);
 </script>
@@ -396,47 +388,45 @@ const isEditing = computed(() => editingDisbursementId.value !== null);
         />
       </CModalBody>
       <CModalFooter class="d-flex justify-content-between" v-if="editingDisbursementId !== null">
-  <CButton 
-    style="background-color: #EF376E; color: white; border: none;"
-    class="px-4"
-    @click="openDeleteModal(editingDisbursementId)"
-  >
-    Delete
-  </CButton>
+        <CButton 
+          style="background-color: #EF376E; color: white; border: none;"
+          class="px-4"
+          @click="openDeleteModal(editingDisbursementId)"
+        >
+          Delete
+        </CButton>
 
-  <div class="d-flex gap-2 ms-auto">
-    <CButton 
-      style="background-color: #FFCC00; color: black; border: none;"
-      class="px-4"
-      @click="closeAddModal"
-    >
-      Close
-    </CButton>
+        <div class="d-flex gap-2 ms-auto">
+          <CButton 
+            style="background-color: #FFCC00; color: black; border: none;"
+            class="px-4"
+            @click="closeAddModal"
+          >
+            Close
+          </CButton>
 
-    <CButton 
-      color="primary" 
-      class="px-4"
-      @click="updateDisbursements"
-      :disabled="isSubmitting || !isFormValid"
-    >
-      <CSpinner v-if="isSubmitting" size="sm" class="me-2" />
-      Save
-    </CButton>
-  </div>
-</CModalFooter>
+          <CButton 
+            color="primary" 
+            class="px-4"
+            @click="updateDisbursements"
+            :disabled="isSubmitting || !isFormValid"
+          >
+            <CSpinner v-if="isSubmitting" size="sm" class="me-2" />
+            Save
+          </CButton>
+        </div>
+      </CModalFooter>
 
-<CModalFooter v-else>
-  <CButton 
-    color="primary" 
-    @click="saveDisbursements"
-    :disabled="isSubmitting || !isFormValid"
-  >
-    <CSpinner v-if="isSubmitting" size="sm" class="me-2" />
-    Save
-  </CButton>
-</CModalFooter>
-
-
+      <CModalFooter v-else>
+        <CButton 
+          color="primary" 
+          @click="saveDisbursements"
+          :disabled="isSubmitting || !isFormValid"
+        >
+          <CSpinner v-if="isSubmitting" size="sm" class="me-2" />
+          Save
+        </CButton>
+      </CModalFooter>
     </CModal>
 
     <!-- Delete Confirmation Modal -->
@@ -520,5 +510,4 @@ const isEditing = computed(() => editingDisbursementId.value !== null);
   overflow-y: auto;
   width: 100%;
 }
-
 </style>
