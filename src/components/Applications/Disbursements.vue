@@ -5,8 +5,9 @@ import { useRoute } from "vue-router";
 
 const selectedPolicyUid = ref("");
 const selectedEndorsementUid = ref(null);
+const editingDisbursementId = ref(null);
 
-
+// Watch changes in the coverage type select (policy or endorsement JSON string)
 watch(selectedPolicyUid, (val) => {
   if (!val) return;
   try {
@@ -18,7 +19,7 @@ watch(selectedPolicyUid, (val) => {
     selectedEndorsementUid.value = null;
   }
 });
-// defining the props expecting to recieve
+
 const props = defineProps({
   policies: {
     type: Array,
@@ -46,19 +47,10 @@ const appUid = computed(() => route.params.application_uid);
 const applicationDisbursements = computed(() => applicationStore.applicationDisbursements);
 const isLoading = computed(() => applicationStore.isDisbursementsLoading);
 
-// Modal states
 const showAddModal = ref(false);
 const showDeleteModal = ref(false);
 const disbursementsToDelete = ref(null);
 const isSubmitting = ref(false);
-
-
-const filteredPolicies = computed(() => {
-  if (!selectedLineOfBusiness?.value) return props.policies;
-  return props.policies.filter(
-    (p) => p.lineOfBusiness.name === selectedLineOfBusiness.value
-  );
-});
 
 const newDisbursement = ref({
   amount: "",
@@ -68,9 +60,6 @@ const newDisbursement = ref({
   notes: ""
 });
 
-
-
-// rawAmount holds the cleaned numeric input string without $ or commas
 const rawAmount = ref("");
 const maskedAmount = computed({
   get() {
@@ -81,23 +70,21 @@ const maskedAmount = computed({
   }
 });
 
-// Loader
 onMounted(async () => {
   await loadDisbursements();
 
-  // If there's a value already, make sure it's formatted correctly
   if (newDisbursement.value.payment_sent_on) {
     newDisbursement.value.payment_sent_on = new Date(newDisbursement.value.payment_sent_on).toISOString().split('T')[0];
   }
 });
 
-// Methods
 const loadDisbursements = async () => {
   await applicationStore.getDisbursements(appUid.value);
 };
 
 const openAddModal = () => {
   showAddModal.value = true;
+  editingDisbursementId.value = null;
   newDisbursement.value = {
     amount: "",
     pay_to: "",
@@ -106,8 +93,33 @@ const openAddModal = () => {
     policyUid: "",
   };
   rawAmount.value = "";
-  selectedPolicyUid.value = ""; 
+  selectedPolicyUid.value = "";
+  selectedEndorsementUid.value = null;
+};
 
+const openEditModal = (disbursement) => {
+  showAddModal.value = true;
+  editingDisbursementId.value = disbursement.id;
+
+  newDisbursement.value = {
+    amount: disbursement.amount,
+    pay_to: disbursement.pay_to,
+    payment_sent_on: disbursement.payment_date ? new Date(disbursement.payment_date).toISOString().split('T')[0] : "",
+    notes: disbursement.notes || "",
+    policyUid: disbursement.policy_uid || "",
+  };
+  rawAmount.value = disbursement.amount.toString();
+
+  if (disbursement.endorsement_uid) {
+    selectedPolicyUid.value = JSON.stringify({
+      policyUid: disbursement.policy_uid,
+      endorsementUid: disbursement.endorsement_uid,
+    });
+    selectedEndorsementUid.value = disbursement.endorsement_uid;
+  } else {
+    selectedPolicyUid.value = disbursement.policy_uid || "";
+    selectedEndorsementUid.value = null;
+  }
 };
 
 const closeAddModal = () => {
@@ -120,6 +132,8 @@ const closeAddModal = () => {
     notes: ""
   };
   rawAmount.value = "";
+  selectedPolicyUid.value = "";
+  selectedEndorsementUid.value = null;
 };
 
 const openDeleteModal = (disbursementsId) => {
@@ -148,6 +162,30 @@ const saveDisbursements = async () => {
   await loadDisbursements();
 };
 
+
+const updateDisbursements = async () => {
+  if (!editingDisbursementId.value) return;
+
+  const cleanAmount = parseFloat(rawAmount.value);
+  if (!cleanAmount || isNaN(cleanAmount)) return;
+
+  isSubmitting.value = true;
+  await applicationStore.updateDisbursement(
+    appUid.value,
+    editingDisbursementId.value,
+    {
+      ...newDisbursement.value,
+      amount: cleanAmount,
+      endorsementUid: selectedEndorsementUid.value,
+    }
+  );
+  isSubmitting.value = false;
+
+  closeAddModal();
+  await loadDisbursements();
+};
+
+
 const confirmDelete = async () => {
   if (!disbursementsToDelete.value) return;
 
@@ -169,8 +207,6 @@ const isFormValid = computed(() => {
          newDisbursement.value.policyUid;
 });
 
-
-// Parses input, removes $ and commas, keeps valid decimal number string in case number is pasted
 function parseAmountInput(value) {
   if (!value) return "";
   let clean = value.replace(/[$,]/g, "");
@@ -182,7 +218,6 @@ function parseAmountInput(value) {
   return clean;
 }
 
-// Format number in USD
 function formatAmount(value) {
   if (!value) return "";
   const num = Number(value);
@@ -190,11 +225,13 @@ function formatAmount(value) {
   return num.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 20 });
 }
 
-// make the decimal to 2 only
 function onAmountBlur() {
   if (!rawAmount.value) return;
   rawAmount.value = Number(parseAmountInput(rawAmount.value)).toFixed(2);
 }
+
+
+const isEditing = computed(() => editingDisbursementId.value !== null);
 </script>
 
 <template>
@@ -206,17 +243,17 @@ function onAmountBlur() {
             <div class="float-start mt-1"><strong>Disbursements</strong></div>
           </CCardHeader>
           <CCardBody class="py-4 card-table">
-            <div class="disbursement-list">              
-              <CListGroup class="list-group-fixed-width">
+            <div class="disbursement-list">
+              <CListGroup>
                 <!-- Header Row -->
                 <CListGroupItem class="bg-light">
-                  <CRow class="no-wrap-row">
-                  <CCol class="text-center fixed-col-15"><strong>Date Payment Sent</strong></CCol>
-                  <CCol class="text-center fixed-col-10"><strong>Amount</strong></CCol>
-                  <CCol class="text-center fixed-col-10"><strong>Paid To</strong></CCol>
-                  <CCol class="text-center fixed-col-25"><strong>Coverage Type</strong></CCol>
-                  <CCol class="text-center fixed-col-25"><strong>Notes</strong></CCol>
-                  <CCol class="text-center fixed-col-15"><strong>Action</strong></CCol>
+                  <CRow>
+                    <CCol class="text-center fixed-col-15"><strong>Date Payment Sent</strong></CCol>
+                    <CCol class="text-center fixed-col-10"><strong>Amount</strong></CCol>
+                    <CCol class="text-center fixed-col-10"><strong>Paid To</strong></CCol>
+                    <CCol class="text-center fixed-col-25"><strong>Coverage Type</strong></CCol>
+                    <CCol class="text-center fixed-col-25"><strong>Notes</strong></CCol>
+                    <CCol class="text-center fixed-col-15"><strong>Action</strong></CCol>
                   </CRow>
                 </CListGroupItem>
 
@@ -236,22 +273,21 @@ function onAmountBlur() {
                       }}
                     </CCol>
                     <CCol class="text-center fixed-col-25">{{ disbursements.notes }}</CCol>
-                    <CCol class="text-center fixed-col-15">
+                    <CCol class="text-center fixed-col-10">
                       <CButton 
-                        color="danger" 
+                        color="primary" 
                         size="sm" 
                         variant="ghost"
-                        @click="openDeleteModal(disbursements.id)"
-                        style="background-color: transparent; color: black; border: none;"
+                        @click="openEditModal(disbursements)"
+                        style="background-color: transparent; color: #006269; border: none; text-decoration: underline;"
                         class="no-hover"
                       >
-                        <CIcon icon="cil-trash" :style="{ color: 'black' }" />
+                        Edit
                       </CButton>
                     </CCol>
                   </CRow>
                 </CListGroupItem>
               </CListGroup>
-              
             </div>
           </CCardBody>
         </CCard>
@@ -283,7 +319,7 @@ function onAmountBlur() {
         <CModalTitle>Add a new disbursement</CModalTitle>
       </CModalHeader>
       <CModalBody>
-        <CFormInput
+        <CFormInput 
           v-model="maskedAmount"
           placeholder="Amount"
           type="text"
@@ -291,24 +327,30 @@ function onAmountBlur() {
           @blur="onAmountBlur"
         />
         <CFormInput
-        v-model="newDisbursement.payment_sent_on"
-        class="mt-2"
-        type="date"
-        placeholder="Payment Send On"
-        :disabled="isSubmitting"
+          v-model="newDisbursement.payment_sent_on"
+          class="mt-2"
+          type="date"
+          placeholder="Payment Send On"
+          :disabled="isSubmitting"
         />
         <CFormSelect
-        v-model="newDisbursement.pay_to"
-        class="mt-2"
-        :disabled="isSubmitting"
+          v-model="newDisbursement.pay_to"
+          class="mt-2"
+          :disabled="isSubmitting"
         >
-        <option value="" disabled selected>Select Paid To</option>
-        <option value="Broker">Broker</option>
-        <option value="Carrier">Carrier</option>
-        <option value="GA">GA</option>
-        <option value="Insured">Insured</option>
-        <option value="Wholesaler">Wholesaler</option>
-        <option value="Other">Other</option>
+        <option 
+          value="" 
+          disabled
+          :selected="editingDisbursementId === null"
+        >
+          Select Paid To
+        </option>
+          <option value="Broker">Broker</option>
+          <option value="Carrier">Carrier</option>
+          <option value="GA">GA</option>
+          <option value="Insured">Insured</option>
+          <option value="Wholesaler">Wholesaler</option>
+          <option value="Other">Other</option>
         </CFormSelect>
         <CFormSelect
           v-model="selectedPolicyUid"
@@ -316,8 +358,13 @@ function onAmountBlur() {
           :disabled="isSubmitting"
         >
         >
-          <option value="" disabled selected>Coverage Type</option>
-
+        <option 
+          value="" 
+          disabled
+          :selected="editingDisbursementId === null"
+        >
+          Coverage Type
+        </option>
           <!-- Policy Options -->
           <option 
             v-for="policy in props.policies" 
@@ -329,12 +376,12 @@ function onAmountBlur() {
 
           <!-- Endorsement Options -->
           <option 
-          v-for="endorsement in props.endorsements" 
-          :key="'endorsement-' + endorsement.endorsementUid" 
-          :value="JSON.stringify({ policyUid: endorsement.policyUid, endorsementUid: endorsement.endorsementUid })"
-        >
-          Endorsement - {{ endorsement.lineOfBusinessName }} -- Eff. Date [{{ formatDate(endorsement.effectiveDate) }}]
-        </option>
+            v-for="endorsement in props.endorsements" 
+            :key="'endorsement-' + endorsement.endorsementUid" 
+            :value="JSON.stringify({ policyUid: endorsement.policyUid, endorsementUid: endorsement.endorsementUid })"
+          >
+            Endorsement - {{ endorsement.lineOfBusinessName }} -- Eff. Date [{{ formatDate(endorsement.effectiveDate) }}]
+          </option>
         </CFormSelect>
         <CFormTextarea
           v-model="newDisbursement.notes"
@@ -344,16 +391,48 @@ function onAmountBlur() {
           :disabled="isSubmitting"
         />
       </CModalBody>
-      <CModalFooter>
-        <CButton 
-        color="primary" 
-        @click="saveDisbursements"
-        :disabled="isSubmitting || !isFormValid"
-        >
-        <CSpinner v-if="isSubmitting" size="sm" class="me-2" />
-        Save
-        </CButton>
-      </CModalFooter>
+      <CModalFooter class="d-flex justify-content-between" v-if="editingDisbursementId !== null">
+  <CButton 
+    style="background-color: #EF376E; color: white; border: none;"
+    class="px-4"
+    @click="openDeleteModal(editingDisbursementId)"
+  >
+    Delete
+  </CButton>
+
+  <div class="d-flex gap-2 ms-auto">
+    <CButton 
+      style="background-color: #FFCC00; color: black; border: none;"
+      class="px-4"
+      @click="closeAddModal"
+    >
+      Close
+    </CButton>
+
+    <CButton 
+      color="primary" 
+      class="px-4"
+      @click="updateDisbursements"
+      :disabled="isSubmitting || !isFormValid"
+    >
+      <CSpinner v-if="isSubmitting" size="sm" class="me-2" />
+      Save
+    </CButton>
+  </div>
+</CModalFooter>
+
+<CModalFooter v-else>
+  <CButton 
+    color="primary" 
+    @click="saveDisbursements"
+    :disabled="isSubmitting || !isFormValid"
+  >
+    <CSpinner v-if="isSubmitting" size="sm" class="me-2" />
+    Save
+  </CButton>
+</CModalFooter>
+
+
     </CModal>
 
     <!-- Delete Confirmation Modal -->
