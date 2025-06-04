@@ -98,13 +98,14 @@ watch(agencyNameInput, (newValue) => {
 });
 
 const columns = [
+  { key: 'status', label: 'Status', filter: false, _style: {width: '10%' }},
   { key: 'insuredName', label: 'Insured Name', filter: true, _style: { width: '20%' }},
   { key: 'agencyName', label: 'Agency Name', filter: true, _style: { width: '20%' }},
-  {key: 'agentEmail', label: 'Agent Email', filter: true, _style: {width: '20%'}},
-  { key: 'selectedQuotes', label: 'Quotes', filter: false, _style: {width: '10%' }},
-  { key: 'status', label: 'Status', filter: false, _style: {width: '10%' }},
+  { key: 'agentEmail', label: 'Agent Email', filter: true, _style: {width: '5%'}},
+  { key: 'companyName', label: 'Finance Company', filter: false, _style: { width: '20%' }},
+  { key: 'selectedQuotes', label: 'Quotes', filter: false, _style: {width: '10%', minWidth: '100px', whiteSpace: 'nowrap' }},
   { key: 'createdAt', label: 'Signup Date', filter: false, _style: {width: '10%' }},
-  { key: 'actions', label: '', filter: false, _style: {width: '10%' }, sorter: false},
+  { key: 'actions', label: '', filter: false, _style: {width: '5%' }, sorter: false},
 ];
 
 const getStatusText = (status) => {
@@ -200,12 +201,13 @@ const hideAgencyDropdown = () => {
     </div>
 
   </div>
-  <CSmartTable :columns="columns" :items="filteredApplications.map(app => ({
+  <CSmartTable :columns="columns" class="text-nowrap" :items="filteredApplications.map(app => ({
       id: app.id,
       uid: app.uid,
       insuredName: app.insured.name,
       agencyName: app.agency.name,
       agentEmail: app.brokerEmail,
+      companyName: (getStatusText(app.status) === 'Select Quote')? 'None': app.agency.name,
       selectedQuotes: app.selectedQuotes,
       status: getStatusText(app.status),
       createdAt: new Date(app.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC'}).replace(',', '')
@@ -217,6 +219,16 @@ const hideAgencyDropdown = () => {
     }" :loading="isLoading" :tableBodyProps="{
       className: 'align-middle text-center',
     }">
+
+    <template>
+      <span class="text-nowrap">Quotes</span>
+    </template>
+    
+    <template #selectedQuotes="{ item }">
+      <td class="text-center">
+        {{ item.selectedQuotes }}
+      </td>
+    </template>
 
     <template #status="{ item }">
       <td>
@@ -255,4 +267,18 @@ const hideAgencyDropdown = () => {
 .dropdown-item:hover {
   background: #f0f0f0;
 }
+
+.text-nowrap {
+  white-space: nowrap !important;
+}
+
+th {
+  white-space: nowrap !important;
+  vertical-align: middle;
+}
+
+th > div.d-inline {
+  display: inline-block;
+}
+
 </style>
