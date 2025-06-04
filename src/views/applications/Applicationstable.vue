@@ -146,7 +146,9 @@ const getBadgeClass = (status) => {
 };
 
 function handleDetails(id) {
-  router.push({ name:"Applications Details", params: { id } });
+  //router.push({ name:"Applications Details", params: { id } });
+  const routeData = router.resolve({ name: "Applications Details", params: { id } });
+  window.open(routeData.href, "_blank");
 }
 
 const hideInsuredDropdown = () => {

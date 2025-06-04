@@ -129,6 +129,8 @@ router.beforeEach(async (to) => {
   const authStore = useAuthStore();
   const sessionStore = useSessionStore();
 
+  authStore.initAuthStore();
+
   // check for Token
   if (to.name === "authMagicLink") {
     authStore.$reset();
