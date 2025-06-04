@@ -46,10 +46,20 @@ const showDeleteModal = ref(false);
 const disbursementsToDelete = ref(null);
 const isSubmitting = ref(false);
 
+const filteredPolicies = computed(() => {
+  if (!selectedLineOfBusiness?.value) return props.policies;
+  return props.policies.filter(
+    (p) => p.lineOfBusiness.name === selectedLineOfBusiness.value
+  );
+});
+
+
+
 const newDisbursement = ref({
   amount: "",
   pay_to: "",
   payment_sent_on: "",
+  policyUid: "", 
   policyUid: "", 
   notes: ""
 });
@@ -122,6 +132,7 @@ const closeAddModal = () => {
     amount: "",
     pay_to: "",
     payment_sent_on: "",
+    policyUid: "",
     policyUid: "",
     notes: ""
   };
@@ -350,7 +361,6 @@ const isEditing = computed(() => editingDisbursementId.value !== null);
           v-model="selectedPolicyUid"
           class="mt-2"
           :disabled="isSubmitting"
-        >
         >
         <option 
           value="" 
