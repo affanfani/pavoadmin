@@ -145,9 +145,8 @@ const getBadgeClass = (status) => {
   }
 };
 
-function handleDetails(id) {
-  //router.push({ name:"Applications Details", params: { id } });
-  const routeData = router.resolve({ name: "Applications Details", params: { id } });
+function handleDetails(application_uid) {
+  const routeData = router.resolve({ name: "Applications Details", params: { application_uid } });
   window.open(routeData.href, "_blank");
 }
 
@@ -240,7 +239,7 @@ const hideAgencyDropdown = () => {
 
     <template #actions="{ item }">
       <td class="py-2 text-center">
-        <CButton color="primary" variant="outline" square size="sm" @click="handleDetails(item.id)">
+        <CButton color="primary" variant="outline" square size="sm" @click="handleDetails(item.uid)">
           Details
         </CButton>
       </td>

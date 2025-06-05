@@ -726,6 +726,52 @@ export const useApplicationStore = defineStore("application", {
       }
     },
 
+    async fetchApplicationDetailsByUid(application_uid) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+
+      this.isLoading = true;
+
+      try {
+        const response = await axios.get(
+          `${
+            import.meta.env.VITE_PAVO_API_URL
+          }/api/v1/admin/applications/details/${application_uid}`,
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        );
+        if (response.status === 200) {
+          this.applicationDetails = response.data;
+          this.paymentData = response.data.payments.paymentData;
+          this.customPaymentData = response.data.payments.paymentData;
+
+          // // call calculate Total function
+          const calculatedAmountsData = this.calculateAmountsData(
+            response.data.payments.paymentData.payment_details.amounts_due,
+            response.data.payments.paymentData.status
+          );
+
+          // update the payment data
+          this.updateCustomPaymentData(calculatedAmountsData);
+          this.updatePaymentData(calculatedAmountsData);
+        }
+      } catch (e) {
+        if (e.response && e.response.status === 401) {
+          const toastStore = useToastStore();
+          toastStore.showToastNotification(
+            "Session Expired",
+            "Your session has expired. Please sign in again."
+          );
+          authStore.signOutUser();
+        }
+      } finally {
+        this.isLoading = false;
+      }
+    },
+
     calculateAmountsData(data, status) {
       // Calculate amounts data
       let amountsData = {
