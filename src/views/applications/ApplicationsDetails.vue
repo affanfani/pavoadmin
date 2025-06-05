@@ -25,6 +25,7 @@ const lobStore = useLineOfBusinessStore()
 const route = useRoute();
 const toastStore = useToastStore();
 const id = route.params.id;
+const application_uid = route.params.application_uid;
 const isLoading = ref(true);
 const updateLoading = ref(false)
 const tabPaneActiveKey = ref(1);
@@ -43,8 +44,8 @@ const editedData = ref({
   
 onBeforeMount(async () => {
   try {
-    isLoading.value = true;
-    await applicationStore.fetchApplicationDetails(id);
+    isLoading.value = true;    
+    await applicationStore.fetchApplicationDetailsByUid(application_uid);
     await lobStore.fetchLobs()
     await paymentStore.getPayments(id)
   } catch (error) {
@@ -60,8 +61,8 @@ onBeforeMount(async () => {
 
 const reloadData = async () => {
   try {
-    isLoading.value = true;
-    await applicationStore.fetchApplicationDetails(id);
+    isLoading.value = true;    
+    await applicationStore.fetchApplicationDetailsByUid(application_uid);
     await paymentStore.getPayments(id)
   } catch (error) {
     const toastStore = useToastStore();
