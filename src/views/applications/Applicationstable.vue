@@ -161,6 +161,56 @@ const hideAgencyDropdown = () => {
     agencyNameSuggestions.value = [];
   }, 200);
 };
+
+const preparedApplications = computed(() => {
+  return filteredApplications.value.map(app => {
+    // Parsear externalIdentifiers (que vienen como string con comillas simples)
+    let externalIdsObj = null;
+    if (app.externalIdentifiers) {
+      try {
+        externalIdsObj = JSON.parse(app.externalIdentifiers.replace(/'/g, '"'));
+      } catch (e) {
+        console.error("Error parsing externalIdentifiers:", e);
+      }
+    }
+
+    // Obtener el texto del status
+    const statusTxt = getStatusText(app.status);
+
+    // Lógica para mostrar en selectedQuotes (según la condición que diste)
+    let selectedQuotesDisplay;
+    if (statusTxt === 'Select Quote' || statusTxt === 'created') {
+      // Para estos estados mostrar el número de quotes sin cambiar
+      selectedQuotesDisplay = app.selectedQuotes;
+    } else if (externalIdsObj) {
+      if (externalIdsObj.AccountNumber) {
+        selectedQuotesDisplay = externalIdsObj.AccountNumber;
+      } else if (externalIdsObj.QuoteNumber) {
+        selectedQuotesDisplay = externalIdsObj.QuoteNumber;
+      } else {
+        selectedQuotesDisplay = app.selectedQuotes;
+      }
+    } else {
+      selectedQuotesDisplay = app.selectedQuotes;
+    }
+
+    return {
+      id: app.id,
+      uid: app.uid,
+      insuredName: app.insured.name,
+      agencyName: app.agency.name,
+      agentEmail: app.brokerEmail,
+      companyName: (statusTxt === 'Select Quote') ? 'None' : app.financeCompany,
+      selectedQuotes: selectedQuotesDisplay,
+      status: statusTxt,
+      createdAt: new Date(app.createdAt).toLocaleDateString('en-US', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC'
+      }).replace(',', ''),
+    };
+  });
+});
+
 </script>
 
 <template>
@@ -202,25 +252,20 @@ const hideAgencyDropdown = () => {
     </div>
 
   </div>
-  <CSmartTable :columns="columns" class="text-nowrap" :items="filteredApplications.map(app => ({
-      id: app.id,
-      uid: app.uid,
-      insuredName: app.insured.name,
-      agencyName: app.agency.name,
-      agentEmail: app.brokerEmail,
-      companyName: (getStatusText(app.status) === 'Select Quote')? 'None': app.agency.name,
-      selectedQuotes: app.selectedQuotes,
-      status: getStatusText(app.status),
-      createdAt: new Date(app.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC'}).replace(',', '')
-    }))" :itemsPerPage="20" itemsPerPageSelect :itemsPerPageOptions="[20, 50, 100]" columnFilter columnSorter
-    pagination :tableProps="{
-      striped: true,
-      hover: true,
-      responsive: true,
-    }" :loading="isLoading" :tableBodyProps="{
-      className: 'align-middle text-center',
-    }">
-
+  <CSmartTable
+    :columns="columns"
+    class="text-nowrap"
+    :items="preparedApplications"
+    :itemsPerPage="20"
+    itemsPerPageSelect
+    :itemsPerPageOptions="[20, 50, 100]"
+    columnFilter
+    columnSorter
+    pagination
+    :tableProps="{ striped: true, hover: true, responsive: true }"
+    :loading="isLoading"
+    :tableBodyProps="{ className: 'align-middle text-center' }"
+  >
     <template>
       <span class="text-nowrap">Quotes</span>
     </template>
