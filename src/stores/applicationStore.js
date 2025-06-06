@@ -726,7 +726,7 @@ export const useApplicationStore = defineStore("application", {
         this.isLoading = false;
       }
     },
-
+    // Gets the details of an application by application_uid
     async fetchApplicationDetailsByUid(application_uid) {
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
