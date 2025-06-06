@@ -144,7 +144,7 @@ const getBadgeClass = (status) => {
       return ''; 
   }
 };
-
+// Opens application details by application_uid in a separate page
 function handleDetails(application_uid) {
   const routeData = router.resolve({ name: "Applications Details", params: { application_uid } });
   window.open(routeData.href, "_blank");
@@ -161,10 +161,10 @@ const hideAgencyDropdown = () => {
     agencyNameSuggestions.value = [];
   }, 200);
 };
-
+// Computed function in Vue.js transforms the filter Applications list 
+// to prepare a new array with cleaner and more presentable data for UI 
 const preparedApplications = computed(() => {
   return filteredApplications.value.map(app => {
-    // Parsear externalIdentifiers (que vienen como string con comillas simples)
     let externalIdsObj = null;
     if (app.externalIdentifiers) {
       try {
@@ -173,14 +173,11 @@ const preparedApplications = computed(() => {
         console.error("Error parsing externalIdentifiers:", e);
       }
     }
-
-    // Obtener el texto del status
+    
     const statusTxt = getStatusText(app.status);
-
-    // Lógica para mostrar en selectedQuotes (según la condición que diste)
+    
     let selectedQuotesDisplay;
     if (statusTxt === 'Select Quote' || statusTxt === 'created') {
-      // Para estos estados mostrar el número de quotes sin cambiar
       selectedQuotesDisplay = app.selectedQuotes;
     } else if (externalIdsObj) {
       if (externalIdsObj.AccountNumber) {

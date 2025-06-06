@@ -39,15 +39,13 @@ const editedData = ref({
   phone: "",
   email: "",
 });
-
-
   
 onBeforeMount(async () => {
   try {
     isLoading.value = true;    
     await applicationStore.fetchApplicationDetailsByUid(application_uid);
     await lobStore.fetchLobs()
-    await paymentStore.getPayments(id)
+    await paymentStore.getPaymentsByUid(application_uid)
   } catch (error) {
     const toastStore = useToastStore();
     toastStore.showToastNotification(
@@ -63,7 +61,7 @@ const reloadData = async () => {
   try {
     isLoading.value = true;    
     await applicationStore.fetchApplicationDetailsByUid(application_uid);
-    await paymentStore.getPayments(id)
+    await paymentStore.getPaymentsByUid(application_uid)
   } catch (error) {
     const toastStore = useToastStore();
     toastStore.showToastNotification(
