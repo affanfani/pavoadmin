@@ -181,9 +181,9 @@ const preparedApplications = computed(() => {
       selectedQuotesDisplay = app.selectedQuotes;
     } else if (externalIdsObj) {
       if (externalIdsObj.AccountNumber) {
-        selectedQuotesDisplay = externalIdsObj.AccountNumber;
+        selectedQuotesDisplay = `AN: ${externalIdsObj.AccountNumber}`;
       } else if (externalIdsObj.QuoteNumber) {
-        selectedQuotesDisplay = externalIdsObj.QuoteNumber;
+        selectedQuotesDisplay = `QN: ${externalIdsObj.QuoteNumber}`;
       } else {
         selectedQuotesDisplay = app.selectedQuotes;
       }
@@ -322,6 +322,11 @@ th {
 
 th > div.d-inline {
   display: inline-block;
+}
+
+::v-deep thead th {
+  text-align: center !important;
+  vertical-align: middle !important;
 }
 
 </style>
