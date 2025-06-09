@@ -21,7 +21,6 @@ import "vue-multiselect/dist/vue-multiselect.min.css";
 
 import piniaPluginPersistedstate from "pinia-plugin-persistedstate";
 
-
 const pinia = createPinia();
 pinia.use(piniaPluginPersistedstate);
 
@@ -30,11 +29,6 @@ app.use(I18NextVue, { i18next })
 app.use(pinia);
 app.use(router);
 app.use(CoreuiVue);
-
-import { useAuthStore } from "@/stores/authStore";
-const authStore = useAuthStore();
-authStore.initAuthStore();
-
 app.provide("icons", icons);
 app.component("CIcon", CIcon);
 app.component("DocsExample", DocsExample);
