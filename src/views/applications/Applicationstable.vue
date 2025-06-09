@@ -98,14 +98,13 @@ watch(agencyNameInput, (newValue) => {
 });
 
 const columns = [
-  { key: 'status', label: 'Status', filter: false, _style: {width: '10%' }},
   { key: 'insuredName', label: 'Insured Name', filter: true, _style: { width: '20%' }},
   { key: 'agencyName', label: 'Agency Name', filter: true, _style: { width: '20%' }},
-  { key: 'agentEmail', label: 'Agent Email', filter: true, _style: {width: '5%'}},
-  { key: 'companyName', label: 'Finance Company', filter: false, _style: { width: '20%' }},
-  { key: 'selectedQuotes', label: 'Quotes', filter: false, _style: {width: '10%', minWidth: '100px', whiteSpace: 'nowrap' }},
+  {key: 'agentEmail', label: 'Agent Email', filter: true, _style: {width: '20%'}},
+  { key: 'selectedQuotes', label: 'Quotes', filter: false, _style: {width: '10%' }},
+  { key: 'status', label: 'Status', filter: false, _style: {width: '10%' }},
   { key: 'createdAt', label: 'Signup Date', filter: false, _style: {width: '10%' }},
-  { key: 'actions', label: '', filter: false, _style: {width: '5%' }, sorter: false},
+  { key: 'actions', label: '', filter: false, _style: {width: '10%' }, sorter: false},
 ];
 
 const getStatusText = (status) => {
@@ -144,10 +143,9 @@ const getBadgeClass = (status) => {
       return ''; 
   }
 };
-// Opens application details by application_uid in a separate page
-function handleDetails(application_uid) {
-  const routeData = router.resolve({ name: "Applications Details", params: { application_uid } });
-  window.open(routeData.href, "_blank");
+
+function handleDetails(id) {
+  router.push({ name:"Applications Details", params: { id } });
 }
 
 const hideInsuredDropdown = () => {
@@ -161,53 +159,6 @@ const hideAgencyDropdown = () => {
     agencyNameSuggestions.value = [];
   }, 200);
 };
-// Computed function in Vue.js transforms the filter Applications list 
-// to prepare a new array with cleaner and more presentable data for UI 
-const preparedApplications = computed(() => {
-  return filteredApplications.value.map(app => {
-    let externalIdsObj = null;
-    if (app.externalIdentifiers) {
-      try {
-        externalIdsObj = JSON.parse(app.externalIdentifiers.replace(/'/g, '"'));
-      } catch (e) {
-        console.error("Error parsing externalIdentifiers:", e);
-      }
-    }
-    
-    const statusTxt = getStatusText(app.status);
-    
-    let selectedQuotesDisplay;
-    if (statusTxt === 'Select Quote' || statusTxt === 'created') {
-      selectedQuotesDisplay = app.selectedQuotes;
-    } else if (externalIdsObj) {
-      if (externalIdsObj.AccountNumber) {
-        selectedQuotesDisplay = `AN: ${externalIdsObj.AccountNumber}`;
-      } else if (externalIdsObj.QuoteNumber) {
-        selectedQuotesDisplay = `QN: ${externalIdsObj.QuoteNumber}`;
-      } else {
-        selectedQuotesDisplay = app.selectedQuotes;
-      }
-    } else {
-      selectedQuotesDisplay = app.selectedQuotes;
-    }
-
-    return {
-      id: app.id,
-      uid: app.uid,
-      insuredName: app.insured.name,
-      agencyName: app.agency.name,
-      agentEmail: app.brokerEmail,
-      companyName: (statusTxt === 'Select Quote') ? 'None' : app.financeCompany,
-      selectedQuotes: selectedQuotesDisplay,
-      status: statusTxt,
-      createdAt: new Date(app.createdAt).toLocaleDateString('en-US', {
-        year: 'numeric', month: '2-digit', day: '2-digit',
-        hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC'
-      }).replace(',', ''),
-    };
-  });
-});
-
 </script>
 
 <template>
@@ -249,29 +200,23 @@ const preparedApplications = computed(() => {
     </div>
 
   </div>
-  <CSmartTable
-    :columns="columns"
-    class="text-nowrap"
-    :items="preparedApplications"
-    :itemsPerPage="20"
-    itemsPerPageSelect
-    :itemsPerPageOptions="[20, 50, 100]"
-    columnFilter
-    columnSorter
-    pagination
-    :tableProps="{ striped: true, hover: true, responsive: true }"
-    :loading="isLoading"
-    :tableBodyProps="{ className: 'align-middle text-center' }"
-  >
-    <template>
-      <span class="text-nowrap">Quotes</span>
-    </template>
-    
-    <template #selectedQuotes="{ item }">
-      <td class="text-center">
-        {{ item.selectedQuotes }}
-      </td>
-    </template>
+  <CSmartTable :columns="columns" :items="filteredApplications.map(app => ({
+      id: app.id,
+      uid: app.uid,
+      insuredName: app.insured.name,
+      agencyName: app.agency.name,
+      agentEmail: app.brokerEmail,
+      selectedQuotes: app.selectedQuotes,
+      status: getStatusText(app.status),
+      createdAt: new Date(app.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC'}).replace(',', '')
+    }))" :itemsPerPage="20" itemsPerPageSelect :itemsPerPageOptions="[20, 50, 100]" columnFilter columnSorter
+    pagination :tableProps="{
+      striped: true,
+      hover: true,
+      responsive: true,
+    }" :loading="isLoading" :tableBodyProps="{
+      className: 'align-middle text-center',
+    }">
 
     <template #status="{ item }">
       <td>
@@ -281,7 +226,7 @@ const preparedApplications = computed(() => {
 
     <template #actions="{ item }">
       <td class="py-2 text-center">
-        <CButton color="primary" variant="outline" square size="sm" @click="handleDetails(item.uid)">
+        <CButton color="primary" variant="outline" square size="sm" @click="handleDetails(item.id)">
           Details
         </CButton>
       </td>
@@ -310,23 +255,4 @@ const preparedApplications = computed(() => {
 .dropdown-item:hover {
   background: #f0f0f0;
 }
-
-.text-nowrap {
-  white-space: nowrap !important;
-}
-
-th {
-  white-space: nowrap !important;
-  vertical-align: middle;
-}
-
-th > div.d-inline {
-  display: inline-block;
-}
-
-::v-deep thead th {
-  text-align: center !important;
-  vertical-align: middle !important;
-}
-
 </style>
