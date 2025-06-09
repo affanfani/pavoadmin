@@ -78,7 +78,7 @@ const router = createRouter({
               component: Applications, 
             },
             {
-              path: ":id", 
+              path: ":application_uid", 
               name: "Applications Details",
               component: ApplicationsDetails 
             }
@@ -128,6 +128,8 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   const authStore = useAuthStore();
   const sessionStore = useSessionStore();
+
+  authStore.initAuthStore();
 
   // check for Token
   if (to.name === "authMagicLink") {

@@ -47,10 +47,22 @@ export const useAuthStore = defineStore("auth", {
     // checkSession Auth Data
     async checkSessionAuth() {
       // get session Token if null
-      if (!this.authToken) {
+      /*if (!this.authToken) {
         const sessionStore = useSessionStore();
         this.authToken = sessionStore.getAuthToken;
+      }*/
+      if (!this.authToken) {
+        const sessionStore = useSessionStore();
+        const sessionToken = sessionStore.getAuthToken;
+
+        if (sessionToken) {
+          this.authToken = sessionToken;
+        } else {
+          this.signOutUser();
+          return;
+        }
       }
+
       await axios
         // Post to API to check session auth data
         .post(import.meta.env.VITE_PAVO_API_URL + "/api/v1/admin/session/check", "", {
@@ -88,6 +100,16 @@ export const useAuthStore = defineStore("auth", {
       this.$reset();
       router.push({ name: "login" });
     },
+
+    initAuthStore() {
+      if (!this.authToken) {
+        const sessionStore = useSessionStore();
+        const sessionToken = sessionStore.getAuthToken;
+        if (sessionToken) {
+          this.authToken = sessionToken;
+        }
+      }
+    }
   },
 
   getters: {
