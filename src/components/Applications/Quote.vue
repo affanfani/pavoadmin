@@ -15,7 +15,8 @@ const selectedQuote = ref(null);
 const status = ref('');
 const updateLoading = ref(false)
 const id = route.params.id;
-const editQuoteid = ref(false)
+const editQuoteid = ref({});
+
 
 import { formatCurrency } from "@/utils/format";
 const props = defineProps({
@@ -64,7 +65,7 @@ const addNewIdrefreshQuote = async (quoteInfo) => {
       const updatedQuote = response.data;
       const quoteIndex = props.quotes.findIndex(quote => quote.quoteUid === quoteInfo.quoteUid);
       updateLoading.value = false
-      editQuoteid.value = false;
+      editQuoteid.value[quoteInfo.quoteId] = false;
       delete quoteInfo.newId;
 
       if (quoteIndex !== -1) {
@@ -128,11 +129,11 @@ const openModal = (quote) => {
 };
 
 const editQuotefunc = (quote, index) => {
-  editQuoteid.value = true;
+  editQuoteid.value[quote.quoteId] = true;
 };
 
 const cancelEditQuote = (quote) => {
-  editQuoteid.value = false;
+  editQuoteid.value[quote.quoteId] = false;
   delete quote.newId;
 };
 
@@ -237,15 +238,15 @@ const updateQuoteStatus = async (uid) => {
                 :disabled="!isValidUrl(quote.quoteUrl)">
                 View Quote
               </CButton>
-                <span v-if="!editQuoteid && (
+                <span v-if="!editQuoteid[quote.quoteId] && (
                       quote.provider?.name === 'Agile Premium Finance'
                     || quote.provider?.name === 'Capital Premium Financing' || quote.provider?.name === 'Stetson Insurance Funding'
                     ||  quote.provider?.name === 'Siuprem'
                     ) && (quote.status === 'accepted')" class="d-flex align-items-center" style="cursor: pointer;" @click="editQuotefunc(quote, index)">
-                  <CIcon icon="cilPencil" class="text-info ms-3" size="sm" />
+                  <CIcon icon="cilPencil" class="text-info ms-3" size="sm" /> 
                   <strong>ID:</strong> {{ quote.quoteId }}
                 </span>
-                <div v-else-if="editQuoteid && (
+                <div v-else-if="editQuoteid[quote.quoteId] && (
                       quote.provider?.name === 'Agile Premium Finance'
                     || quote.provider?.name === 'Capital Premium Financing' || quote.provider?.name === 'Stetson Insurance Funding'
                     ||  quote.provider?.name === 'Siuprem'
