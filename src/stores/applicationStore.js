@@ -14,6 +14,8 @@ export const useApplicationStore = defineStore("application", {
     paymentData: null,
     customPaymentData: null,
     applicationNotes: null, 
+    applicationDisbursements: null,
+    isDisbursementsLoading: false,
     isNotesLoading: false,
   }),
 
@@ -520,6 +522,105 @@ export const useApplicationStore = defineStore("application", {
       return;
     },
 
+
+  // disbursements related
+    async getDisbursements(appUid) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+    
+      this.isDisbursementsLoading = true;
+      await axios
+        .get(
+          import.meta.env.VITE_PAVO_API_URL + "/api/v1/admin/applications/" + appUid + "/disbursement",
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        )
+        .then((res) => {
+          if (res.status === 200) {
+            this.applicationDisbursements = res.data.disbursement  || [];
+          }
+        })
+        .catch((e) => {
+          this.checkSessionAndErrors(e);
+        });
+      this.isDisbursementsLoading = false;
+      return;
+    },
+  
+    async saveDisbursements(appUid, newDisbursement) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+    
+      this.isDisbursementsLoading = true;
+    
+      await axios
+        .post(
+          import.meta.env.VITE_PAVO_API_URL + "/api/v1/admin/applications/disbursement",
+          {
+            application_uid: appUid,
+            amount: newDisbursement.amount,
+            pay_to: newDisbursement.pay_to,
+            payment_sent_on: newDisbursement.payment_sent_on,
+            policyUid: newDisbursement.policyUid,
+            notes: newDisbursement.notes,
+            ...(newDisbursement.endorsementUid && { endorsementUid: newDisbursement.endorsementUid })
+          },
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        )
+        .then((res) => {
+          if (res.status === 200 || res.status === 204) {
+            const toastStore = useToastStore();
+            toastStore.showToastNotification(
+              "Disbursement Added",
+              "Your disbursement has been saved successfully!"
+            );
+          }
+        })
+        .catch((e) => {
+          this.checkSessionAndErrors(e);
+        });
+    
+      this.isDisbursementsLoading = false;
+    },    
+  
+    async deleteDisbursements(disbursementID) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+  
+      this.isDisbursementsLoading = true;
+      
+      await axios
+        .delete(
+          import.meta.env.VITE_PAVO_API_URL + "/api/v1/admin/applications/disbursement/" + disbursementID,
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        )
+        .then((res) => {
+          if (res.status === 200) {
+            const toastStore = useToastStore();
+            toastStore.showToastNotification(
+              "Note Deleted",
+              "Your note has been deleted successfully!"
+            );
+          }
+        })
+        .catch((e) => {
+          this.checkSessionAndErrors(e);
+        });
+      this.isDisbursementsLoading = false;
+      return;
+    },
+
     async updateApplicationInsuredInfo() {
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
@@ -574,6 +675,52 @@ export const useApplicationStore = defineStore("application", {
             "Your session has expired. Please sign in again."
           );
           authStore.signOutUser();
+        }
+      } finally {
+        this.isLoading = false;
+      }
+    },
+
+    async createEndorsement(application_id, endorsementData) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+      const toastStore = useToastStore();
+
+      this.isLoading = true;
+
+      try {
+        const response = await axios.post(
+          `${import.meta.env.VITE_PAVO_API_URL}/api/v1/admin/applications/${application_id}/endorsement`,
+          endorsementData,
+          {
+            headers: {
+              Authorization: `Bearer ${authToken}`,
+            },
+          }
+        );
+
+        if (response.status === 200 || response.status === 201) {
+          toastStore.showToastNotification(
+            "Endorsement Created",
+            "The endorsement was created successfully.",
+            "success"
+          );
+          return response.data;
+        }
+      } catch (e) {
+        if (e.response?.status === 401) {
+          toastStore.showToastNotification(
+            "Session Expired",
+            "Your session has expired. Please sign in again.",
+            "error"
+          );
+          authStore.signOutUser();
+        } else {
+          toastStore.showToastNotification(
+            "Endorsement Error",
+            e?.response?.data?.detail || "An unexpected error occurred.",
+            "error"
+          );
         }
       } finally {
         this.isLoading = false;

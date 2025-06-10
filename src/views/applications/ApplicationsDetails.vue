@@ -4,11 +4,13 @@ import { ref, onBeforeMount, computed } from "vue";
 import { useApplicationStore } from "../../stores/applicationStore";
 import { usePaymentStore } from "../../stores/paymentStore";
 import { useToastStore } from "../../stores/toastStore";
+import { useLineOfBusinessStore } from "../../stores/lineOfBusinessStore";
 import Policies from "../../components/Applications/Policies.vue";
 import Endorsements from "../../components/Applications/Endorsements.vue";
 import Quotes from "../../components/Applications/Quote.vue";
 import Payments from "../../components/Applications/Payments.vue";
 import Notes from "../../components/Applications/Notes.vue"
+import Disbursements from "../../components/Applications/Disbursements.vue";
 import MainLoader from "../../components/Loader/MainLoader.vue";
 import GenericLoader from "../../components/Loader/GenericLoader.vue";
 import Files from "../../components/Applications/Files.vue";
@@ -19,6 +21,7 @@ import UpdateStatusPopup from "../../components/popup/UpdateStatusPopup.vue";
 
 const applicationStore = useApplicationStore();
 const paymentStore = usePaymentStore()
+const lobStore = useLineOfBusinessStore()
 const route = useRoute();
 const toastStore = useToastStore();
 const id = route.params.id;
@@ -42,6 +45,7 @@ onBeforeMount(async () => {
   try {
     isLoading.value = true;
     await applicationStore.fetchApplicationDetails(id);
+    await lobStore.fetchLobs()
     await paymentStore.getPayments(id)
   } catch (error) {
     const toastStore = useToastStore();
@@ -57,7 +61,7 @@ onBeforeMount(async () => {
 const reloadData = async () => {
   try {
     isLoading.value = true;
-    // await applicationStore.fetchApplicationDetails(id);
+    await applicationStore.fetchApplicationDetails(id);
     await paymentStore.getPayments(id)
   } catch (error) {
     const toastStore = useToastStore();
@@ -414,8 +418,13 @@ document.addEventListener("keydown", (event) => {
               </CNavLink>
             </CNavItem>
             <CNavItem>
-              <CNavLink href="javascript:void(0);" :active="tabPaneActiveKey === 5" @click="tabPaneActiveKey = 5">
+              <CNavLink href="javascript:void(0);" :active="tabPaneActiveKey === 6" @click="tabPaneActiveKey = 6">
                 Files
+              </CNavLink>
+            </CNavItem>
+              <CNavItem>
+              <CNavLink href="javascript:void(0);" :active="tabPaneActiveKey === 7" @click="tabPaneActiveKey = 7">
+                Disbursements
               </CNavLink>
             </CNavItem>
           </CNav>
@@ -432,7 +441,8 @@ document.addEventListener("keydown", (event) => {
 
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 3">
               <!-- <h2>Policies</h2> -->
-              <Endorsements :endorsements="applicationDetails.endorsements" />
+              <Endorsements :endorsements="applicationDetails.endorsements" :policies="applicationDetails.policies"
+                :appId="id" :status="applicationDetails.applicationStatus" @endorsements-update="reloadData"/>
             </CTabPane>
 
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 4">
@@ -442,9 +452,13 @@ document.addEventListener("keydown", (event) => {
               <!-- Payments -->
               <Payments :applicationId="id" @payment-updated="reloadData" />
             </CTabPane>
-            <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 5">
+            <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 6">
               <!-- Files -->
               <Files :fileData="applicationDetails.file" :applicationId="id" />
+            </CTabPane>
+            <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 7">
+              <!-- Disbursements -->
+              <Disbursements :fileData="applicationDetails.file" :applicationId="id" :policies="applicationDetails.policies" :endorsements="applicationDetails.endorsements" />
             </CTabPane>
           </CTabContent>
         </CCol>
