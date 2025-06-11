@@ -30,60 +30,43 @@ const props = defineProps({
 const refreshQuote = async (quoteInfo) => {
   try {
     updateLoading.value = true
+    let quoteId 
+    if (quoteInfo.newId ) {
+      quoteId = quoteInfo.newId
+    } else {
+      quoteId = quoteInfo.quoteId
+    }
 
-    const response = await applicationStore.refreshQuote(quoteInfo.quoteUid, quoteInfo.quoteId);
+    const response = await applicationStore.refreshQuote(quoteInfo.quoteUid, quoteId);
 
     if (response && response.status === 200) {
       const updatedQuote = response.data;
       const quoteIndex = props.quotes.findIndex(quote => quote.quoteUid === quoteInfo.quoteUid);
+      updateLoading.value = false
+      if (quoteInfo.newId) {
+        editQuoteid.value[quoteInfo.quoteId] = false;
+        delete quoteInfo.newId;
+      }
 
       if (quoteIndex !== -1) {
         props.quotes[quoteIndex] = { ...props.quotes[quoteIndex], ...updatedQuote };
         toastStore.showToastNotification("Quote refreshed successfully");
       }
-      updateLoading.value = false
+      
     } else {
       toastStore.showToastNotification("Failed to refresh quote");
-      updateLoading.value = false
-    }
-  } catch (error) {
-    console.error("Error refreshing quote:", error);
-    toastStore.showToastNotification("Error refreshing quote");
-    updateLoading.value = false
-  }
-};
-
-
-
-const addNewIdrefreshQuote = async (quoteInfo) => {
-  try {
-    updateLoading.value = true
-
-    const response = await applicationStore.refreshQuote(quoteInfo.quoteUid, quoteInfo.newId);
-
-    if (response && response.status === 200) {
-      const updatedQuote = response.data;
-      const quoteIndex = props.quotes.findIndex(quote => quote.quoteUid === quoteInfo.quoteUid);
       updateLoading.value = false
       editQuoteid.value[quoteInfo.quoteId] = false;
       delete quoteInfo.newId;
-
-      if (quoteIndex !== -1) {
-        props.quotes[quoteIndex] = { ...props.quotes[quoteIndex], ...updatedQuote };
-        toastStore.showToastNotification("Quote refreshed successfully");
-      }
-    } else {
-      updateLoading.value = false
-      toastStore.showToastNotification("Failed to refresh quote");
     }
   } catch (error) {
-    updateLoading.value = false
     console.error("Error refreshing quote:", error);
     toastStore.showToastNotification("Error refreshing quote");
+    updateLoading.value = false
+    editQuoteid.value[quoteInfo.quoteId] = false;
+    delete quoteInfo.newId;
   }
 };
-
-
 
 // Function to check if the quoteUrl is valid
 const isValidUrl = (url) => {
@@ -264,7 +247,7 @@ const updateQuoteStatus = async (uid) => {
                       size="sm" 
                       class="me-2" 
                       :disabled="!quote.newId" 
-                      @click="addNewIdrefreshQuote(quote)">
+                      @click="refreshQuote(quote)">
                     Save
                     </CButton>
                     <CButton color="danger" size="sm" @click="cancelEditQuote(quote)">

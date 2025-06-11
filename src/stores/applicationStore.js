@@ -823,10 +823,7 @@ export const useApplicationStore = defineStore("application", {
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
       let isLoading = true;
-
       const bodyData = {"quote_id": quoteId};
-
-
 
       try {
         const res = await axios.post(
