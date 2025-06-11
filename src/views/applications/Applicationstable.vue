@@ -149,6 +149,10 @@ const getBadgeClass = (status) => {
 function handleDetails(application_uid) {
   const routeData = router.resolve({ name: "Applications Details", params: { application_uid } });
   window.open(routeData.href, "_blank");
+// Opens application details by application_uid in a separate page
+function handleDetails(application_uid) {
+  const routeData = router.resolve({ name: "Applications Details", params: { application_uid } });
+  window.open(routeData.href, "_blank");
 }
 
 const hideInsuredDropdown = () => {
@@ -162,6 +166,53 @@ const hideAgencyDropdown = () => {
     agencyNameSuggestions.value = [];
   }, 200);
 };
+// Computed function in Vue.js transforms the filter Applications list 
+// to prepare a new array with cleaner and more presentable data for UI 
+const preparedApplications = computed(() => {
+  return filteredApplications.value.map(app => {
+    let externalIdsObj = null;
+    if (app.externalIdentifiers) {
+      try {
+        externalIdsObj = JSON.parse(app.externalIdentifiers.replace(/'/g, '"'));
+      } catch (e) {
+        console.error("Error parsing externalIdentifiers:", e);
+      }
+    }
+    
+    const statusTxt = getStatusText(app.status);
+    
+    let selectedQuotesDisplay;
+    if (statusTxt === 'Select Quote' || statusTxt === 'created') {
+      selectedQuotesDisplay = app.selectedQuotes;
+    } else if (externalIdsObj) {
+      if (externalIdsObj.AccountNumber) {
+        selectedQuotesDisplay = `AN: ${externalIdsObj.AccountNumber}`;
+      } else if (externalIdsObj.QuoteNumber) {
+        selectedQuotesDisplay = `QN: ${externalIdsObj.QuoteNumber}`;
+      } else {
+        selectedQuotesDisplay = app.selectedQuotes;
+      }
+    } else {
+      selectedQuotesDisplay = app.selectedQuotes;
+    }
+
+    return {
+      id: app.id,
+      uid: app.uid,
+      insuredName: app.insured.name,
+      agencyName: app.agency.name,
+      agentEmail: app.brokerEmail,
+      companyName: (statusTxt === 'Select Quote') ? 'None' : app.financeCompany,
+      selectedQuotes: selectedQuotesDisplay,
+      status: statusTxt,
+      createdAt: new Date(app.createdAt).toLocaleDateString('en-US', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC'
+      }).replace(',', ''),
+    };
+  });
+});
+
 // Computed function in Vue.js transforms the filter Applications list 
 // to prepare a new array with cleaner and more presentable data for UI 
 const preparedApplications = computed(() => {
@@ -298,6 +349,7 @@ const preparedApplications = computed(() => {
     <template #actions="{ item }">
       <td class="py-2 text-center">
         <CButton color="primary" variant="outline" square size="sm" @click="handleDetails(item.uid)">
+        <CButton color="primary" variant="outline" square size="sm" @click="handleDetails(item.uid)">
           Details
         </CButton>
       </td>
@@ -326,6 +378,25 @@ const preparedApplications = computed(() => {
 .dropdown-item:hover {
   background: #f0f0f0;
 }
+
+.text-nowrap {
+  white-space: nowrap !important;
+}
+
+th {
+  white-space: nowrap !important;
+  vertical-align: middle;
+}
+
+th > div.d-inline {
+  display: inline-block;
+}
+
+::v-deep thead th {
+  text-align: center !important;
+  vertical-align: middle !important;
+}
+
 
 .text-nowrap {
   white-space: nowrap !important;
