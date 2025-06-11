@@ -234,14 +234,14 @@ export const usePaymentStore = defineStore("payments", {
     async getPaymentsByUid(application_uid) {
       const { authToken, authStore, toastStore } = this.getCommonStores();
       this.isLoading = true;
-
+      
       try {
         const response = await axios.get(
           `${
             import.meta.env.VITE_PAVO_API_URL
           }/api/v1/admin/payments/details/${application_uid}`,
           { headers: { Authorization: `Bearer ${authToken}` } }
-        );
+        );        
 
         if (response?.status === 200) {
           this.paymentDetails = response.data;

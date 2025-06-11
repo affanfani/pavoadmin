@@ -432,7 +432,7 @@ export const useApplicationStore = defineStore("application", {
     async getNotes(appUid) {
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
-    
+      
       this.isNotesLoading = true;
       await axios
         .get(
@@ -527,7 +527,7 @@ export const useApplicationStore = defineStore("application", {
     async getDisbursements(appUid) {
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
-    
+      
       this.isDisbursementsLoading = true;
       await axios
         .get(

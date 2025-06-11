@@ -3,6 +3,7 @@ import { ref, onBeforeMount, computed, watch } from "vue";
 import { useApplicationStore } from "../../stores/applicationStore";
 import { useToastStore } from "../../stores/toastStore";
 import { useRouter } from "vue-router";
+import { cibMaxcdn } from "@coreui/icons";
 
 const router = useRouter();
 const applicationStore = useApplicationStore();
@@ -98,13 +99,13 @@ watch(agencyNameInput, (newValue) => {
 });
 
 const columns = [
-  { key: 'status', label: 'Status', filter: false, _style: {width: '10%' }},
-  { key: 'insuredName', label: 'Insured Name', filter: true, _style: { width: '20%' }},
+  { key: 'status', label: 'Status', filter: false, _style: { width: '10%' }},
+  { key: 'insuredName', label: 'Insured Name', filter: true, _style: { width: '15%' }},
   { key: 'agencyName', label: 'Agency Name', filter: true, _style: { width: '20%' }},
-  { key: 'agentEmail', label: 'Agent Email', filter: true, _style: {width: '5%'}},
-  { key: 'companyName', label: 'Finance Company', filter: false, _style: { width: '20%' }},
+  { key: 'agentEmail', label: 'Agent Email', filter: true, _style: {width: '15%'}},
+  { key: 'companyName', label: 'FC', filter: false, _style: { width: '10%' }},
   { key: 'selectedQuotes', label: 'Quotes', filter: false, _style: {width: '10%', minWidth: '100px', whiteSpace: 'nowrap' }},
-  { key: 'createdAt', label: 'Signup Date', filter: false, _style: {width: '10%' }},
+  { key: 'createdAt', label: 'Signup Date', filter: false, _style: {width: '15%' }},
   { key: 'actions', label: '', filter: false, _style: {width: '5%' }, sorter: false},
 ];
 
@@ -250,8 +251,7 @@ const preparedApplications = computed(() => {
 
   </div>
   <CSmartTable
-    :columns="columns"
-    class="text-nowrap"
+    :columns="columns" 
     :items="preparedApplications"
     :itemsPerPage="20"
     itemsPerPageSelect
@@ -262,7 +262,11 @@ const preparedApplications = computed(() => {
     :tableProps="{ striped: true, hover: true, responsive: true }"
     :loading="isLoading"
     :tableBodyProps="{ className: 'align-middle text-center' }"
-  >
+  >    
+    <template>
+      <span class="text-nowrap">Insured Name</span>
+    </template>
+
     <template>
       <span class="text-nowrap">Quotes</span>
     </template>
@@ -272,6 +276,18 @@ const preparedApplications = computed(() => {
         {{ item.selectedQuotes }}
       </td>
     </template>
+        
+    <template #insuredName="{ item }">
+      <td style="max-width: 180px; white-space: normal; word-break: break-word;">
+        {{ item.insuredName }}
+      </td>
+    </template>
+
+    <template #agencyName="{ item }">
+      <td style="max-width: 180px; white-space: normal; word-break: break-word;">
+        {{ item.agencyName }}
+      </td>
+    </template>     
 
     <template #status="{ item }">
       <td>
