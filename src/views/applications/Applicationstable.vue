@@ -99,12 +99,12 @@ watch(agencyNameInput, (newValue) => {
 });
 
 const columns = [
-  { key: 'status', label: 'Status', filter: false, _style: { width: '10%' }},
+  { key: 'status', label: 'Status', filter: false, _style: { width: '8%' }},
   { key: 'insuredName', label: 'Insured Name', filter: true, _style: { width: '18%' }},
   { key: 'agencyName', label: 'Agency Name', filter: true, _style: { width: '18%' }},
   { key: 'agentEmail', label: 'Agent Email', filter: true, _style: {width: '20%'}},
   { key: 'companyName', label: 'FC', filter: false, _style: { width: '5%' }},
-  { key: 'selectedQuotes', label: 'Quotes', filter: false, _style: {width: '10%', minWidth: '100px', whiteSpace: 'nowrap' }},
+  { key: 'selectedQuotes', label: 'Quotes', filter: false, _style: {width: '11%', minWidth: '100px', whiteSpace: 'nowrap' }},
   { key: 'createdAt', label: 'Signup Date', filter: false, _style: {width: '15%' }},
   { key: 'actions', label: '', filter: false, _style: {width: '5%' }, sorter: false},
 ];
