@@ -100,10 +100,10 @@ watch(agencyNameInput, (newValue) => {
 
 const columns = [
   { key: 'status', label: 'Status', filter: false, _style: { width: '10%' }},
-  { key: 'insuredName', label: 'Insured Name', filter: true, _style: { width: '15%' }},
-  { key: 'agencyName', label: 'Agency Name', filter: true, _style: { width: '20%' }},
-  { key: 'agentEmail', label: 'Agent Email', filter: true, _style: {width: '15%'}},
-  { key: 'companyName', label: 'FC', filter: false, _style: { width: '10%' }},
+  { key: 'insuredName', label: 'Insured Name', filter: true, _style: { width: '18%' }},
+  { key: 'agencyName', label: 'Agency Name', filter: true, _style: { width: '18%' }},
+  { key: 'agentEmail', label: 'Agent Email', filter: true, _style: {width: '20%'}},
+  { key: 'companyName', label: 'FC', filter: false, _style: { width: '5%' }},
   { key: 'selectedQuotes', label: 'Quotes', filter: false, _style: {width: '10%', minWidth: '100px', whiteSpace: 'nowrap' }},
   { key: 'createdAt', label: 'Signup Date', filter: false, _style: {width: '15%' }},
   { key: 'actions', label: '', filter: false, _style: {width: '5%' }, sorter: false},
@@ -147,7 +147,7 @@ const getBadgeClass = (status) => {
 };
 
 // Opens application details by application_uid in a separate page
-function handleDetails(application_uid) {
+const handleDetails = (application_uid) => {
   const routeData = router.resolve({ name: "Applications Details", params: { application_uid } });
   window.open(routeData.href, "_blank");
 }
@@ -199,7 +199,7 @@ const preparedApplications = computed(() => {
       insuredName: app.insured.name,
       agencyName: app.agency.name,
       agentEmail: app.brokerEmail,
-      companyName: (statusTxt === 'Select Quote') ? 'None' : app.financeCompany,
+      companyName: (statusTxt === 'Select Quote') ? 'None' : shortenFinanceCompanyName(app.financeCompany),
       selectedQuotes: selectedQuotesDisplay,
       status: statusTxt,
       createdAt: new Date(app.createdAt).toLocaleDateString('en-US', {
@@ -209,6 +209,17 @@ const preparedApplications = computed(() => {
     };
   });
 });
+
+const shortenFinanceCompanyName = (name) => {
+  if (!name) return 'None';
+  const normalized = name.toLowerCase();
+  if (normalized.includes('capital')) return 'Capital';
+  if (normalized.includes('agile')) return 'Agile';
+  if (normalized.includes('first')) return 'FIRST';
+  if (normalized.includes('stetson')) return 'Stetson';
+  return name;
+}
+
 </script>
 
 <template>
