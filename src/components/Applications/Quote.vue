@@ -15,6 +15,8 @@ const selectedQuote = ref(null);
 const status = ref('');
 const updateLoading = ref(false)
 const id = route.params.id;
+const editQuoteid = ref({});
+
 
 import { formatCurrency } from "@/utils/format";
 const props = defineProps({
@@ -23,6 +25,48 @@ const props = defineProps({
     required: true,
   },
 });
+
+
+const refreshQuote = async (quoteInfo) => {
+  try {
+    updateLoading.value = true
+    let quoteId 
+    if (quoteInfo.newId ) {
+      quoteId = quoteInfo.newId
+    } else {
+      quoteId = quoteInfo.quoteId
+    }
+
+    const response = await applicationStore.refreshQuote(quoteInfo.quoteUid, quoteId);
+
+    if (response && response.status === 200) {
+      const updatedQuote = response.data;
+      const quoteIndex = props.quotes.findIndex(quote => quote.quoteUid === quoteInfo.quoteUid);
+      updateLoading.value = false
+      if (quoteInfo.newId) {
+        editQuoteid.value[quoteInfo.quoteId] = false;
+        delete quoteInfo.newId;
+      }
+
+      if (quoteIndex !== -1) {
+        props.quotes[quoteIndex] = { ...props.quotes[quoteIndex], ...updatedQuote };
+        toastStore.showToastNotification("Quote refreshed successfully");
+      }
+      
+    } else {
+      toastStore.showToastNotification("Failed to refresh quote");
+      updateLoading.value = false
+      editQuoteid.value[quoteInfo.quoteId] = false;
+      delete quoteInfo.newId;
+    }
+  } catch (error) {
+    console.error("Error refreshing quote:", error);
+    toastStore.showToastNotification("Error refreshing quote");
+    updateLoading.value = false
+    editQuoteid.value[quoteInfo.quoteId] = false;
+    delete quoteInfo.newId;
+  }
+};
 
 // Function to check if the quoteUrl is valid
 const isValidUrl = (url) => {
@@ -67,6 +111,15 @@ const openModal = (quote) => {
   quoteUpdateConfirmationModal.value = false;
 };
 
+const editQuotefunc = (quote, index) => {
+  editQuoteid.value[quote.quoteId] = true;
+};
+
+const cancelEditQuote = (quote) => {
+  editQuoteid.value[quote.quoteId] = false;
+  delete quote.newId;
+};
+
 // Function to update the quote status
 const updateQuoteStatus = async (uid) => {
   try {
@@ -91,7 +144,12 @@ const updateQuoteStatus = async (uid) => {
 </script>
 
 <template>
-  <CContainer>
+  <CContainer v-if="updateLoading">
+    <GenericLoader loadingText="Updating status..." />
+  </CContainer>
+
+  <CContainer v-else >
+    
     <CRow v-if="quotes && quotes.length">
       <template v-for="status in ['accepted', 'selected', 'created']">
         <CCol v-for="(quote, index) in filteredQuotes(status)" :key="quote.quoteId" xs="12" md="6" lg="4" class="mb-4">
@@ -105,6 +163,15 @@ const updateQuoteStatus = async (uid) => {
                 <CListGroupItem>
                   <strong>Quote Number:</strong>
                   {{ JSON.parse(quote.externalIdentifiers.replace(/'/g, '"')).QuoteNumber }}
+                    <a @click="refreshQuote(quote)"
+                    v-if= "
+                    (
+                      quote.provider?.name === 'Agile Premium Finance'
+                    || quote.provider?.name === 'Capital Premium Financing' || quote.provider?.name === 'Stetson Insurance Funding'
+                    ||  quote.provider?.name === 'Siuprem'
+                    ) && (quote.status === 'accepted')" href="#" class="mx-2 text-decoration-underline">
+                    Get latest terms
+                    </a>
                 </CListGroupItem>
                 <!-- Status with Badge -->
                 <CListGroupItem>
@@ -150,11 +217,43 @@ const updateQuoteStatus = async (uid) => {
               </CListGroup>
             </CCardBody>
             <CCardFooter class="d-flex justify-content-between">
-              <CButton :href="isValidUrl(quote.quoteUrl) ? quote.quoteUrl : null" target="_blank" color="primary"
+              <CButton  :href="isValidUrl(quote.quoteUrl) ? quote.quoteUrl : null" target="_blank" color="primary"
                 :disabled="!isValidUrl(quote.quoteUrl)">
                 View Quote
               </CButton>
-              <span><strong>ID:</strong> {{ quote.quoteId }}</span>
+                <span v-if="!editQuoteid[quote.quoteId] && (
+                      quote.provider?.name === 'Agile Premium Finance'
+                    || quote.provider?.name === 'Capital Premium Financing' || quote.provider?.name === 'Stetson Insurance Funding'
+                    ||  quote.provider?.name === 'Siuprem'
+                    ) && (quote.status === 'accepted')" class="d-flex align-items-center" style="cursor: pointer;" @click="editQuotefunc(quote, index)">
+                  <CIcon icon="cilPencil" class="text-info ms-3" size="sm" /> 
+                  <strong>ID:</strong> {{ quote.quoteId }}
+                </span>
+                <div v-else-if="editQuoteid[quote.quoteId] && (
+                      quote.provider?.name === 'Agile Premium Finance'
+                    || quote.provider?.name === 'Capital Premium Financing' || quote.provider?.name === 'Stetson Insurance Funding'
+                    ||  quote.provider?.name === 'Siuprem'
+                    ) && (quote.status === 'accepted')" class="d-flex align-items-center">
+                    <CFormInput 
+                    :id="quote.quoteId"
+                    placeholder="Enter new ID" 
+                    class="me-2" 
+                    type="number"
+                    v-model="quote.newId"
+                    @input="(e) => { e.target.value = e.target.value.replace(/\D/g, '') }"
+                    />
+                    <CButton 
+                      color="success" 
+                      size="sm" 
+                      class="me-2" 
+                      :disabled="!quote.newId" 
+                      @click="refreshQuote(quote)">
+                    Save
+                    </CButton>
+                    <CButton color="danger" size="sm" @click="cancelEditQuote(quote)">
+                    Cancel
+                    </CButton>
+                </div>
             </CCardFooter>
           </CCard>
         </CCol>

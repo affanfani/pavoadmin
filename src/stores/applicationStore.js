@@ -865,6 +865,35 @@ export const useApplicationStore = defineStore("application", {
       this.customPaymentData = { ...this.customPaymentData, ...newData };
     },
 
+    async refreshQuote(quoteUid, quoteId) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+      let isLoading = true;
+      const bodyData = {"quote_id": quoteId};
+
+      try {
+        const res = await axios.post(
+          `${
+            import.meta.env.VITE_PAVO_API_URL
+          }/api/v2/admin/applications/${quoteUid}/refresh-quote`,
+          bodyData,
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        );
+
+        if (res.status === 200) {
+          return res;
+        }
+      } catch (e) {
+        console.error("Upload failed", e.response?.data || e.message);
+      } finally {
+        isLoading = false;
+      }
+    },
+
   },
 
   getters: {
