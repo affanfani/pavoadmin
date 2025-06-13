@@ -78,7 +78,7 @@ const router = createRouter({
               component: Applications, 
             },
             {
-              path: ":id", 
+              path: ":application_uid", 
               name: "Applications Details",
               component: ApplicationsDetails 
             }

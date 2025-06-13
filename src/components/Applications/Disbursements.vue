@@ -35,7 +35,7 @@ const props = defineProps({
 
 const applicationStore = useApplicationStore();
 const route = useRoute();
-const appUid = computed(() => route.params.id);
+const appUid = computed(() => route.params.application_uid);
 
 const applicationDisbursements = computed(() => applicationStore.applicationDisbursements);
 const isLoading = computed(() => applicationStore.isDisbursementsLoading);

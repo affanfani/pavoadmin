@@ -3,6 +3,7 @@ import { ref, onBeforeMount, computed, watch } from "vue";
 import { useApplicationStore } from "../../stores/applicationStore";
 import { useToastStore } from "../../stores/toastStore";
 import { useRouter } from "vue-router";
+import { cibMaxcdn } from "@coreui/icons";
 
 const router = useRouter();
 const applicationStore = useApplicationStore();
@@ -98,13 +99,14 @@ watch(agencyNameInput, (newValue) => {
 });
 
 const columns = [
-  { key: 'insuredName', label: 'Insured Name', filter: true, _style: { width: '20%' }},
-  { key: 'agencyName', label: 'Agency Name', filter: true, _style: { width: '20%' }},
-  {key: 'agentEmail', label: 'Agent Email', filter: true, _style: {width: '20%'}},
-  { key: 'selectedQuotes', label: 'Quotes', filter: false, _style: {width: '10%' }},
-  { key: 'status', label: 'Status', filter: false, _style: {width: '10%' }},
-  { key: 'createdAt', label: 'Signup Date', filter: false, _style: {width: '10%' }},
-  { key: 'actions', label: '', filter: false, _style: {width: '10%' }, sorter: false},
+  { key: 'status', label: 'Status', filter: false, _style: { width: '8%' }},
+  { key: 'insuredName', label: 'Insured Name', filter: true, _style: { width: '18%' }},
+  { key: 'agencyName', label: 'Agency Name', filter: true, _style: { width: '18%' }},
+  { key: 'agentEmail', label: 'Agent Email', filter: true, _style: {width: '20%'}},
+  { key: 'companyName', label: 'FC', filter: false, _style: { width: '5%' }},
+  { key: 'selectedQuotes', label: 'Quotes', filter: false, _style: {width: '11%', minWidth: '100px', whiteSpace: 'nowrap' }},
+  { key: 'createdAt', label: 'Signup Date', filter: false, _style: {width: '15%' }},
+  { key: 'actions', label: '', filter: false, _style: {width: '5%' }, sorter: false},
 ];
 
 const getStatusText = (status) => {
@@ -144,8 +146,10 @@ const getBadgeClass = (status) => {
   }
 };
 
-function handleDetails(id) {
-  router.push({ name:"Applications Details", params: { id } });
+// Opens application details by application_uid in a separate page
+const handleDetails = (application_uid) => {
+  const routeData = router.resolve({ name: "Applications Details", params: { application_uid } });
+  window.open(routeData.href, "_blank");
 }
 
 const hideInsuredDropdown = () => {
@@ -159,6 +163,63 @@ const hideAgencyDropdown = () => {
     agencyNameSuggestions.value = [];
   }, 200);
 };
+// Computed function in Vue.js transforms the filter Applications list 
+// to prepare a new array with cleaner and more presentable data for UI 
+const preparedApplications = computed(() => {
+  return filteredApplications.value.map(app => {
+    let externalIdsObj = null;
+    if (app.externalIdentifiers) {
+      try {
+        externalIdsObj = JSON.parse(app.externalIdentifiers.replace(/'/g, '"'));
+      } catch (e) {
+        console.error("Error parsing externalIdentifiers:", e);
+      }
+    }
+    
+    const statusTxt = getStatusText(app.status);
+    
+    let selectedQuotesDisplay;
+    if (statusTxt === 'Select Quote' || statusTxt === 'created') {
+      selectedQuotesDisplay = app.selectedQuotes;
+    } else if (externalIdsObj) {
+      if (externalIdsObj.AccountNumber) {
+        selectedQuotesDisplay = `AN: ${externalIdsObj.AccountNumber}`;
+      } else if (externalIdsObj.QuoteNumber) {
+        selectedQuotesDisplay = `QN: ${externalIdsObj.QuoteNumber}`;
+      } else {
+        selectedQuotesDisplay = app.selectedQuotes;
+      }
+    } else {
+      selectedQuotesDisplay = app.selectedQuotes;
+    }
+
+    return {
+      id: app.id,
+      uid: app.uid,
+      insuredName: app.insured.name,
+      agencyName: app.agency.name,
+      agentEmail: app.brokerEmail,
+      companyName: (statusTxt === 'Select Quote') ? 'None' : shortenFinanceCompanyName(app.financeCompany),
+      selectedQuotes: selectedQuotesDisplay,
+      status: statusTxt,
+      createdAt: new Date(app.createdAt).toLocaleDateString('en-US', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC'
+      }).replace(',', ''),
+    };
+  });
+});
+
+const shortenFinanceCompanyName = (name) => {
+  if (!name) return 'None';
+  const normalized = name.toLowerCase();
+  if (normalized.includes('capital')) return 'Capital';
+  if (normalized.includes('agile')) return 'Agile';
+  if (normalized.includes('first')) return 'FIRST';
+  if (normalized.includes('stetson')) return 'Stetson';
+  return name;
+}
+
 </script>
 
 <template>
@@ -200,23 +261,44 @@ const hideAgencyDropdown = () => {
     </div>
 
   </div>
-  <CSmartTable :columns="columns" :items="filteredApplications.map(app => ({
-      id: app.id,
-      uid: app.uid,
-      insuredName: app.insured.name,
-      agencyName: app.agency.name,
-      agentEmail: app.brokerEmail,
-      selectedQuotes: app.selectedQuotes,
-      status: getStatusText(app.status),
-      createdAt: new Date(app.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC'}).replace(',', '')
-    }))" :itemsPerPage="20" itemsPerPageSelect :itemsPerPageOptions="[20, 50, 100]" columnFilter columnSorter
-    pagination :tableProps="{
-      striped: true,
-      hover: true,
-      responsive: true,
-    }" :loading="isLoading" :tableBodyProps="{
-      className: 'align-middle text-center',
-    }">
+  <CSmartTable
+    :columns="columns" 
+    :items="preparedApplications"
+    :itemsPerPage="20"
+    itemsPerPageSelect
+    :itemsPerPageOptions="[20, 50, 100]"
+    columnFilter
+    columnSorter
+    pagination
+    :tableProps="{ striped: true, hover: true, responsive: true }"
+    :loading="isLoading"
+    :tableBodyProps="{ className: 'align-middle text-center' }"
+  >    
+    <template>
+      <span class="text-nowrap">Insured Name</span>
+    </template>
+
+    <template>
+      <span class="text-nowrap">Quotes</span>
+    </template>
+    
+    <template #selectedQuotes="{ item }">
+      <td class="text-center">
+        {{ item.selectedQuotes }}
+      </td>
+    </template>
+        
+    <template #insuredName="{ item }">
+      <td style="max-width: 180px; white-space: normal; word-break: break-word;">
+        {{ item.insuredName }}
+      </td>
+    </template>
+
+    <template #agencyName="{ item }">
+      <td style="max-width: 180px; white-space: normal; word-break: break-word;">
+        {{ item.agencyName }}
+      </td>
+    </template>     
 
     <template #status="{ item }">
       <td>
@@ -226,7 +308,7 @@ const hideAgencyDropdown = () => {
 
     <template #actions="{ item }">
       <td class="py-2 text-center">
-        <CButton color="primary" variant="outline" square size="sm" @click="handleDetails(item.id)">
+        <CButton color="primary" variant="outline" square size="sm" @click="handleDetails(item.uid)">
           Details
         </CButton>
       </td>
@@ -255,4 +337,41 @@ const hideAgencyDropdown = () => {
 .dropdown-item:hover {
   background: #f0f0f0;
 }
+
+.text-nowrap {
+  white-space: nowrap !important;
+}
+
+th {
+  white-space: nowrap !important;
+  vertical-align: middle;
+}
+
+th > div.d-inline {
+  display: inline-block;
+}
+
+::v-deep thead th {
+  text-align: center !important;
+  vertical-align: middle !important;
+}
+
+.text-nowrap {
+  white-space: nowrap !important;
+}
+
+th {
+  white-space: nowrap !important;
+  vertical-align: middle;
+}
+
+th > div.d-inline {
+  display: inline-block;
+}
+
+::v-deep thead th {
+  text-align: center !important;
+  vertical-align: middle !important;
+}
+
 </style>
