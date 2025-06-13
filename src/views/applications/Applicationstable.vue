@@ -66,15 +66,12 @@ const filteredApplications = computed(() => {
 
   return applicationStore.allApplications.filter(app => {
     const matchesUID = !filterValue || String(app.uid || '').toLowerCase().includes(filterValue);
-
-    // Aseguramos que selectedQuotes sea string
+   
     const selectedQuotesText = String(app.selectedQuotes || '').toLowerCase();
-
-    // Inicializamos como strings vacíos
+   
     let quoteNumber = '';
     let accountNumber = '';
-
-    // Parseamos externalIdentifiers si es posible
+    
     if (app.externalIdentifiers && typeof app.externalIdentifiers === 'string') {
       try {
         const externalIdsObj = JSON.parse(app.externalIdentifiers.replace(/'/g, '"'));
@@ -84,10 +81,12 @@ const filteredApplications = computed(() => {
         console.warn('Error parsing externalIdentifiers:', e);
       }
     }
-
+   
     const matchesQuote =
       !filterValue ||
       selectedQuotesText.includes(filterValue) ||
+      `qn: ${quoteNumber}`.includes(filterValue) ||
+      `an: ${accountNumber}`.includes(filterValue) ||
       quoteNumber.includes(filterValue) ||
       accountNumber.includes(filterValue);
 
