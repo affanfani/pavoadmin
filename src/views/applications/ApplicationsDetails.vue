@@ -40,11 +40,13 @@ const editedData = ref({
   email: "",
 });
 
+const applicationId = computed(() => applicationStore.applicationDetails.id);
+
 onBeforeMount(async () => {
   try {
     isLoading.value = true;
-    await applicationStore.fetchApplicationDetailsByUid(application_uid);
-    await lobStore.fetchLobs()
+    await applicationStore.fetchApplicationDetailsByUid(application_uid); 
+    await lobStore.fetchLobs();
     await paymentStore.getPaymentsByUid(application_uid);
   } catch (error) {
     const toastStore = useToastStore();
@@ -60,8 +62,8 @@ onBeforeMount(async () => {
 const reloadData = async () => {
   try {
     isLoading.value = true;
-    await applicationStore.fetchApplicationDetailsByUid(application_uid);
-    await paymentStore.getPaymentsByUid(application_uid);
+    await applicationStore.fetchApplicationDetailsByUid(application_uid);  
+    await paymentStore.getPaymentsByUid(application_uid);    
   } catch (error) {
     const toastStore = useToastStore();
     toastStore.showToastNotification(
@@ -431,7 +433,11 @@ document.addEventListener("keydown", (event) => {
           <CTabContent>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 1">
               <!-- <h2>Quotes</h2> -->
-              <Quotes :quotes="applicationDetails.quotes" />
+              <Quotes 
+                v-if="applicationId && applicationDetails.quotes"
+                :quotes="applicationDetails.quotes" 
+                :application-id="applicationId" 
+              />
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 2">
               <!-- <h2>Policies</h2> -->

@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from "vue";
+import { ref, onMounted, watch } from "vue";
 import { useToastStore } from "../../stores/toastStore";
 import { useApplicationStore } from "../../stores/applicationStore";
 import { useRoute } from "vue-router";
@@ -24,8 +24,19 @@ const props = defineProps({
     type: Array,
     required: true,
   },
+  applicationId: {
+    type: [String, Number],
+    required: true,
+  },
 });
 
+watch(
+  () => props.applicationId,
+  (newVal) => {
+    console.log("watch - applicationId cambió a:", newVal);
+  },
+  { immediate: true }
+);
 
 const refreshQuote = async (quoteInfo) => {
   try {
@@ -122,9 +133,10 @@ const cancelEditQuote = (quote) => {
 
 // Function to update the quote status
 const updateQuoteStatus = async (uid) => {
+  console.log('applicationId, uid y status son: ', props.applicationId, uid, status.value)
   try {
     updateLoading.value = true
-    const response = await applicationStore.updateQuoteStatus(id, uid, status.value);
+    const response = await applicationStore.updateQuoteStatus(props.applicationId, uid, status.value);
     if (response && response.status === 200) {
       const quoteToUpdate = props.quotes.find(quote => quote.quoteUid === uid);
       if (quoteToUpdate) {
