@@ -40,11 +40,13 @@ const editedData = ref({
   email: "",
 });
 
+const applicationId = computed(() => applicationStore.applicationDetails.id);
+
 onBeforeMount(async () => {
   try {
     isLoading.value = true;
-    await applicationStore.fetchApplicationDetailsByUid(application_uid);
-    await lobStore.fetchLobs()
+    await applicationStore.fetchApplicationDetailsByUid(application_uid); 
+    await lobStore.fetchLobs();
     await paymentStore.getPaymentsByUid(application_uid);
   } catch (error) {
     const toastStore = useToastStore();
@@ -60,8 +62,8 @@ onBeforeMount(async () => {
 const reloadData = async () => {
   try {
     isLoading.value = true;
-    await applicationStore.fetchApplicationDetailsByUid(application_uid);
-    await paymentStore.getPaymentsByUid(application_uid);
+    await applicationStore.fetchApplicationDetailsByUid(application_uid);  
+    await paymentStore.getPaymentsByUid(application_uid);    
   } catch (error) {
     const toastStore = useToastStore();
     toastStore.showToastNotification(
@@ -105,7 +107,7 @@ const getBadgeClass = (status) => {
 
 const handleActivation = async (accountNumber) => {
   try {
-    const response = await applicationStore.activateApplication(id, accountNumber);
+    const response = await applicationStore.activateApplication(applicationId.value, accountNumber);
     if (response.status === 200) {
       toastStore.showToastNotification("Success", "Application activated successfully!");
       showActivatePopup.value = false;
@@ -120,7 +122,7 @@ const handleActivation = async (accountNumber) => {
 // Method to handle updates from the child component
 const handleUpdate = async (newStatus) => {
   try {
-    const response = await applicationStore.updateApplicationStatus(id, newStatus);
+    const response = await applicationStore.updateApplicationStatus(applicationId.value, newStatus);
 
     if (response.status === 200) {
       toastStore.showToastNotification("Success", "Application status updated successfully!");
@@ -146,12 +148,12 @@ function handleConfirmation(isConfirmed) {
 // void application
 const voidingApplication = async () => {
   try {
-    console.log("Voiding application with ID:", id);
+    console.log("Voiding application with ID:", applicationId.value);
     console.log("Store methods:", Object.keys(applicationStore));
     // Call the voidApplication method from the store
     updateLoading.value = true
     const voidApp = applicationStore.voidApplication.bind(applicationStore);
-    const response = await voidApp(id);
+    const response = await voidApp(applicationId.value);
     console.log("Response from voidApplication:", response);
     if (response && response.status === 200) {
       toastStore.showToastNotification(
@@ -431,7 +433,11 @@ document.addEventListener("keydown", (event) => {
           <CTabContent>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 1">
               <!-- <h2>Quotes</h2> -->
-              <Quotes :quotes="applicationDetails.quotes" />
+              <Quotes 
+                v-if="applicationId && applicationDetails.quotes"
+                :quotes="applicationDetails.quotes" 
+                :application-id="applicationId" 
+              />
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 2">
               <!-- <h2>Policies</h2> -->
