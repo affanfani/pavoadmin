@@ -107,7 +107,7 @@ const getBadgeClass = (status) => {
 
 const handleActivation = async (accountNumber) => {
   try {
-    const response = await applicationStore.activateApplication(id, accountNumber);
+    const response = await applicationStore.activateApplication(applicationId.value, accountNumber);
     if (response.status === 200) {
       toastStore.showToastNotification("Success", "Application activated successfully!");
       showActivatePopup.value = false;
@@ -122,7 +122,7 @@ const handleActivation = async (accountNumber) => {
 // Method to handle updates from the child component
 const handleUpdate = async (newStatus) => {
   try {
-    const response = await applicationStore.updateApplicationStatus(id, newStatus);
+    const response = await applicationStore.updateApplicationStatus(applicationId.value, newStatus);
 
     if (response.status === 200) {
       toastStore.showToastNotification("Success", "Application status updated successfully!");
@@ -148,12 +148,12 @@ function handleConfirmation(isConfirmed) {
 // void application
 const voidingApplication = async () => {
   try {
-    console.log("Voiding application with ID:", id);
+    console.log("Voiding application with ID:", applicationId.value);
     console.log("Store methods:", Object.keys(applicationStore));
     // Call the voidApplication method from the store
     updateLoading.value = true
     const voidApp = applicationStore.voidApplication.bind(applicationStore);
-    const response = await voidApp(id);
+    const response = await voidApp(applicationId.value);
     console.log("Response from voidApplication:", response);
     if (response && response.status === 200) {
       toastStore.showToastNotification(
