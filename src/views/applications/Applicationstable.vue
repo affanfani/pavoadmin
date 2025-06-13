@@ -62,13 +62,40 @@ const getAgencyNameSuggestions = () => {
 
 // Filter applications only when a value is selected
 const filteredApplications = computed(() => {
+  const filterValue = tableFilterValue.value?.toLowerCase();
+
   return applicationStore.allApplications.filter(app => {
-    const matchesUID = !tableFilterValue.value || app.uid.toLowerCase().includes(tableFilterValue.value.toLowerCase());
-    const matchesInsured = !insuredNameFilter.value || app.insured.name === insuredNameFilter.value;
-    const matchesAgency = !agencyNameFilter.value || app.agency.name === agencyNameFilter.value;
+    const matchesUID = !filterValue || String(app.uid || '').toLowerCase().includes(filterValue);
+
+    // Aseguramos que selectedQuotes sea string
+    const selectedQuotesText = String(app.selectedQuotes || '').toLowerCase();
+
+    // Inicializamos como strings vacíos
+    let quoteNumber = '';
+    let accountNumber = '';
+
+    // Parseamos externalIdentifiers si es posible
+    if (app.externalIdentifiers && typeof app.externalIdentifiers === 'string') {
+      try {
+        const externalIdsObj = JSON.parse(app.externalIdentifiers.replace(/'/g, '"'));
+        quoteNumber = String(externalIdsObj?.QuoteNumber || '').toLowerCase();
+        accountNumber = String(externalIdsObj?.AccountNumber || externalIdsObj?.import_id || '').toLowerCase();
+      } catch (e) {
+        console.warn('Error parsing externalIdentifiers:', e);
+      }
+    }
+
+    const matchesQuote =
+      !filterValue ||
+      selectedQuotesText.includes(filterValue) ||
+      quoteNumber.includes(filterValue) ||
+      accountNumber.includes(filterValue);
+
+    const matchesInsured = !insuredNameFilter.value || app.insured?.name === insuredNameFilter.value;
+    const matchesAgency = !agencyNameFilter.value || app.agency?.name === agencyNameFilter.value;
     const matchesStatus = !selectedStatus.value || getStatusText(app.status) === selectedStatus.value;
 
-    return matchesUID && matchesInsured && matchesAgency && matchesStatus;
+    return (matchesUID || matchesQuote) && matchesInsured && matchesAgency && matchesStatus;
   });
 });
 
@@ -224,8 +251,8 @@ const shortenFinanceCompanyName = (name) => {
 
 <template>
   <div class="my-2">
-    <CFormInput class="w-25 d-flex " v-model="tableFilterValue" placeholder="Filter by UID"
-      aria-label="Filter by UID" />
+    <CFormInput class="w-25 d-flex " v-model="tableFilterValue" placeholder="Filter by UID, Quote # or Account #"
+      aria-label="Filter by UID, Quote # or Account #" />
   </div>
   <div class="my-2 d-flex gap-3">
     <!-- Insured Name Filter -->
