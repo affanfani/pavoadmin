@@ -171,9 +171,12 @@ watch(() => paymentDetails.value.amount, (newVal) => {
 });
 </script> 
 <template>
- <CRow v-if="paymentData == null">
+  <CRow v-if="paymentData == null">
     <CCol lg-12 class="w-100">
       <CAlert color="info">No Payments available</CAlert>
+      <div class="d-flex justify-content-end">
+        <CButton class="btn btn-primary mb-2" @click="openAddPaymentModal">Add Payment</CButton>
+      </div>  
     </CCol>
   </CRow>
   <CRow v-else class="g-0 w-100">
