@@ -34,7 +34,7 @@ const props = defineProps({
 watch(
   () => props.applicationId,
   (newVal) => {
-    console.log("watch - applicationId cambió a:", newVal);
+    console.log("watch - applicationId changed to:", newVal);
   },
   { immediate: true }
 );
@@ -133,8 +133,7 @@ const cancelEditQuote = (quote) => {
 };
 
 // Function to update the quote status
-const updateQuoteStatus = async (uid) => {
-  console.log('applicationId, uid y status son: ', props.applicationId, uid, status.value)
+const updateQuoteStatus = async (uid) => {  
   try {
     updateLoading.value = true
     const response = await applicationStore.updateQuoteStatus(props.applicationId, uid, status.value);
