@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { useApplicationStore } from '../../stores/applicationStore';
 import { useToastStore } from '../../stores/toastStore';
 
@@ -12,10 +12,30 @@ const props = defineProps({
     default: () => [],
   },
   applicationId: {
-    type: String,
-  }
+    type: [String, Number],
+    required: true,
+  },
 });
 
+watch(
+  () => props.fileData,
+  (newVal) => {
+    if (newVal.length) {
+      console.log("Files arrived, first URL:", newVal[0]?.url);
+    } else {
+      console.log("fileData is empty");
+    }
+  },
+  { immediate: true, deep: true }
+);
+
+watch(
+  () => props.applicationId,
+  (newVal) => {
+    console.log("watch - applicationId in Files changed to:", newVal);
+  },
+  { immediate: true }
+);
 // File type options
 const fileTypeOptions = [
   'Signed PFA',

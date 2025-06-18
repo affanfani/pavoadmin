@@ -446,8 +446,11 @@ document.addEventListener("keydown", (event) => {
 
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 3">
               <!-- <h2>Policies</h2> -->
-              <Endorsements :endorsements="applicationDetails.endorsements" :policies="applicationDetails.policies"
-                :appId="id" :status="applicationDetails.applicationStatus" @endorsements-update="reloadData"/>
+              <Endorsements 
+                :endorsements="applicationDetails.endorsements" 
+                :policies="applicationDetails.policies"
+                :appId="applicationId" 
+                :status="applicationDetails.applicationStatus" @endorsements-update="reloadData"/>
             </CTabPane>
 
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 4">
@@ -455,15 +458,25 @@ document.addEventListener("keydown", (event) => {
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 5">
               <!-- Payments -->
-              <Payments :applicationId="id" @payment-updated="reloadData" />
+              <Payments 
+                v-if="applicationId"
+                :applicationId="applicationId" @payment-updated="reloadData" />
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 6">
               <!-- Files -->
-              <Files :fileData="applicationDetails.file" :applicationId="id" />
+              <Files 
+                v-if="applicationId && applicationDetails.file"
+                :fileData="applicationDetails.file" 
+                :applicationId="applicationId" />
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 7">
               <!-- Disbursements -->
-              <Disbursements :fileData="applicationDetails.file" :applicationId="id" :policies="applicationDetails.policies" :endorsements="applicationDetails.endorsements" />
+              <Disbursements 
+                v-if="applicationId"  
+                :fileData="applicationDetails.file" 
+                :applicationId="applicationId" 
+                :policies="applicationDetails.policies" 
+                :endorsements="applicationDetails.endorsements" />
             </CTabPane>
           </CTabContent>
         </CCol>
