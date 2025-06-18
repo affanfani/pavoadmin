@@ -254,7 +254,7 @@ const shortenFinanceCompanyName = (name) => {
 
 <template>
   <div class="my-2">
-    <CFormInput class="w-25 d-flex " v-model="tableFilterValue" placeholder="Filter by UID, Quote #, Account # or Quote ID"
+    <CFormInput class="w-25 d-flex " v-model="tableFilterValue" placeholder="Filter by UID, Quote # or ID, or Account #"
       aria-label="Filter by UID, Quote #, Account # or Quote ID" />
   </div>
   <div class="my-2 d-flex gap-3">
