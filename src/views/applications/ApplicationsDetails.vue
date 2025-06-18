@@ -446,8 +446,11 @@ document.addEventListener("keydown", (event) => {
 
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 3">
               <!-- <h2>Policies</h2> -->
-              <Endorsements :endorsements="applicationDetails.endorsements" :policies="applicationDetails.policies"
-                :appId="id" :status="applicationDetails.applicationStatus" @endorsements-update="reloadData"/>
+              <Endorsements 
+                :endorsements="applicationDetails.endorsements" 
+                :policies="applicationDetails.policies"
+                :appId="applicationId" 
+                :status="applicationDetails.applicationStatus" @endorsements-update="reloadData"/>
             </CTabPane>
 
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 4">
