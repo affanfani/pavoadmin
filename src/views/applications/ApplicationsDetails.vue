@@ -47,7 +47,7 @@ onBeforeMount(async () => {
     isLoading.value = true;
     await applicationStore.fetchApplicationDetailsByUid(application_uid); 
     await lobStore.fetchLobs();
-    await paymentStore.getPaymentsByUid(application_uid);
+    await paymentStore.getPayments(applicationId.value);
   } catch (error) {
     const toastStore = useToastStore();
     toastStore.showToastNotification(
@@ -62,8 +62,8 @@ onBeforeMount(async () => {
 const reloadData = async () => {
   try {
     isLoading.value = true;
-    await applicationStore.fetchApplicationDetailsByUid(application_uid);  
-    await paymentStore.getPaymentsByUid(application_uid);    
+    await applicationStore.fetchApplicationDetailsByUid(application_uid);
+    await paymentStore.getPayments(applicationId.value);    
   } catch (error) {
     const toastStore = useToastStore();
     toastStore.showToastNotification(

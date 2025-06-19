@@ -37,7 +37,7 @@ console.log(currentTimeUTC);
 // Computed payment data
 const paymentData = computed(() => paymentStore.getApplicationPaymentData);
 const paymentDetailse = computed(() => paymentStore.getPaymentsDetails);
-console.log (paymentDetailse.value, "the payment details")
+
 const customPaymentData = computed(() => paymentStore.getApplicationCustomPaymentData);
 
 const endorsements = computed(() => {
