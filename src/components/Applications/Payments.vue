@@ -313,7 +313,7 @@ watch(() => paymentDetails.value.amount, (newVal) => {
                 No more payments due.
               </p>
             </div>
-            <div class="text-center"
+            <!--<div class="text-center"
               v-else-if="(paymentData.status === 'activated' || paymentData.status === 'latePayment' || paymentData.status === 'intentToCancel') && paymentData.payment_details.autopay">
               <div class="mb-3 heading">
                 Amount Due
@@ -323,7 +323,7 @@ watch(() => paymentDetails.value.amount, (newVal) => {
               <h3 v-else>{{
                 formatCurrency(paymentData.payment_details.amount) }}</h3>
               <p><b>Due Date: {{ new Date(paymentData.monthlyDueDate).toLocaleDateString("en-US") }}</b></p>
-            </div>
+            </div>-->
           </div>
         </CCardBody>
       </CCard>

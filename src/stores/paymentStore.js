@@ -230,6 +230,37 @@ export const usePaymentStore = defineStore("payments", {
     updateCustomPaymentData(newData) {
       this.customPaymentData = { ...this.customPaymentData, ...newData };
     },
+    // Get payments by application_id
+    async getPaymentsByUid(application_uid) {
+      const { authToken, authStore, toastStore } = this.getCommonStores();
+      this.isLoading = true;
+      
+      try {
+        const response = await axios.get(
+          `${
+            import.meta.env.VITE_PAVO_API_URL
+          }/api/v1/admin/payments/details/${application_uid}`,
+          { headers: { Authorization: `Bearer ${authToken}` } }
+        );        
+
+        if (response?.status === 200) {
+          this.paymentDetails = response.data;
+          this.paymentData = response.data.paymentData;
+          this.customPaymentData = response.data.paymentData;
+
+          const calculated = this.calculateAmountsData(
+            response?.data.paymentData?.payment_details?.amounts_due,
+            response?.data?.paymentData.status
+          );
+          this.updateCustomPaymentData(calculated);
+          this.updatePaymentData(calculated);
+        }
+      } catch (error) {
+        this.handleApiError(error, toastStore, authStore);
+      } finally {
+        this.isLoading = false;
+      }
+    },
   },
 
   getters: {

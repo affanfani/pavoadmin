@@ -26,6 +26,15 @@ const props = defineProps({
     required: true
   }
 });
+
+watch(
+  () => props.appId,
+  (newVal) => {
+    console.log("watch - appId in Endorsements changed to:", newVal);
+  },
+  { immediate: true }
+);
+
 const emit = defineEmits(['endorsements-update']);
 const showModel = ref(false)
 const isLoading = ref(false)

@@ -5,7 +5,7 @@ import { useRoute } from "vue-router";
 
 const applicationStore = useApplicationStore();
 const route = useRoute();
-const appUid = computed(() => route.params.id);
+const appUid = computed(() => route.params.application_uid);
 
 // application_notes data from the store
 const applicationNotes = computed(() => applicationStore.applicationNotes);

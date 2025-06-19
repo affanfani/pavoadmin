@@ -432,7 +432,7 @@ export const useApplicationStore = defineStore("application", {
     async getNotes(appUid) {
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
-    
+      
       this.isNotesLoading = true;
       await axios
         .get(
@@ -527,7 +527,7 @@ export const useApplicationStore = defineStore("application", {
     async getDisbursements(appUid) {
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
-    
+      
       this.isDisbursementsLoading = true;
       await axios
         .get(
@@ -550,7 +550,7 @@ export const useApplicationStore = defineStore("application", {
       return;
     },
   
-    async saveDisbursements(appUid, newDisbursement) {
+    async saveDisbursements(applicationId, newDisbursement) {      
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
     
@@ -560,7 +560,7 @@ export const useApplicationStore = defineStore("application", {
         .post(
           import.meta.env.VITE_PAVO_API_URL + "/api/v1/admin/applications/disbursement",
           {
-            application_uid: appUid,
+            application_uid: applicationId,
             amount: newDisbursement.amount,
             pay_to: newDisbursement.pay_to,
             payment_sent_on: newDisbursement.payment_sent_on,
@@ -726,7 +726,53 @@ export const useApplicationStore = defineStore("application", {
         this.isLoading = false;
       }
     },
+    // Gets the details of an application by application_uid
+    async fetchApplicationDetailsByUid(application_uid) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
 
+      this.isLoading = true;
+
+      try {
+        const response = await axios.get(
+          `${
+            import.meta.env.VITE_PAVO_API_URL
+          }/api/v1/admin/applications/details/${application_uid}`,
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        );
+        if (response.status === 200) {
+          this.applicationDetails = response.data;
+          this.paymentData = response.data.payments.paymentData;
+          this.customPaymentData = response.data.payments.paymentData;
+
+          // // call calculate Total function
+          const calculatedAmountsData = this.calculateAmountsData(
+            response.data.payments.paymentData.payment_details.amounts_due,
+            response.data.payments.paymentData.status
+          );
+
+          // update the payment data
+          this.updateCustomPaymentData(calculatedAmountsData);
+          this.updatePaymentData(calculatedAmountsData);
+        }
+      } catch (e) {
+        if (e.response && e.response.status === 401) {
+          const toastStore = useToastStore();
+          toastStore.showToastNotification(
+            "Session Expired",
+            "Your session has expired. Please sign in again."
+          );
+          authStore.signOutUser();
+        }
+      } finally {
+        this.isLoading = false;
+      }
+    },
+    
     calculateAmountsData(data, status) {
       // Calculate amounts data
       let amountsData = {
@@ -817,6 +863,35 @@ export const useApplicationStore = defineStore("application", {
       }
 
       this.customPaymentData = { ...this.customPaymentData, ...newData };
+    },
+
+    async refreshQuote(quoteUid, quoteId) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+      let isLoading = true;
+      const bodyData = {"quote_id": quoteId};
+
+      try {
+        const res = await axios.post(
+          `${
+            import.meta.env.VITE_PAVO_API_URL
+          }/api/v2/admin/applications/${quoteUid}/refresh-quote`,
+          bodyData,
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        );
+
+        if (res.status === 200) {
+          return res;
+        }
+      } catch (e) {
+        console.error("Upload failed", e.response?.data || e.message);
+      } finally {
+        isLoading = false;
+      }
     },
 
   },

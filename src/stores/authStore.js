@@ -104,4 +104,8 @@ export const useAuthStore = defineStore("auth", {
       return state.authIsLoading;
     },
   },
+  persist: {
+    storage: localStorage,
+    key: "pavoAuth",
+  },
 });

@@ -25,6 +25,7 @@ const lobStore = useLineOfBusinessStore()
 const route = useRoute();
 const toastStore = useToastStore();
 const id = route.params.id;
+const application_uid = route.params.application_uid;
 const isLoading = ref(true);
 const updateLoading = ref(false)
 const tabPaneActiveKey = ref(1);
@@ -39,14 +40,14 @@ const editedData = ref({
   email: "",
 });
 
+const applicationId = computed(() => applicationStore.applicationDetails.id);
 
-  
 onBeforeMount(async () => {
   try {
     isLoading.value = true;
-    await applicationStore.fetchApplicationDetails(id);
-    await lobStore.fetchLobs()
-    await paymentStore.getPayments(id)
+    await applicationStore.fetchApplicationDetailsByUid(application_uid); 
+    await lobStore.fetchLobs();
+    await paymentStore.getPaymentsByUid(application_uid);
   } catch (error) {
     const toastStore = useToastStore();
     toastStore.showToastNotification(
@@ -61,8 +62,8 @@ onBeforeMount(async () => {
 const reloadData = async () => {
   try {
     isLoading.value = true;
-    await applicationStore.fetchApplicationDetails(id);
-    await paymentStore.getPayments(id)
+    await applicationStore.fetchApplicationDetailsByUid(application_uid);  
+    await paymentStore.getPaymentsByUid(application_uid);    
   } catch (error) {
     const toastStore = useToastStore();
     toastStore.showToastNotification(
@@ -106,7 +107,7 @@ const getBadgeClass = (status) => {
 
 const handleActivation = async (accountNumber) => {
   try {
-    const response = await applicationStore.activateApplication(id, accountNumber);
+    const response = await applicationStore.activateApplication(applicationId.value, accountNumber);
     if (response.status === 200) {
       toastStore.showToastNotification("Success", "Application activated successfully!");
       showActivatePopup.value = false;
@@ -147,12 +148,12 @@ function handleConfirmation(isConfirmed) {
 // void application
 const voidingApplication = async () => {
   try {
-    console.log("Voiding application with ID:", id);
+    console.log("Voiding application with ID:", applicationId.value);
     console.log("Store methods:", Object.keys(applicationStore));
     // Call the voidApplication method from the store
     updateLoading.value = true
     const voidApp = applicationStore.voidApplication.bind(applicationStore);
-    const response = await voidApp(id);
+    const response = await voidApp(applicationId.value);
     console.log("Response from voidApplication:", response);
     if (response && response.status === 200) {
       toastStore.showToastNotification(
@@ -432,7 +433,11 @@ document.addEventListener("keydown", (event) => {
           <CTabContent>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 1">
               <!-- <h2>Quotes</h2> -->
-              <Quotes :quotes="applicationDetails.quotes" />
+              <Quotes 
+                v-if="applicationId && applicationDetails.quotes"
+                :quotes="applicationDetails.quotes" 
+                :application-id="applicationId" 
+              />
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 2">
               <!-- <h2>Policies</h2> -->
@@ -441,8 +446,11 @@ document.addEventListener("keydown", (event) => {
 
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 3">
               <!-- <h2>Policies</h2> -->
-              <Endorsements :endorsements="applicationDetails.endorsements" :policies="applicationDetails.policies"
-                :appId="id" :status="applicationDetails.applicationStatus" @endorsements-update="reloadData"/>
+              <Endorsements 
+                :endorsements="applicationDetails.endorsements" 
+                :policies="applicationDetails.policies"
+                :appId="applicationId" 
+                :status="applicationDetails.applicationStatus" @endorsements-update="reloadData"/>
             </CTabPane>
 
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 4">
@@ -450,15 +458,25 @@ document.addEventListener("keydown", (event) => {
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 5">
               <!-- Payments -->
-              <Payments :applicationId="id" @payment-updated="reloadData" />
+              <Payments 
+                v-if="applicationId"
+                :applicationId="applicationId" @payment-updated="reloadData" />
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 6">
               <!-- Files -->
-              <Files :fileData="applicationDetails.file" :applicationId="id" />
+              <Files 
+                v-if="applicationId && applicationDetails.file"
+                :fileData="applicationDetails.file" 
+                :applicationId="applicationId" />
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 7">
               <!-- Disbursements -->
-              <Disbursements :fileData="applicationDetails.file" :applicationId="id" :policies="applicationDetails.policies" :endorsements="applicationDetails.endorsements" />
+              <Disbursements 
+                v-if="applicationId"  
+                :fileData="applicationDetails.file" 
+                :applicationId="applicationId" 
+                :policies="applicationDetails.policies" 
+                :endorsements="applicationDetails.endorsements" />
             </CTabPane>
           </CTabContent>
         </CCol>

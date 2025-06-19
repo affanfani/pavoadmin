@@ -32,10 +32,16 @@ const props = defineProps({
   fileData: Array,
 });
 
-
+watch(
+  () => props.applicationId,
+  (newVal) => {
+    console.log("watch - applicationId in Disbursements changed to:", newVal);
+  },
+  { immediate: true }
+);
 const applicationStore = useApplicationStore();
 const route = useRoute();
-const appUid = computed(() => route.params.id);
+const appUid = computed(() => route.params.application_uid);
 
 const applicationDisbursements = computed(() => applicationStore.applicationDisbursements);
 const isLoading = computed(() => applicationStore.isDisbursementsLoading);
@@ -129,9 +135,9 @@ const closeDeleteModal = () => {
 const saveDisbursements = async () => {
   const cleanAmount = parseFloat(rawAmount.value);
   if (!cleanAmount || isNaN(cleanAmount)) return;
-
+  
   isSubmitting.value = true;
-  await applicationStore.saveDisbursements(appUid.value, {
+  await applicationStore.saveDisbursements(String(props.applicationId), {
     ...newDisbursement.value,
     amount: cleanAmount,
     endorsementUid: selectedEndorsementUid.value,

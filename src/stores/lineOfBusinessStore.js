@@ -14,7 +14,7 @@ export const useLineOfBusinessStore = defineStore("lineOfBusiness", {
       const authToken = authStore.getAuthToken;
 
       axios
-        .get(import.meta.env.VITE_PAVO_API_URL + "/api/v1/lob", {
+        .get(import.meta.env.VITE_PAVO_API_URL + "/api/v1/admin/lob", {
           headers: {
             Authorization: `Bearer ${authToken}`,
           },
