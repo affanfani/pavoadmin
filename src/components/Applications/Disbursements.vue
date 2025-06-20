@@ -7,7 +7,7 @@ const selectedPolicyUid = ref("");
 const selectedEndorsementUid = ref(null);
 const editingDisbursementId = ref(null);
 
-// Watch changes in the coverage type select (policy or endorsement JSON string)
+// Watch for changes in the coverage type select (policy or endorsement)
 watch(selectedPolicyUid, (val) => {
   if (!val) return;
   try {
@@ -20,6 +20,7 @@ watch(selectedPolicyUid, (val) => {
   }
 });
 
+// Props from parent component
 const props = defineProps({
   policies: {
     type: Array,
@@ -33,25 +34,22 @@ const props = defineProps({
   fileData: Array,
 });
 
-watch(
-  () => props.applicationId,
-  (newVal) => {
-    console.log("watch - applicationId in Disbursements changed to:", newVal);
-  },
-  { immediate: true }
-);
+
+// Store and router data
 const applicationStore = useApplicationStore();
 const route = useRoute();
 const appUid = computed(() => route.params.application_uid);
 
+// Computed properties for disbursements
 const applicationDisbursements = computed(() => applicationStore.applicationDisbursements);
-const isLoading = computed(() => applicationStore.isDisbursementsLoading);
 
+// State variables
 const showAddModal = ref(false);
 const showDeleteModal = ref(false);
 const disbursementsToDelete = ref(null);
 const isSubmitting = ref(false);
 
+// New disbursement data object
 const newDisbursement = ref({
   amount: "",
   pay_to: "",
@@ -60,6 +58,7 @@ const newDisbursement = ref({
   notes: ""
 });
 
+// Raw and formatted amount data
 const rawAmount = ref("");
 const maskedAmount = computed({
   get() {
@@ -70,18 +69,22 @@ const maskedAmount = computed({
   }
 });
 
+// Load disbursements on mount
 onMounted(async () => {
   await loadDisbursements();
 
+  // Format payment date if exists
   if (newDisbursement.value.payment_sent_on) {
     newDisbursement.value.payment_sent_on = new Date(newDisbursement.value.payment_sent_on).toISOString().split('T')[0];
   }
 });
 
+// Load disbursements data from the store
 const loadDisbursements = async () => {
   await applicationStore.getDisbursements(appUid.value);
 };
 
+// Modal controls for adding and editing disbursements
 const openAddModal = () => {
   showAddModal.value = true;
   editingDisbursementId.value = null;
@@ -136,6 +139,7 @@ const closeAddModal = () => {
   selectedEndorsementUid.value = null;
 };
 
+// Modal controls for deleting disbursements
 const openDeleteModal = (disbursementsId) => {
   disbursementsToDelete.value = disbursementsId;
   showDeleteModal.value = true;
@@ -146,6 +150,7 @@ const closeDeleteModal = () => {
   disbursementsToDelete.value = null;
 };
 
+// Save new disbursement
 const saveDisbursements = async () => {
   const cleanAmount = parseFloat(rawAmount.value);
   if (!cleanAmount || isNaN(cleanAmount)) return;
@@ -162,7 +167,7 @@ const saveDisbursements = async () => {
   await loadDisbursements();
 };
 
-
+// Update existing disbursement
 const updateDisbursements = async () => {
   if (!editingDisbursementId.value) return;
 
@@ -185,7 +190,7 @@ const updateDisbursements = async () => {
   await loadDisbursements();
 };
 
-
+// Confirm delete disbursement
 const confirmDelete = async () => {
   if (!disbursementsToDelete.value) return;
 
@@ -194,11 +199,13 @@ const confirmDelete = async () => {
   await loadDisbursements();
 };
 
+// Format date function
 const formatDate = (dateString) => {
   if (!dateString) return "";
   return new Date(dateString).toLocaleDateString("en-US");
 };
 
+// Form validation check
 const isFormValid = computed(() => {
   const amountNumber = parseFloat(rawAmount.value);
   return amountNumber > 0 &&
@@ -207,6 +214,7 @@ const isFormValid = computed(() => {
          newDisbursement.value.policyUid;
 });
 
+// Parsing and formatting the amount
 function parseAmountInput(value) {
   if (!value) return "";
   let clean = value.replace(/[$,]/g, "");
@@ -225,12 +233,13 @@ function formatAmount(value) {
   return num.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 20 });
 }
 
+// Amount field blur handler
 function onAmountBlur() {
   if (!rawAmount.value) return;
   rawAmount.value = Number(parseAmountInput(rawAmount.value)).toFixed(2);
 }
 
-
+// Check if we are editing a disbursement
 const isEditing = computed(() => editingDisbursementId.value !== null);
 </script>
 
@@ -338,13 +347,7 @@ const isEditing = computed(() => editingDisbursementId.value !== null);
           class="mt-2"
           :disabled="isSubmitting"
         >
-        <option 
-          value="" 
-          disabled
-          :selected="editingDisbursementId === null"
-        >
-          Select Paid To
-        </option>
+          <option value="" disabled :selected="editingDisbursementId === null">Select Paid To</option>
           <option value="Broker">Broker</option>
           <option value="Carrier">Carrier</option>
           <option value="GA">GA</option>
@@ -357,15 +360,7 @@ const isEditing = computed(() => editingDisbursementId.value !== null);
           class="mt-2"
           :disabled="isSubmitting"
         >
-        >
-        <option 
-          value="" 
-          disabled
-          :selected="editingDisbursementId === null"
-        >
-          Coverage Type
-        </option>
-          <!-- Policy Options -->
+          <option value="" disabled :selected="editingDisbursementId === null">Coverage Type</option>
           <option 
             v-for="policy in props.policies" 
             :key="'policy-' + policy.policyUid" 
@@ -373,8 +368,6 @@ const isEditing = computed(() => editingDisbursementId.value !== null);
           >
             {{ policy.lineOfBusiness.name }}
           </option>
-
-          <!-- Endorsement Options -->
           <option 
             v-for="endorsement in props.endorsements" 
             :key="'endorsement-' + endorsement.endorsementUid" 
@@ -391,48 +384,49 @@ const isEditing = computed(() => editingDisbursementId.value !== null);
           :disabled="isSubmitting"
         />
       </CModalBody>
+
+      <!-- Footer for Add/Edit Modal -->
       <CModalFooter class="d-flex justify-content-between" v-if="editingDisbursementId !== null">
-  <CButton 
-    style="background-color: #EF376E; color: white; border: none;"
-    class="px-4"
-    @click="openDeleteModal(editingDisbursementId)"
-  >
-    Delete
-  </CButton>
+        <CButton 
+          style="background-color: #EF376E; color: white; border: none;"
+          class="px-4"
+          @click="openDeleteModal(editingDisbursementId)"
+        >
+          Delete
+        </CButton>
 
-  <div class="d-flex gap-2 ms-auto">
-    <CButton 
-      style="background-color: #FFCC00; color: black; border: none;"
-      class="px-4"
-      @click="closeAddModal"
-    >
-      Close
-    </CButton>
+        <div class="d-flex gap-2 ms-auto">
+          <CButton 
+            style="background-color: #FFCC00; color: black; border: none;"
+            class="px-4"
+            @click="closeAddModal"
+          >
+            Close
+          </CButton>
 
-    <CButton 
-      color="primary" 
-      class="px-4"
-      @click="updateDisbursements"
-      :disabled="isSubmitting || !isFormValid"
-    >
-      <CSpinner v-if="isSubmitting" size="sm" class="me-2" />
-      Save
-    </CButton>
-  </div>
-</CModalFooter>
+          <CButton 
+            color="primary" 
+            class="px-4"
+            @click="updateDisbursements"
+            :disabled="isSubmitting || !isFormValid"
+          >
+            <CSpinner v-if="isSubmitting" size="sm" class="me-2" />
+            Save
+          </CButton>
+        </div>
+      </CModalFooter>
 
-<CModalFooter v-else>
-  <CButton 
-    color="primary" 
-    @click="saveDisbursements"
-    :disabled="isSubmitting || !isFormValid"
-  >
-    <CSpinner v-if="isSubmitting" size="sm" class="me-2" />
-    Save
-  </CButton>
-</CModalFooter>
-
-
+      <!-- Footer for Add Modal -->
+      <CModalFooter v-else>
+        <CButton 
+          color="primary" 
+          @click="saveDisbursements"
+          :disabled="isSubmitting || !isFormValid"
+        >
+          <CSpinner v-if="isSubmitting" size="sm" class="me-2" />
+          Save
+        </CButton>
+      </CModalFooter>
     </CModal>
 
     <!-- Delete Confirmation Modal -->
@@ -469,6 +463,7 @@ const isEditing = computed(() => editingDisbursementId.value !== null);
 </template>
 
 <style scoped>
+
 .card-table {
   min-height: 200px;
 }
