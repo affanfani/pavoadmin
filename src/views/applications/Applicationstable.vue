@@ -81,6 +81,8 @@ const filteredApplications = computed(() => {
         console.warn('Error parsing externalIdentifiers:', e);
       }
     }
+
+    const quoteId = String(app.quoteId || '').toLowerCase();
    
     const matchesQuote =
       !filterValue ||
@@ -88,7 +90,8 @@ const filteredApplications = computed(() => {
       `qn: ${quoteNumber}`.includes(filterValue) ||
       `an: ${accountNumber}`.includes(filterValue) ||
       quoteNumber.includes(filterValue) ||
-      accountNumber.includes(filterValue);
+      accountNumber.includes(filterValue) || 
+      quoteId.includes(filterValue);
 
     const matchesInsured = !insuredNameFilter.value || app.insured?.name === insuredNameFilter.value;
     const matchesAgency = !agencyNameFilter.value || app.agency?.name === agencyNameFilter.value;
@@ -226,6 +229,7 @@ const preparedApplications = computed(() => {
       agencyName: app.agency.name,
       agentEmail: app.brokerEmail,
       companyName: (statusTxt === 'Select Quote') ? 'None' : shortenFinanceCompanyName(app.financeCompany),
+      quoteId: app.quoteId,
       selectedQuotes: selectedQuotesDisplay,
       status: statusTxt,
       createdAt: new Date(app.createdAt).toLocaleDateString('en-US', {
@@ -250,8 +254,8 @@ const shortenFinanceCompanyName = (name) => {
 
 <template>
   <div class="my-2">
-    <CFormInput class="w-25 d-flex " v-model="tableFilterValue" placeholder="Filter by UID, Quote # or Account #"
-      aria-label="Filter by UID, Quote # or Account #" />
+    <CFormInput class="w-25 d-flex " v-model="tableFilterValue" placeholder="Filter by UID, Quote # or ID, or Account #"
+      aria-label="Filter by UID, Quote #, Account # or Quote ID" />
   </div>
   <div class="my-2 d-flex gap-3">
     <!-- Insured Name Filter -->
