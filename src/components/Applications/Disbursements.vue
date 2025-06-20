@@ -316,7 +316,7 @@ const isEditing = computed(() => editingDisbursementId.value !== null);
       size="md"
     >
       <CModalHeader>
-        <CModalTitle>Add a new disbursement</CModalTitle>
+        <CModalTitle>{{ editingDisbursementId !== null ? 'Edit disbursement' : 'Add a new disbursement' }}</CModalTitle>
       </CModalHeader>
       <CModalBody>
         <CFormInput 
