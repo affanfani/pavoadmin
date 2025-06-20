@@ -550,7 +550,7 @@ export const useApplicationStore = defineStore("application", {
       return;
     },
   
-    async saveDisbursements(appUid, newDisbursement) {
+    async saveDisbursements(applicationId, newDisbursement) {      
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
     
@@ -560,7 +560,7 @@ export const useApplicationStore = defineStore("application", {
         .post(
           import.meta.env.VITE_PAVO_API_URL + "/api/v1/admin/applications/disbursement",
           {
-            application_uid: appUid,
+            application_uid: applicationId,
             amount: newDisbursement.amount,
             pay_to: newDisbursement.pay_to,
             payment_sent_on: newDisbursement.payment_sent_on,
