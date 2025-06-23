@@ -200,62 +200,63 @@ function onAmountBlur() {
 <template>
   <div>
     <CRow v-if="applicationDisbursements && applicationDisbursements.length">
-  <CCol cols="12">
-    <CCard class="mt-4 mb-3 boxShadow cardPavo rounded shadow-lg w-100">
-      <CCardHeader class="d-flex justify-content-between bg-primary text-white">
-        <div class="float-start mt-1"><strong>Disbursements</strong></div>
-      </CCardHeader>
-      <CCardBody class="py-4 card-table">
-        <div class="disbursement-list">
-        <CListGroup>
-          <!-- Header Row -->
-          <CListGroupItem class="bg-light">
-            <CRow>
-            <CCol class="text-center fixed-col-15"><strong>Date Payment Sent</strong></CCol>
-            <CCol class="text-center fixed-col-10"><strong>Amount</strong></CCol>
-            <CCol class="text-center fixed-col-10"><strong>Paid To</strong></CCol>
-            <CCol class="text-center fixed-col-25"><strong>Coverage Type</strong></CCol>
-            <CCol class="text-center fixed-col-30"><strong>Notes</strong></CCol>
-            <CCol class="text-center fixed-col-10"><strong>Action</strong></CCol>
-            </CRow>
-          </CListGroupItem>
+      <CCol cols="12">
+        <CCard class="mt-4 mb-3 boxShadow cardPavo rounded shadow-lg w-100">
+          <CCardHeader class="d-flex justify-content-between bg-primary text-white">
+            <div class="float-start mt-1"><strong>Disbursements</strong></div>
+          </CCardHeader>
+          <CCardBody class="py-4 card-table">
+            <div class="disbursement-list">              
+              <CListGroup class="list-group-fixed-width">
+                <!-- Header Row -->
+                <CListGroupItem class="bg-light">
+                  <CRow class="no-wrap-row">
+                  <CCol class="text-center fixed-col-15"><strong>Date Payment Sent</strong></CCol>
+                  <CCol class="text-center fixed-col-10"><strong>Amount</strong></CCol>
+                  <CCol class="text-center fixed-col-10"><strong>Paid To</strong></CCol>
+                  <CCol class="text-center fixed-col-25"><strong>Coverage Type</strong></CCol>
+                  <CCol class="text-center fixed-col-25"><strong>Notes</strong></CCol>
+                  <CCol class="text-center fixed-col-15"><strong>Action</strong></CCol>
+                  </CRow>
+                </CListGroupItem>
 
-          <!-- Data Rows -->
-          <CListGroupItem v-for="disbursements in applicationDisbursements" :key="disbursements.id">
-            <CRow>
-              <CCol class="text-center fixed-col-15">{{ formatDate(disbursements.payment_date) }}</CCol>
-              <CCol class="text-center fixed-col-10">
-                ${{ Number(disbursements.amount).toLocaleString(undefined, { minimumFractionDigits: 2 }) }}
-              </CCol>
-              <CCol class="text-center fixed-col-10">{{ disbursements.pay_to }}</CCol>
-              <CCol class="text-center fixed-col-25">
-                {{
-                  disbursements.endorsement_uid
-                    ? `${disbursements.coverage_type} (Endorsement)`
-                    : (disbursements.coverage_type || "Not Available")
-                }}
-              </CCol>
-              <CCol class="text-center fixed-col-30">{{ disbursements.notes }}</CCol>
-              <CCol class="text-center fixed-col-10">
-                <CButton 
-                  color="danger" 
-                  size="sm" 
-                  variant="ghost"
-                  @click="openDeleteModal(disbursements.id)"
-                  style="background-color: transparent; color: black; border: none;"
-                  class="no-hover"
-                >
-                  <CIcon icon="cil-trash" :style="{ color: 'black' }" />
-                </CButton>
-              </CCol>
-            </CRow>
-          </CListGroupItem>
-        </CListGroup>
-        </div>
-      </CCardBody>
-    </CCard>
-  </CCol>
-</CRow>
+                <!-- Data Rows -->
+                <CListGroupItem v-for="disbursements in applicationDisbursements" :key="disbursements.id">
+                  <CRow class="no-wrap-row">
+                    <CCol class="text-center fixed-col-15">{{ formatDate(disbursements.payment_date) }}</CCol>
+                    <CCol class="text-center fixed-col-10">
+                      ${{ Number(disbursements.amount).toLocaleString(undefined, { minimumFractionDigits: 2 }) }}
+                    </CCol>
+                    <CCol class="text-center fixed-col-10">{{ disbursements.pay_to }}</CCol>
+                    <CCol class="text-center fixed-col-25">
+                      {{
+                        disbursements.endorsement_uid
+                          ? `${disbursements.coverage_type} (Endorsement)`
+                          : (disbursements.coverage_type || "Not Available")
+                      }}
+                    </CCol>
+                    <CCol class="text-center fixed-col-25">{{ disbursements.notes }}</CCol>
+                    <CCol class="text-center fixed-col-15">
+                      <CButton 
+                        color="danger" 
+                        size="sm" 
+                        variant="ghost"
+                        @click="openDeleteModal(disbursements.id)"
+                        style="background-color: transparent; color: black; border: none;"
+                        class="no-hover"
+                      >
+                        <CIcon icon="cil-trash" :style="{ color: 'black' }" />
+                      </CButton>
+                    </CCol>
+                  </CRow>
+                </CListGroupItem>
+              </CListGroup>
+              
+            </div>
+          </CCardBody>
+        </CCard>
+      </CCol>
+    </CRow>
 
     <CRow v-else>
       <CCol>
@@ -414,27 +415,56 @@ function onAmountBlur() {
 .fixed-col-10 {
   flex: 0 0 10% !important;
   max-width: 10% !important;
+  min-width: 100px;
 }
 
 .fixed-col-30 {
   flex: 0 0 30% !important;
   max-width: 30% !important;
+  min-width: 220px;
 }
 
 .fixed-col-15 {
   flex: 0 0 15% !important;
   max-width: 15% !important;
+  min-width: 120px;
 }
 
 .fixed-col-25 {
   flex: 0 0 25% !important;
   max-width: 25% !important;
+  min-width: 200px;
 }
 
-.disbursement-list {
-  max-height: 300px;
-  overflow-y: auto;
+.disbursement-list {  
+  overflow-x: auto;
   width: 100%;
+}
+
+.table-scroll-wrapper {
+  overflow-x: auto;
+  width: 100%;
+}
+
+.no-wrap-row {  
+  flex-wrap: nowrap !important;
+}
+
+.table-scroll-wrapper .col {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.list-group-fixed-width {
+  width: max-content;
+  min-width: 100%;
+  border: 1px solid #dee2e6;
+  border-radius: 0.25rem;
+}
+
+.no-wrap-row .col {
+  white-space: nowrap;
 }
 
 </style>
