@@ -165,13 +165,6 @@ export const usePaymentStore = defineStore("payments", {
           this.paymentDetails = response.data;
           this.paymentData = response.data.paymentData;
           this.customPaymentData = response.data.paymentData;
-
-          const calculated = this.calculateAmountsData(
-            response?.data.paymentData?.payment_details?.amounts_due,
-            response?.data?.paymentData.status
-          );
-          this.updateCustomPaymentData(calculated);
-          this.updatePaymentData(calculated);
         }
       } catch (error) {
         this.handleApiError(error, toastStore, authStore);
