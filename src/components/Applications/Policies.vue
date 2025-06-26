@@ -11,8 +11,27 @@
             <CCardHeader class="bg-primary text-white d-flex justify-content-between align-items-center">
             <strong>Policy #{{ index + 1 }}</strong>
             <template v-if="editingIndex !== index">
-              <CButton color="light" size="sm" @click="startEditing(policy, index)">Edit</CButton>
-            </template>
+                <div class="edit-button-wrapper">
+                  <CButton 
+                    color='light'
+                    size="sm" 
+                    :disabled="!canEditPolicy"
+                    @click="startEditing(policy, index)"
+                  >
+                    Edit
+                  </CButton>
+                  <!-- Custom tooltip for better reliability and more control -->
+                  <div 
+                    v-if="!canEditPolicy" 
+                    class="custom-tooltip"
+                    :class="{ 'show': hoveredIndex === index }"
+                    @mouseenter="hoveredIndex = index"
+                    @mouseleave="hoveredIndex = null"
+                  >
+                    This policy can't be updated due to the current application status
+                  </div>
+                </div>
+              </template>
             <template v-else >
               <CButtonGroup size="sm" class="gap-2">
               <CButton color="success"  @click="saveChanges(index)">Save</CButton>
@@ -22,9 +41,8 @@
             
 
 
-
             </CCardHeader>
-          <CCardBody>
+          <CCardBody class="card-body">
             <CListGroup v-if="editingIndex !== index">
               <CListGroupItem ><strong>Line of Business:</strong> {{ policy.lineOfBusiness.name }}</CListGroupItem>
               <CListGroupItem ><strong>Carrier:</strong> {{ policy.carrier ? policy.carrier.name : 'N/A' }}</CListGroupItem>
@@ -110,11 +128,78 @@
                   <CFormInput v-model.number="policy.brokerFee" type="number" min="0" step="0.01" />
                 </CInputGroup>
                 </CListGroupItem>
+                <CListGroupItem>
+                <strong>Effective Date:</strong>
+                <CFormInput
+                  v-model="policy.effectiveDate"
+                  class="mt-2"
+                  type="date"
+                  :disabled="isSubmitting"
+                />
+              </CListGroupItem>
 
+              <CListGroupItem>
+                <strong>Expiration Date:</strong>
+                <CFormInput
+                  v-model="policy.expirationDate"
+                  class="mt-2"
+                  type="date"
+                  :disabled="isSubmitting"
+                />
+              </CListGroupItem>
+
+              <CListGroupItem>
+                <strong>Days to Cancel:</strong>
+                <CFormInput
+                  v-model.number="policy.daysToCancel"
+                  class="mt-2"
+                  type="number"
+                  :disabled="isSubmitting"
+                  min="0"
+                />
+              </CListGroupItem>
+
+              <CListGroupItem>
+                <strong>Minimum Earned Percent:</strong>
+                <CFormInput
+                  v-model.number="policy.minimumEarnedPercent"
+                  class="mt-2"
+                  type="number"
+                  :disabled="isSubmitting"
+                  min="0"
+                  step="0.01"
+                />
+              </CListGroupItem>
+             
+              <CListGroupItem>
+              <strong>Short Rate Terms:</strong>
+              <CFormCheck
+                v-model="policy.hasShortRateTerms"
+                :disabled="isSubmitting"
+                style="margin-left: 10px;"
+              />
+            </CListGroupItem>
+
+              <CListGroupItem>
+              <strong>Has Filings:</strong>
+              <CFormCheck
+                v-model="policy.hasFilings"
+                :disabled="isSubmitting"
+                style="margin-left: 10px;"  
+              />
+            </CListGroupItem>
+
+            <CListGroupItem>
+              <strong>Auditable Policy:</strong>
+              <CFormCheck
+                v-model="policy.auditablePolicy"
+                :disabled="isSubmitting"
+                style="margin-left: 10px;"  
+              />
+            </CListGroupItem>
             </CListGroup>
-            
-
           </CCardBody>
+
           <CCardFooter class="">
               <p><strong>Created At:</strong> {{new  Date(policy.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', '') }}</p>
               <p><strong>Updated At:</strong> {{ policy.updatedAt ? new Date(policy.updatedAt).toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',hour12:false }).replace(',', '') : 'N/A' }}</p>
@@ -133,7 +218,7 @@
 <script setup>
 import Multiselect from 'vue-multiselect'
 import { formatCurrency } from "@/utils/format";
-import { ref, onBeforeMount, reactive} from "vue";
+import { ref, onBeforeMount, reactive, computed} from "vue";
 import { useCarrierStore } from "@/stores/carriers";
 import { useWholesalersGAsStore } from "@/stores/Wholesalers-GAs";
 import { useLineOfBusinessStore } from "@/stores/lineOfBusinessStore";
@@ -147,7 +232,15 @@ const props = defineProps({
     type: Array,
     required: true,
   },
+  status: {
+    type: String,
+    required: true,
+  },
 });
+
+const canEditPolicy = computed(() => {
+    return props.status === 'created' || props.status === 'activated';
+  });
 
 const toastStore = useToastStore();
 const policyStore = usePolicyStore();
@@ -189,23 +282,35 @@ onBeforeMount(async () => {
 
 const startEditing = (policy, idx) => {
 
-  editingIndex.value = idx
-  originalPolicyBackup.value = JSON.parse(JSON.stringify(policy)) //
+  editingIndex.value = idx;
+  originalPolicyBackup.value = JSON.parse(JSON.stringify(policy));
 
-  props.policies.forEach((policy) => {
-    policiesValue.value.lineOfBusiness = policy.lineOfBusiness;
-    policiesValue.value.carrier = policy.carrier;
-    policiesValue.value.intermediary = policy.intermediary;
-    policiesValue.value.premium = policy.premium;
-    policiesValue.value.brokerFee = policy.brokerFee;
-    policiesValue.value.policyFee = policy.policyFee;
-    policiesValue.value.taxes = policy.taxes;
+  // Convert dates to the correct format to be showmn in the 
+  policy.effectiveDate = formatDate(policy.effectiveDate);
+  policy.expirationDate = formatDate(policy.expirationDate);
 
-  });
-  
+  policiesValue.value.lineOfBusiness = policy.lineOfBusiness;
+  policiesValue.value.carrier = policy.carrier;
+  policiesValue.value.intermediary = policy.intermediary;
+  policiesValue.value.premium = policy.premium;
+  policiesValue.value.brokerFee = policy.brokerFee;
+  policiesValue.value.policyFee = policy.policyFee;
+  policiesValue.value.taxes = policy.taxes;
+  policiesValue.value.effectiveDate = policy.effectiveDate;
+  policiesValue.value.expirationDate = policy.expirationDate;
+  policiesValue.value.daysToCancel = policy.daysToCancel;
+  policiesValue.value.minimumEarnedPercent = policy.minimumEarnedPercent;
+  policiesValue.value.hasFilings = policy.hasFilings;
+  policiesValue.value.auditablePolicy = policy.auditablePolicy;
+  policiesValue.value.hasShortRateTerms = policy.hasShortRateTerms;
+
   isEditing.value = true;
 };
 
+const formatDate = (dateString) => {
+  const date = new Date(dateString);
+  return date.toISOString().split('T')[0];
+};
 const cancelEditing = (idx) => {
   // restaurar la copia y salir de modo edición
   Object.assign(props.policies[idx], originalPolicyBackup.value)
@@ -229,6 +334,13 @@ async function saveChanges (idx) {
   if (policy.brokerFee     !== prev.brokerFee)     diff.brokerFee     = policy.brokerFee
   if (policy.policyFee     !== prev.policyFee)     diff.policyFee     = policy.policyFee
   if (policy.taxes         !== prev.taxes)         diff.taxStampFee   = policy.taxes
+  if (policy.effectiveDate !== prev.effectiveDate) diff.effectiveDate = policy.effectiveDate  
+  if (policy.expirationDate !== prev.expirationDate) diff.expirationDate = policy.expirationDate
+  if (policy.daysToCancel !== prev.daysToCancel) diff.daysToCancel = policy.daysToCancel
+  if (policy.minimumEarnedPercent !== prev.minimumEarnedPercent)  diff.minimumEarnedPercent = policy.minimumEarnedPercent
+  if (policy.hasFilings !== prev.hasFilings)    diff.hasFilings = policy.hasFilings
+  if (policy.auditablePolicy !== prev.auditablePolicy)     diff.auditablePolicy = policy.auditablePolicy
+  if (policy.hasShortRateTerms !== prev.hasShortRateTerms) diff.hasShortRateTerms = policy.hasShortRateTerms
 
   try {
     isLoading.value = true
@@ -269,3 +381,49 @@ const editPolicydata = (policy) => {
 // Initialize broker fees for all policies
 props.policies.forEach(policy => editPolicydata(policy));
 </script>
+
+<style scoped>
+  .card-body {
+    max-height: 550px;
+    overflow-y: auto;  
+  }
+
+  .edit-button-wrapper {
+    position: relative;
+    display: inline-block;
+  }
+
+  .edit-button-wrapper:hover .custom-tooltip {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .custom-tooltip {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: #A5C1C4;
+    color: black;
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s, visibility 0.3s;
+    z-index: 1000;
+    margin-top: 5px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  }
+
+  .custom-tooltip::after {
+    content: '';
+    position: absolute;
+    top: -5px;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: #A5C1C4;
+  }
+</style>
