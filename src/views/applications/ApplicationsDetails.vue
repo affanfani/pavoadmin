@@ -122,7 +122,7 @@ const handleActivation = async (accountNumber) => {
 // Method to handle updates from the child component
 const handleUpdate = async (newStatus) => {
   try {
-    const response = await applicationStore.updateApplicationStatus(applicationId.value, newStatus);
+    const response = await applicationStore.updateApplicationStatus(applicationDetails.value.applicationUid, newStatus);
 
     if (response.status === 200) {
       toastStore.showToastNotification("Success", "Application status updated successfully!");

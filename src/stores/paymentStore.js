@@ -55,13 +55,6 @@ export const usePaymentStore = defineStore("payments", {
           this.paymentDetails = response.data;
           this.paymentData = response.data.paymentData;
           this.customPaymentData = response.data.paymentData;
-
-          const calculated = this.calculateAmountsData(
-            response?.data.paymentData?.payment_details?.amounts_due,
-            response?.data?.paymentData.status
-          );
-          this.updateCustomPaymentData(calculated);
-          this.updatePaymentData(calculated);
         }
       } catch (error) {
         this.handleApiError(error, toastStore, authStore);
@@ -148,81 +141,6 @@ export const usePaymentStore = defineStore("payments", {
       }
     },
 
-    calculateAmountsData(data, status) {
-      // Calculate amounts data
-      let amountsData = {
-        totalAmount: {
-          amount: 0,
-          ccFee: 0,
-          achFee: 0,
-        },
-        monthlyAmount: {
-          amount: 0,
-          ccFee: 0,
-          achFee: 0,
-        },
-        lateAmount: {
-          amount: 0,
-          ccFee: 0,
-          achFee: 0,
-        },
-        monthlyDownAmount: {
-          amount: 0,
-          ccFee: 0,
-          achFee: 0,
-        },
-        downAmount: {
-          amount: 0,
-          ccFee: 0,
-          achFee: 0,
-        },
-        monthlyDueDate: null,
-      };
-
-      // Iterate through the amount dues
-      for (let i = 0; i < data.length; i++) {
-        if (data[i].type === "late_payment") {
-          amountsData.lateAmount.amount = data[i].amount;
-          amountsData.lateAmount.ccFee = data[i].fees.creditCardPayerFee;
-          amountsData.lateAmount.achFee = data[i].fees.achPayerFee;
-        }
-        if (data[i].type === "down_payment") {
-          amountsData.downAmount.amount = data[i].amount;
-          amountsData.downAmount.ccFee = data[i].fees.creditCardPayerFee;
-          amountsData.downAmount.achFee = data[i].fees.achPayerFee;
-        }
-        if (data[i].type === "monthly_payment") {
-          amountsData.monthlyAmount.amount += data[i].amount;
-          amountsData.monthlyAmount.ccFee += data[i].fees.creditCardPayerFee;
-          amountsData.monthlyAmount.achFee += data[i].fees.achPayerFee;
-          amountsData.monthlyDueDate = data[i].due_date;
-        }
-        if (status === "quoteAccepted") {
-          amountsData.totalAmount.amount = amountsData.downAmount.amount;
-          amountsData.totalAmount.ccFee = amountsData.downAmount.ccFee;
-          amountsData.totalAmount.achFee = amountsData.downAmount.achFee;
-        } else {
-          amountsData.totalAmount.amount += data[i].amount;
-          amountsData.totalAmount.ccFee += data[i].fees.creditCardPayerFee;
-          amountsData.totalAmount.achFee += data[i].fees.achPayerFee;
-        }
-      }
-
-      if (
-        amountsData.downAmount.amount > 0 &&
-        amountsData.monthlyAmount.amount > 0
-      ) {
-        amountsData.monthlyDownAmount.amount =
-          amountsData.downAmount.amount + amountsData.monthlyAmount.amount;
-        amountsData.monthlyDownAmount.ccFee =
-          amountsData.downAmount.ccFee + amountsData.monthlyAmount.ccFee;
-        amountsData.monthlyDownAmount.achFee =
-          amountsData.downAmount.achFee + amountsData.monthlyAmount.achFee;
-      }
-
-      return amountsData;
-    },
-
     updatePaymentData(newData) {
       this.paymentData = { ...this.paymentData, ...newData };
     },
@@ -247,13 +165,6 @@ export const usePaymentStore = defineStore("payments", {
           this.paymentDetails = response.data;
           this.paymentData = response.data.paymentData;
           this.customPaymentData = response.data.paymentData;
-
-          const calculated = this.calculateAmountsData(
-            response?.data.paymentData?.payment_details?.amounts_due,
-            response?.data?.paymentData.status
-          );
-          this.updateCustomPaymentData(calculated);
-          this.updatePaymentData(calculated);
         }
       } catch (error) {
         this.handleApiError(error, toastStore, authStore);
