@@ -171,9 +171,12 @@ watch(() => paymentDetails.value.amount, (newVal) => {
 });
 </script> 
 <template>
- <CRow v-if="paymentData == null">
+  <CRow v-if="paymentData == null">
     <CCol lg-12 class="w-100">
       <CAlert color="info">No Payments available</CAlert>
+      <div class="d-flex justify-content-end">
+        <CButton class="btn btn-primary mb-2" @click="openAddPaymentModal">Add Payment</CButton>
+      </div>  
     </CCol>
   </CRow>
   <CRow v-else class="g-0 w-100">
@@ -420,8 +423,7 @@ watch(() => paymentDetails.value.amount, (newVal) => {
         <CCardHeader class="bg-primary text-white d-flex justify-content-between">
           <h5 class="card-header">
             <div class="text-start">Payment History</div>
-          </h5>
-          <CButton class="btn-info" @click="openAddPaymentModal">Add Payment</CButton>
+          </h5>          
         </CCardHeader>
         <CCardBody class=" py-4 card-table overflow-auto body-hight">
           <div v-if="
@@ -466,7 +468,10 @@ watch(() => paymentDetails.value.amount, (newVal) => {
         </CCardBody>
       </CCard>
     </CCol>
-
+    <div class="d-flex justify-content-end">
+      <CButton class="btn btn-primary mb-2" @click="openAddPaymentModal">Add Payment</CButton>
+    </div>
+      
     <!-- Fallback Message if paymentData is null -->
   </CRow>
 
