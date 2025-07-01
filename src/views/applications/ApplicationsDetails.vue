@@ -441,7 +441,7 @@ document.addEventListener("keydown", (event) => {
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 2">
               <!-- <h2>Policies</h2> -->
-              <Policies :policies="applicationDetails.policies" />
+              <Policies :policies="applicationDetails.policies" :status="applicationDetails.applicationStatus" />
             </CTabPane>
 
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 3">
