@@ -284,15 +284,19 @@ const isEditing = computed(() => editingDisbursementId.value !== null);
                     <CCol class="text-center fixed-col-25">{{ disbursements.notes }}</CCol>
                     <CCol class="text-center fixed-col-10">
                       <CButton 
-                        color="primary" 
+                        class="no-hover"
                         size="sm" 
                         variant="ghost"
                         @click="openEditModal(disbursements)"
+                        color="primary" 
                         style="background-color: transparent; color: #006269; border: none; text-decoration: underline;"
-                        class="no-hover"
                       >
+                      
                         Edit
+
                       </CButton>
+
+
                     </CCol>
                   </CRow>
                 </CListGroupItem>
