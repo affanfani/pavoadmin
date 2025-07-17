@@ -104,10 +104,22 @@ const openEditModal = (disbursement) => {
   showAddModal.value = true;
   editingDisbursementId.value = disbursement.id;
 
+    const paymentDate = disbursement.payment_date
+      ? (function() {
+          const date = new Date(disbursement.payment_date);
+          
+          // Normalize the date to UTC and set the time to 00:00:00 for consistency
+          date.setMinutes(date.getMinutes() - date.getTimezoneOffset()); // Convert to UTC
+
+          // Format the date as YYYY-MM-DD (required by <input type="date">)
+          return date.toISOString().split('T')[0];
+        })()
+      : "";
+
   newDisbursement.value = {
     amount: disbursement.amount,
     pay_to: disbursement.pay_to,
-    payment_sent_on: disbursement.payment_date ? new Date(disbursement.payment_date).toISOString().split('T')[0] : "",
+    payment_sent_on: paymentDate,
     notes: disbursement.notes || "",
     policyUid: disbursement.policy_uid || "",
   };
@@ -282,7 +294,7 @@ const isEditing = computed(() => editingDisbursementId.value !== null);
                       }}
                     </CCol>
                     <CCol class="text-center fixed-col-25">{{ disbursements.notes }}</CCol>
-                    <CCol class="text-center fixed-col-10">
+                    <CCol class="text-center fixed-col-15">
                       <CButton 
                         class="no-hover"
                         size="sm" 
