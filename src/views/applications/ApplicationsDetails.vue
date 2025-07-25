@@ -85,8 +85,10 @@ const getStatusText = (status) => {
     activated: "Active",
     latePayment: "Late Payment",
     intentToCancel: "Intent to Cancel",
-    canceled: "Canceled",
-    voided: "Voided"
+    canceled: "Canceled for NonPayment",
+    voided: "Voided",
+    completed: "Completed",
+    flat_cancelled: "Flat Cancelled"
   };
   return StatusText[status] || status;
 };
@@ -99,8 +101,10 @@ const getBadgeClass = (status) => {
     "Active": 'status-bg-activated',
     "Late Payment": 'status-bg-late',
     "Intent to Cancel": 'status-bg-intent',
-    "Canceled": 'status-bg-cancelled',
-    "Voided": 'status-bg-voided'
+    "Canceled for NonPayment": 'status-bg-cancelled',
+    "Voided": 'status-bg-voided',
+    "Completed": 'status-bg-completed',
+    "Flat Cancelled": 'status-bg-flat_cancelled'
   };
   return BadgeClass[getStatusText(status)] || '';
 };

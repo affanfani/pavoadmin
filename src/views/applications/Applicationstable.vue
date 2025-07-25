@@ -40,8 +40,10 @@ const statusText = computed(() => ({
   activated: "Active",
   latePayment: "Late Payment",
   intentToCancel: "Intent to Cancel",
-  canceled: "Canceled",
-  voided: "Voided"
+  canceled: "Canceled for NonPayment",
+  voided: "Voided",
+  completed: "Completed",
+  flat_cancelled: "Flat Cancelled"
 }));
 
 // Generate unique insured name suggestions without filtering table immediately
@@ -146,8 +148,10 @@ const getStatusText = (status) => {
     activated: "Active",
     latePayment: "Late Payment",
     intentToCancel: "Intent to Cancel",
-    canceled: "Canceled",
-    voided: "Voided"
+    canceled: "Canceled for NonPayment",
+    voided: "Voided",
+    completed: "Completed",
+    flat_cancelled: "Flat Cancelled"
   };
   return StatusText[status] || status;
 };
@@ -166,10 +170,14 @@ const getBadgeClass = (status) => {
       return 'status-bg-late';
     case 'Intent to Cancel': 
       return 'status-bg-intent'; 
-    case 'Canceled':
+    case 'Canceled for NonPayment':
       return 'status-bg-cancelled';
     case 'Voided':
-      return 'status-bg-voided'
+      return 'status-bg-voided';
+    case 'Completed':
+      return 'status-bg-completed';
+    case 'Flat Cancelled':
+      return 'status-bg-flat_cancelled';
     default:
       return ''; 
   }
