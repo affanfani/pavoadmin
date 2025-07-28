@@ -578,7 +578,47 @@ export const useApplicationStore = defineStore("application", {
         });
     
       this.isDisbursementsLoading = false;
-    },    
+    },
+    
+    async updateDisbursement(appUid, disbursementId, updatedDisbursement) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+    
+      this.isDisbursementsLoading = true;
+    
+      await axios
+        .put(
+          `${import.meta.env.VITE_PAVO_API_URL}/api/v1/admin/applications/disbursement/${disbursementId}`,
+          {
+            application_uid: appUid,
+            amount: updatedDisbursement.amount,
+            pay_to: updatedDisbursement.pay_to,
+            payment_sent_on: updatedDisbursement.payment_sent_on,
+            policyUid: updatedDisbursement.policyUid,
+            notes: updatedDisbursement.notes,
+            ...(updatedDisbursement.endorsementUid && { endorsementUid: updatedDisbursement.endorsementUid }),
+          },
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        )
+        .then((res) => {
+          if (res.status === 200 || res.status === 204) {
+            const toastStore = useToastStore();
+            toastStore.showToastNotification(
+              "Disbursement Updated",
+              "Your disbursement has been updated successfully!"
+            );
+          }
+        })
+        .catch((e) => {
+          this.checkSessionAndErrors(e);
+        });
+    
+      this.isDisbursementsLoading = false;
+    },
   
     async deleteDisbursements(disbursementID) {
       const authStore = useAuthStore();
