@@ -10,8 +10,10 @@ const statuses = [
     { value: "activated", label: "Active" },
     { value: "latePayment", label: "Late Payment" },
     { value: "intentToCancel", label: "Intent to Cancel" },
-    { value: "canceled", label: "Canceled" },
+    { value: "canceled", label: "Canceled for NonPayment" },
     { value: "voided", label: "Voided" },
+    { value: "completed", label: "Completed" },
+    { value: "flat_cancelled", label: "Flat Cancelled" },
 ];
 
 const props = defineProps({
