@@ -31,17 +31,6 @@ const selectedStatus = ref(props.currentStatus);
 // Define order of statuses for comparison
 const statusOrder = statuses.map((s) => s.value);
 
-// Helper to check if an option is disabled
-const isOptionDisabled = (status) => {
-    const currentIndex = statusOrder.indexOf(props.currentStatus);
-    const optionIndex = statusOrder.indexOf(status);
-
-    if (currentIndex >= statusOrder.indexOf("activated")) {
-        return optionIndex < statusOrder.indexOf("activated");
-    } else {
-        return status === "activated";
-    }
-};
 
 // Watch for changes in the current status
 watchEffect(() => {
@@ -75,7 +64,7 @@ const handleUpdate = async () => {
                 <!-- Generate radio buttons for each status -->
                 <CFormCheck v-for="status in statuses" :key="status.value" type="radio" :id="status.value"
                     :label="status.label" v-model="selectedStatus" :value="status.value"
-                    :disabled="isOptionDisabled(status.value)" />
+                     />
                 <CFormText class="text-danger" v-if="errorMessage">
                     {{ errorMessage }}
                 </CFormText>
