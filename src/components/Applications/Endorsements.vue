@@ -209,8 +209,8 @@ watch(brokerFeeRaw, val => endorsementData.value.fees.brokerFee = val)
           <CFormLabel class="me-2 mb-0" style="min-width: 150px;">Line of Business:</CFormLabel>
           <CFormSelect v-model="endorsementData.lob_uid">
             <option value="">Select Line of Business</option>
-            <option v-for="lobUid in applicationLOBs" :key="lobUid" :value="lobUid">
-              {{ findLOB(lineOfBusiness, lobUid) }}
+            <option v-for="lobUid in lineOfBusiness" :key="lobUid.uid" :value="lobUid.uid">
+              {{ findLOB(lineOfBusiness, lobUid.uid) }}
             </option>
           </CFormSelect>
         </div>
