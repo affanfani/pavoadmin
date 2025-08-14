@@ -33,7 +33,6 @@ const paymentDetails = ref({
   paymentStatus: ''
 });
 const currentTimeUTC = new Date().toISOString().split('T')[1].split('.')[0];
-console.log(currentTimeUTC);
 
 // Computed payment data
 const paymentData = computed(() => paymentStore.getApplicationPaymentData);
@@ -99,6 +98,8 @@ const openEditPaymentModal = (payment) => {
     type: payment.payment_type,
     date: payment.created_at ? payment.created_at.split('T')[0] : '', 
     endorsementUid: payment.endorsement_uid || '',
+    paymentStatus: payment.payment_status || '', // Add payment status to details
+
   };
 
   formattedAmount.value = Number(payment.payment_amount).toLocaleString();
@@ -106,7 +107,6 @@ const openEditPaymentModal = (payment) => {
   if (payment.endorsement_uid) {
     paymentDetails.value.type = 'down_payment_endorsement';
     endorsementDropdownVisible.value = true;
-    console.log("Setting endorsementUid to:", payment.endorsement_uid);
   } else {
     endorsementDropdownVisible.value = payment.payment_type === 'down_payment_endorsement';
   }
