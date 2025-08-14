@@ -30,9 +30,9 @@ const paymentDetails = ref({
   type: '',
   date: '',
   endorsementUid: '', // Ensure endorsementUid is part of payment details
+  paymentStatus: ''
 });
 const currentTimeUTC = new Date().toISOString().split('T')[1].split('.')[0];
-console.log(currentTimeUTC);
 
 // Computed payment data
 const paymentData = computed(() => paymentStore.getApplicationPaymentData);
@@ -81,7 +81,7 @@ const preventInvalidChars = (event) => {
 // Modal handlers
 const openAddPaymentModal = () => {
   isEditing.value = false;
-  paymentDetails.value = { amount: null, method: '', type: '', date: '', endorsementUid: '' };
+  paymentDetails.value = { amount: null, method: '', type: '', date: '', endorsementUid: '', paymentStatus: '' };
   formattedAmount.value = '';
   visibleModal.value = true;
   endorsementDropdownVisible.value = false;
@@ -98,6 +98,8 @@ const openEditPaymentModal = (payment) => {
     type: payment.payment_type,
     date: payment.created_at ? payment.created_at.split('T')[0] : '', 
     endorsementUid: payment.endorsement_uid || '',
+    paymentStatus: payment.payment_status || '', // Add payment status to details
+
   };
 
   formattedAmount.value = Number(payment.payment_amount).toLocaleString();
@@ -105,7 +107,6 @@ const openEditPaymentModal = (payment) => {
   if (payment.endorsement_uid) {
     paymentDetails.value.type = 'down_payment_endorsement';
     endorsementDropdownVisible.value = true;
-    console.log("Setting endorsementUid to:", payment.endorsement_uid);
   } else {
     endorsementDropdownVisible.value = payment.payment_type === 'down_payment_endorsement';
   }
@@ -528,6 +529,15 @@ watch(() => paymentDetails.value.amount, (newVal) => {
         </CFormSelect>
       </CInputGroup>
     </div>
+     <!-- Check box -->
+    <div class="mb-1">
+      <CFormCheck 
+      label="Agency collected this payment"
+      :checked="paymentDetails.paymentStatus === 'Agency collected'"
+      @change="paymentDetails.paymentStatus = $event.target.checked ? 'Agency collected' : ''"
+      />
+    </div>
+
 
     <!-- Conditional Endorsement Dropdown -->
     <div v-show="endorsementDropdownVisible" class="mt-1" style="transition: opacity 0.3s ease;">
