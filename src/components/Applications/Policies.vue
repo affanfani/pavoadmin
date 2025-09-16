@@ -5,30 +5,32 @@
 </CContainer>
 
   <CContainer v-else>
-    <CRow v-if="policies && policies.length">
+    <CRow class="mb-3">
       <!-- Button policies -->
-      <div 
-        class="tooltip-wrapper" 
-        :class="{ 'cursor-not-allowed': statusText !== 'Select Quote' }"
-        @mouseover="statusText !== 'Select Quote' && showTooltip($event)"
-        @mouseout="statusText !== 'Select Quote' && hideTooltip()"
-      >
-        <CButton
-          color="warning"
-          class="text-dark fw-bold me-2"
-          :class="{ 'opacity-50': statusText !== 'Select Quote' }"
-          @click="statusText === 'Select Quote' && generateNewQuotes()"
+        <div 
+          class="tooltip-wrapper" 
+          :class="{ 'cursor-not-allowed': statusText !== 'Select Quote' }"
+          @mouseover="statusText !== 'Select Quote' && showTooltip($event)"
+          @mouseout="statusText !== 'Select Quote' && hideTooltip()"
         >
-          Generate New Quotes
-        </CButton>
+          <CButton
+            color="warning"
+            class="text-dark fw-bold me-2"
+            :class="{ 'opacity-50': statusText !== 'Select Quote' }"
+            @click="statusText === 'Select Quote' && generateNewQuotes()"
+          >
+            Generate New Quotes
+          </CButton>
 
-        <teleport to="body">
-          <div v-if="tooltipVisible" class="tooltip-fixed" :style="tooltipStyle">
-            Re-Quoting is only available during Select Quote status.
-          </div>
-        </teleport>
-      </div>      
+          <teleport to="body">
+            <div v-if="tooltipVisible" class="tooltip-fixed" :style="tooltipStyle">
+              Re-Quoting is only available during Select Quote status.
+            </div>
+          </teleport>
+        </div>
+    </CRow>
 
+    <CRow v-if="policies && policies.length">
       <CCol v-for="(policy, index) in policies" :key="index" xs="12" md="6" lg="4" class="mb-4">
         <CCard>
             <CCardHeader class="bg-primary text-white d-flex justify-content-between align-items-center">
@@ -61,10 +63,8 @@
               <CButton color="danger"   @click="cancelEditing(index)">Cancel</CButton>
             </CButtonGroup>
             </template>
-            
+          </CCardHeader>
 
-
-            </CCardHeader>
           <CCardBody class="card-body">
             <CListGroup v-if="editingIndex !== index">
               <CListGroupItem ><strong>Line of Business:</strong> {{ policy.lineOfBusiness.name }}</CListGroupItem>
@@ -279,7 +279,7 @@ const isLoading = ref(false);
 const tooltipVisible = ref(false);
 const tooltipStyle = ref({ top: '0px', left: '0px' });
 
-const editingIndex = ref(null)     // ① cuál tarjeta está en modo edición
+const editingIndex = ref(null) 
 const originalPolicyBackup  = ref(null) 
 
 onBeforeMount(async () => {
@@ -299,7 +299,7 @@ onBeforeMount(async () => {
     // isLoading.value = false;
   }
 });
-
+// Map of correspondence between the internal states of the application
 const statusText = computed(() => {
   const StatusText = {
     created: "Select Quote",
@@ -315,7 +315,7 @@ const statusText = computed(() => {
   }
   return StatusText[props.status] || props.status
 })
-
+//Display tooltip for generating a new quote
 const showTooltip = (event) => {
   const button = event.currentTarget; 
   const rect = button.getBoundingClientRect(); 
@@ -328,7 +328,7 @@ const showTooltip = (event) => {
 
   tooltipVisible.value = true;
 };
-
+// Hide tooltip generate new quote
 const hideTooltip = () => {
   tooltipVisible.value = false;
 };
@@ -482,8 +482,8 @@ props.policies.forEach(policy => editPolicydata(policy));
   .tooltip-fixed {
   position: fixed;
   z-index: 9999;
-  background-color: #333;
-  color: white;
+  background-color: #FFCC00;
+  color: #333;
   padding: 6px 12px;
   border-radius: 6px;
   font-size: 12px;
@@ -497,9 +497,8 @@ props.policies.forEach(policy => editPolicydata(policy));
   top: 100%;
   left: 50%;
   transform: translateX(-50%);
-  /*margin-left: -5px;*/
   border-width: 5px;
   border-style: solid;
-  border-color: #333 transparent transparent transparent;
+  border-color: #FFCC00 transparent transparent transparent;
 }
 </style>
