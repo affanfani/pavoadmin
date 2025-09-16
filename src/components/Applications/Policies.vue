@@ -276,7 +276,8 @@ const filteredLobs = ref([]);
 const isEditing = ref(false);
 const policiesValue = ref({});
 const isLoading = ref(false);
-
+const tooltipVisible = ref(false);
+const tooltipStyle = ref({ top: '0px', left: '0px' });
 
 const editingIndex = ref(null)     // ① cuál tarjeta está en modo edición
 const originalPolicyBackup  = ref(null) 
@@ -314,18 +315,18 @@ const statusText = computed(() => {
   }
   return StatusText[props.status] || props.status
 })
-console.log('statusText:', statusText.value)
-
-// Tooltip to disabled button
-const tooltipVisible = ref(false);
-const tooltipStyle = ref({ top: '0px', left: '0px' });
 
 const showTooltip = (event) => {
-  tooltipVisible.value = true;
+  const button = event.currentTarget; 
+  const rect = button.getBoundingClientRect(); 
+
   tooltipStyle.value = {
-    top: `${event.clientY + 10}px`,
-    left: `${event.clientX + 10}px`
+    top: `${rect.top - 35}px`,
+    left: `${rect.left + rect.width / 2 - 500}px`,
+    transform: 'translateX(-50%)'
   };
+
+  tooltipVisible.value = true;
 };
 
 const hideTooltip = () => {
