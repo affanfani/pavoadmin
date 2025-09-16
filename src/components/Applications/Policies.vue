@@ -7,19 +7,27 @@
   <CContainer v-else>
     <CRow v-if="policies && policies.length">
       <!-- Button policies -->
-      <div class="d-flex align-items-center mb-3">
-        <CButton          
-          color="warning" 
+      <div 
+        class="tooltip-wrapper" 
+        :class="{ 'cursor-not-allowed': statusText !== 'Select Quote' }"
+        @mouseover="statusText !== 'Select Quote' && showTooltip($event)"
+        @mouseout="statusText !== 'Select Quote' && hideTooltip()"
+      >
+        <CButton
+          color="warning"
           class="text-dark fw-bold me-2"
-          :disabled="statusText !== 'Select Quote'"
-          @click="generateNewQuotes"
+          :class="{ 'opacity-50': statusText !== 'Select Quote' }"
+          @click="statusText === 'Select Quote' && generateNewQuotes()"
         >
           Generate New Quotes
         </CButton>
-        <CTooltip content="Re-Quoting is only available during Select Quote status." placement="top">
-          <span v-if="statusText !== 'Select Quote'" class="text-muted" style="cursor: help;">&#9432;</span>
-        </CTooltip>
-      </div>
+
+        <teleport to="body">
+          <div v-if="tooltipVisible" class="tooltip-fixed" :style="tooltipStyle">
+            Re-Quoting is only available during Select Quote status.
+          </div>
+        </teleport>
+      </div>      
 
       <CCol v-for="(policy, index) in policies" :key="index" xs="12" md="6" lg="4" class="mb-4">
         <CCard>
@@ -273,7 +281,6 @@ const isLoading = ref(false);
 const editingIndex = ref(null)     // ① cuál tarjeta está en modo edición
 const originalPolicyBackup  = ref(null) 
 
-
 onBeforeMount(async () => {
   try {
     await carriersStore.fetchCarriers();
@@ -308,6 +315,23 @@ const statusText = computed(() => {
   return StatusText[props.status] || props.status
 })
 console.log('statusText:', statusText.value)
+
+// Tooltip to disabled button
+const tooltipVisible = ref(false);
+const tooltipStyle = ref({ top: '0px', left: '0px' });
+
+const showTooltip = (event) => {
+  tooltipVisible.value = true;
+  tooltipStyle.value = {
+    top: `${event.clientY + 10}px`,
+    left: `${event.clientX + 10}px`
+  };
+};
+
+const hideTooltip = () => {
+  tooltipVisible.value = false;
+};
+
 const startEditing = (policy, idx) => {
 
   editingIndex.value = idx;
@@ -453,4 +477,28 @@ props.policies.forEach(policy => editPolicydata(policy));
     border: 5px solid transparent;
     border-top-color: #A5C1C4;
   }
+
+  .tooltip-fixed {
+  position: fixed;
+  z-index: 9999;
+  background-color: #333;
+  color: white;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tooltip-fixed::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  /*margin-left: -5px;*/
+  border-width: 5px;
+  border-style: solid;
+  border-color: #333 transparent transparent transparent;
+}
 </style>
