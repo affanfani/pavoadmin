@@ -6,6 +6,21 @@
 
   <CContainer v-else>
     <CRow v-if="policies && policies.length">
+      <!-- Button policies -->
+      <div class="d-flex align-items-center mb-3">
+        <CButton          
+          color="warning" 
+          class="text-dark fw-bold me-2"
+          :disabled="statusText !== 'Select Quote'"
+          @click="generateNewQuotes"
+        >
+          Generate New Quotes
+        </CButton>
+        <CTooltip content="Re-Quoting is only available during Select Quote status." placement="top">
+          <span v-if="statusText !== 'Select Quote'" class="text-muted" style="cursor: help;">&#9432;</span>
+        </CTooltip>
+      </div>
+
       <CCol v-for="(policy, index) in policies" :key="index" xs="12" md="6" lg="4" class="mb-4">
         <CCard>
             <CCardHeader class="bg-primary text-white d-flex justify-content-between align-items-center">
@@ -270,8 +285,6 @@ onBeforeMount(async () => {
     await lobStore.fetchLobs();
     filteredLobs.value = lobStore.lobs;
 
-
-
   } catch (error) {
     // toastStore.showToastNotification("Error fetching carriers:", error);
   } finally {
@@ -279,7 +292,22 @@ onBeforeMount(async () => {
   }
 });
 
-
+const statusText = computed(() => {
+  const StatusText = {
+    created: "Select Quote",
+    quoteAccepted: "Waiting for Insured",
+    pendingApproval: "Pending Approval",
+    activated: "Active",
+    latePayment: "Late Payment",
+    intentToCancel: "Intent to Cancel",
+    canceled: "Canceled for NonPayment",
+    voided: "Voided",
+    completed: "Completed",
+    flat_cancelled: "Flat Cancelled"
+  }
+  return StatusText[props.status] || props.status
+})
+console.log('statusText:', statusText.value)
 const startEditing = (policy, idx) => {
 
   editingIndex.value = idx;
@@ -364,7 +392,6 @@ async function saveChanges (idx) {
     isLoading.value = false
   }
 }
-
 
 const editPolicydata = (policy) => {
   const brokerFee = policy.fees.find(fee => fee.feeTypeName === 'Broker Fee');
