@@ -842,6 +842,59 @@ export const useApplicationStore = defineStore("application", {
       }
     },
 
+    // Update Application
+    async updateApplication() {
+      // get Auth Variables
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+      this.applicationSchema.agencyUid = authStore.getAuthUser.agencyUid;
+
+      // Start the loader
+      this.isLoadingApplication = true;
+
+      await axios
+        .put(
+          import.meta.env.VITE_PAVO_API_URL +
+            "/api/v2/admin/applications/" +
+            this.applicationSchema.uid,
+          this.applicationSchema,
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        )
+        .then((res) => {
+          if (res.status === 200) {
+            this.applicationDetailsData = res.data;
+            const toastStore = useToastStore();
+            toastStore.showToastNotification(
+              "Application Updated",
+              "Your application has been updated successfully!"
+            );
+          }
+        })
+        .catch((e) => {
+          this.checkSessionAndErrors(e);
+
+          if (e.response && e.response.status === 400 && e.response.data.detail) {
+        const toastStore = useToastStore();
+        toastStore.showToastNotification(
+          "Error",
+          e.response.data.detail || "An error occurred. Please try again."
+        );
+      } else {
+        const toastStore = useToastStore();
+        toastStore.showToastNotification(
+          "Error",
+          "An unexpected error occurred. Please try again."
+        );
+      }
+        });
+      // Stop the loader
+      this.isLoadingApplication = false;
+      return;
+    },
   },
 
   getters: {

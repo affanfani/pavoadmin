@@ -13,14 +13,24 @@
           @mouseover="statusText !== 'Select Quote' && showTooltip($event)"
           @mouseout="statusText !== 'Select Quote' && hideTooltip()"
         >
-          <CButton
+          <!--<CButton
             color="warning"
             class="text-dark fw-bold me-2"
             :class="{ 'opacity-50': statusText !== 'Select Quote' }"
             @click="statusText === 'Select Quote' && generateNewQuotes()"
           >
             Generate New Quotes
+          </CButton>-->
+          <CButton
+            color="warning"
+            class="text-dark fw-bold me-2"
+            :class="{ 'opacity-50': statusText !== 'Select Quote' || isRequoting }"
+            :disabled="statusText !== 'Select Quote' || isRequoting"
+            @click="statusText === 'Select Quote' && generateNewQuotes()"
+          >
+            {{ isRequoting ? 'Generating…' : 'Generate New Quotes' }}
           </CButton>
+
 
           <teleport to="body">
             <div v-if="tooltipVisible" class="tooltip-fixed" :style="tooltipStyle">
@@ -259,6 +269,10 @@ const props = defineProps({
     type: String,
     required: true,
   },
+  applicationUid: { 
+    type: String, 
+    required: true 
+  },
 });
 
 const canEditPolicy = computed(() => {
@@ -317,11 +331,7 @@ const generateNewQuotes = async() => {
   const diffsUids = []
   for (let i = 0; i < current.length; i++) {
     const prev = lastRequoteSnapshot.value[i]
-    if (!prev) { 
-      diffsUids.push(current[i].policyUid)
-      continue
-    }
-    if (changedForRequote(current[i], prev)) {
+    if (!prev || changedForRequote(current[i], prev)) { 
       diffsUids.push(current[i].policyUid)
     }
   }
@@ -336,21 +346,30 @@ const generateNewQuotes = async() => {
   }
 
   // Re-quote
-  /*try {
-    isLoading.value = true
+  try {
+    isRequoting.value = true
+    isLoading.value   = true
+
+    const { newApplicationUid, version } =
+      await appStore.createNewVersion(props.applicationUid)
+
+    await (quoteStore.requestNewQuotesForPolicies
+      ? quoteStore.requestNewQuotesForPolicies({ applicationUid: newApplicationUid, policyUids: diffsUids })
+      : quoteStore.requestNewQuotes({ applicationUid: newApplicationUid })) // fallback
+
+    await policyStore.fetchPoliciesByApplication(newApplicationUid)
+    props.policies.forEach(p => editPolicydata(p)) 
+    lastRequoteSnapshot.value = props.policies.map(p => normalizePolicy(p))
     
-    // await policyStore.generateNewQuotesForPolicies(diffsUids)
-    await policyStore.generateNewQuotes?.() 
+    // if (props.applicationUid !== newApplicationUid) emit('update:applicationUid', newApplicationUid)
 
-    toastStore.showToastNotification('Success', 'Quotes regenerated based on policy changes.')
-
-    // Update the snapshot ONLY after successful re-quote
-    lastRequoteSnapshot.value = current
+    toastStore.showToastNotification('Success', `New quotes requested (App v${version}).`)
   } catch (e) {
-    toastStore.showToastNotification('Error', e.message || 'Failed to regenerate quotes', 'error')
+    toastStore.showToastNotification('Error', e.message || 'Failed to generate new quotes','error')
   } finally {
-    isLoading.value = false
-  }*/
+    isRequoting.value = false
+    isLoading.value   = false
+  }
 }
 // Map of correspondence between the internal states of the application
 const statusText = computed(() => {
