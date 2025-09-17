@@ -281,6 +281,8 @@ const tooltipStyle = ref({ top: '0px', left: '0px' });
 
 const editingIndex = ref(null) 
 const originalPolicyBackup  = ref(null) 
+const lastRequoteSnapshot = ref([])
+
 
 onBeforeMount(async () => {
   try {
@@ -299,6 +301,57 @@ onBeforeMount(async () => {
     // isLoading.value = false;
   }
 });
+//
+const generateNewQuotes = async() => {
+  // If there is an open edition, ask to save/cancel first
+  if (editingIndex.value !== null) {
+    toastStore.showToastNotification(
+      'Info',
+      'You have unsaved edits. Please Save or Cancel before generating new quotes.'
+    )
+    return
+  }
+
+  // Compare against the snapshot of the last re-quote
+  const current = props.policies.map(p => normalizePolicy(p))
+  const diffsUids = []
+  for (let i = 0; i < current.length; i++) {
+    const prev = lastRequoteSnapshot.value[i]
+    if (!prev) { 
+      diffsUids.push(current[i].policyUid)
+      continue
+    }
+    if (changedForRequote(current[i], prev)) {
+      diffsUids.push(current[i].policyUid)
+    }
+  }
+
+  // If there are no changes to any policy, display the required pop-up
+  if (diffsUids.length === 0) {
+    toastStore.showToastNotification(
+      'Info',
+      'No changes were made to any policy. Please make a change first.'
+    )
+    return
+  }
+
+  // Re-quote
+  /*try {
+    isLoading.value = true
+    
+    // await policyStore.generateNewQuotesForPolicies(diffsUids)
+    await policyStore.generateNewQuotes?.() 
+
+    toastStore.showToastNotification('Success', 'Quotes regenerated based on policy changes.')
+
+    // Update the snapshot ONLY after successful re-quote
+    lastRequoteSnapshot.value = current
+  } catch (e) {
+    toastStore.showToastNotification('Error', e.message || 'Failed to regenerate quotes', 'error')
+  } finally {
+    isLoading.value = false
+  }*/
+}
 // Map of correspondence between the internal states of the application
 const statusText = computed(() => {
   const StatusText = {
@@ -430,8 +483,30 @@ const editPolicydata = (policy) => {
 
 };
 
+const num = v => Number.parseFloat(v ?? 0).toFixed(2) * 1
+const normalizePolicy = (p) => ({
+  policyUid: p.policyUid,
+  lineOfBusinessUid: p.lineOfBusiness?.uid ?? null,
+  carrierUid:        p.carrier?.uid ?? null,
+  intermediaryUid:   p.intermediary?.uid ?? null,
+  premium:           num(p.premium),
+  effectiveDateTs:   p.effectiveDate ? new Date(p.effectiveDate).setHours(0,0,0,0) : null,
+  expirationDateTs:  p.expirationDate ? new Date(p.expirationDate).setHours(0,0,0,0) : null,
+})
+
+// Campos que realmente gatillan re-cotización
+const REQUOTE_KEYS = new Set([
+  'lineOfBusinessUid','carrierUid','intermediaryUid',
+  'premium','effectiveDateTs','expirationDateTs'
+])
+
+const changedForRequote = (curr, prev) =>
+  [...REQUOTE_KEYS].some(k => curr[k] !== prev[k])
+
 // Initialize broker fees for all policies
 props.policies.forEach(policy => editPolicydata(policy));
+
+lastRequoteSnapshot.value = props.policies.map(p => normalizePolicy(p))
 </script>
 
 <style scoped>
