@@ -18,6 +18,8 @@ import * as yup from 'yup';
 import ConfirmationPopup from "../../components/popup/ConfirmationPopup.vue";
 import ActivatePopup from "../../components/popup/ActivatePopup.vue";
 import UpdateStatusPopup from "../../components/popup/UpdateStatusPopup.vue";
+import Multiselect from 'vue-multiselect'
+
 
 const applicationStore = useApplicationStore();
 const paymentStore = usePaymentStore()
@@ -38,6 +40,10 @@ const editedData = ref({
   businessAddress: "",
   phone: "",
   email: "",
+});
+
+const policy = ref({
+  intermediary: null,
 });
 
 const applicationId = computed(() => applicationStore.applicationDetails.id);
@@ -436,6 +442,30 @@ document.addEventListener("keydown", (event) => {
 
           <CTabContent>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 1">
+                <CRow class="mb-3 align-items-center" v-if=" applicationDetails.applicationStatus === 'created'">
+                  <CCol sm="auto">
+                  <label class="form-label mb-0">Change Provider:</label>
+                  </CCol>
+                  <CCol sm="3">
+                  <multiselect
+                  v-model="policy.intermediary"
+                  :options="[
+                  { name: 'Capital and others', uid: 'capital_and_others' },
+                  { name: 'FIRST Insurance', uid: 'first_insurance' }
+                  ]"
+                  :searchable="false"
+                  :close-on-select="true"
+                  :clear-on-select="true"
+                  :label="'name'"
+                  :track-by="'uid'"
+                  placeholder="Select Option"
+                  class="form-control-sm"
+                  />
+                  </CCol>
+                  <CCol sm="auto">
+                  <CButton color="warning" @click="applyProviderChange">Apply</CButton>
+                  </CCol>
+                </CRow>
               <!-- <h2>Quotes</h2> -->
               <Quotes 
                 v-if="applicationId && applicationDetails.quotes"
