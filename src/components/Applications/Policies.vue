@@ -12,15 +12,7 @@
           :class="{ 'cursor-not-allowed': statusText !== 'Select Quote' }"
           @mouseover="statusText !== 'Select Quote' && showTooltip($event)"
           @mouseout="statusText !== 'Select Quote' && hideTooltip()"
-        >
-          <!--<CButton
-            color="warning"
-            class="text-dark fw-bold me-2"
-            :class="{ 'opacity-50': statusText !== 'Select Quote' }"
-            @click="statusText === 'Select Quote' && generateNewQuotes()"
-          >
-            Generate New Quotes
-          </CButton>-->
+        >          
           <CButton
             color="warning"
             class="text-dark fw-bold me-2"
@@ -258,6 +250,7 @@ import { useLineOfBusinessStore } from "@/stores/lineOfBusinessStore";
 import { usePolicyStore } from "@/stores/policyStore";
 import { useToastStore } from "../../stores/toastStore";
 import UpdateLoading from "../../components/Loader/UpdateLoading.vue";
+import { useApplicationStore } from '../../stores/applicationStore';
 
 
 const props = defineProps({
@@ -282,6 +275,7 @@ const canEditPolicy = computed(() => {
 const toastStore = useToastStore();
 const policyStore = usePolicyStore();
 const carriersStore = useCarrierStore();
+const applicationStore = useApplicationStore();
 const wholesalersGAsStore = useWholesalersGAsStore();
 const lobStore = useLineOfBusinessStore();
 const filteredCarriers = ref([]);
@@ -290,6 +284,7 @@ const filteredLobs = ref([]);
 const isEditing = ref(false);
 const policiesValue = ref({});
 const isLoading = ref(false);
+const isRequoting = ref(false)
 const tooltipVisible = ref(false);
 const tooltipStyle = ref({ top: '0px', left: '0px' });
 
@@ -297,6 +292,7 @@ const editingIndex = ref(null)
 const originalPolicyBackup  = ref(null) 
 const lastRequoteSnapshot = ref([])
 
+console.log(applicationStore.getApplicationDetails)
 
 onBeforeMount(async () => {
   try {
@@ -315,7 +311,7 @@ onBeforeMount(async () => {
     // isLoading.value = false;
   }
 });
-//
+// Generate requote
 const generateNewQuotes = async() => {
   // If there is an open edition, ask to save/cancel first
   if (editingIndex.value !== null) {
@@ -349,21 +345,25 @@ const generateNewQuotes = async() => {
   try {
     isRequoting.value = true
     isLoading.value   = true
+    console.log('applicationStore.applicationDetails: ', applicationStore.applicationDetails)
+    const app = applicationStore.applicationDetails;
+    const updatedPolicies = app.policies.map(p =>
+      p.policyUid === editedPolicy.policyUid ? { ...p, ...editedPolicy } : p
+    );
 
-    const { newApplicationUid, version } =
-      await appStore.createNewVersion(props.applicationUid)
+    const payload = {
+      uid: app.applicationUid,
+      agency_uid: app.agencyUid,
+      type: app.applicationType,
+      insured: app.insured,
+      policies: updatedPolicies,
+      insured_signature_email: app.insuredSignatureEmail,
+      confirmation_date: new Date().toISOString()
+    };
 
-    await (quoteStore.requestNewQuotesForPolicies
-      ? quoteStore.requestNewQuotesForPolicies({ applicationUid: newApplicationUid, policyUids: diffsUids })
-      : quoteStore.requestNewQuotes({ applicationUid: newApplicationUid })) // fallback
-
-    await policyStore.fetchPoliciesByApplication(newApplicationUid)
-    props.policies.forEach(p => editPolicydata(p)) 
-    lastRequoteSnapshot.value = props.policies.map(p => normalizePolicy(p))
-    
-    // if (props.applicationUid !== newApplicationUid) emit('update:applicationUid', newApplicationUid)
-
-    toastStore.showToastNotification('Success', `New quotes requested (App v${version}).`)
+    await applicationStore.updateApplication(app.applicationUid, payload)
+    await applicationStore.fetchApplicationDetails(app.applicationUid);
+    toastStore.showToastNotification('Success', `Requote generated.`)
   } catch (e) {
     toastStore.showToastNotification('Error', e.message || 'Failed to generate new quotes','error')
   } finally {

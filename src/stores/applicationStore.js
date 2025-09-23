@@ -17,6 +17,13 @@ export const useApplicationStore = defineStore("application", {
     applicationDisbursements: null,
     isDisbursementsLoading: false,
     isNotesLoading: false,
+
+    applicationSchema: {
+      agencyUid: "",
+      type: "Commercial",
+      insured: {},
+      policies: [],
+    },
   }),
 
   actions: {
@@ -841,23 +848,20 @@ export const useApplicationStore = defineStore("application", {
         isLoading = false;
       }
     },
-
     // Update Application
-    async updateApplication() {
+    async updateApplication(applicationUid, payload) {
       // get Auth Variables
       const authStore = useAuthStore();
-      const authToken = authStore.getAuthToken;
-      this.applicationSchema.agencyUid = authStore.getAuthUser.agencyUid;
+      const authToken = authStore.getAuthToken;      
 
       // Start the loader
-      this.isLoadingApplication = true;
+      let isLoading = true;
 
       await axios
         .put(
           import.meta.env.VITE_PAVO_API_URL +
-            "/api/v2/admin/applications/" +
-            this.applicationSchema.uid,
-          this.applicationSchema,
+            `/api/v2/admin/applications/${applicationUid}`,
+            payload,
           {
             headers: {
               Authorization: "Bearer " + authToken,
@@ -878,21 +882,21 @@ export const useApplicationStore = defineStore("application", {
           this.checkSessionAndErrors(e);
 
           if (e.response && e.response.status === 400 && e.response.data.detail) {
-        const toastStore = useToastStore();
-        toastStore.showToastNotification(
-          "Error",
-          e.response.data.detail || "An error occurred. Please try again."
-        );
-      } else {
-        const toastStore = useToastStore();
-        toastStore.showToastNotification(
-          "Error",
-          "An unexpected error occurred. Please try again."
-        );
-      }
+            const toastStore = useToastStore();
+            toastStore.showToastNotification(
+              "Error",
+              e.response.data.detail || "An error occurred. Please try again."
+            );
+          } else {
+            const toastStore = useToastStore();
+            toastStore.showToastNotification(
+              "Error",
+              "An unexpected error occurred. Please try again."
+            );
+          }
         });
       // Stop the loader
-      this.isLoadingApplication = false;
+      isLoading = false;
       return;
     },
   },
@@ -925,6 +929,9 @@ export const useApplicationStore = defineStore("application", {
     
     getIsLoadingNotes(state) {
       return state.isNotesLoading;
+    },
+    getCurrentApplicationData(state) {
+      return state.applicationSchema;
     },
   },
 });
