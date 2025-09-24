@@ -295,8 +295,6 @@ const lastEditedPolicy = ref(null);
 
 const emit = defineEmits(['requote-generated']);
 
-console.log(applicationStore.getApplicationDetails)
-
 onBeforeMount(async () => {
   try {
     await carriersStore.fetchCarriers();
@@ -388,7 +386,6 @@ const generateNewQuotes = async() => {
     )
     return
   }
-
   // Compare against the snapshot of the last re-quote
   const current = props.policies.map(p => normalizePolicy(p))
   const diffsUids = []
@@ -398,7 +395,6 @@ const generateNewQuotes = async() => {
       diffsUids.push(current[i].policyUid)
     }
   }
-
   // If there are no changes to any policy, display the required pop-up
   if (diffsUids.length === 0) {
     toastStore.showToastNotification(
@@ -407,8 +403,7 @@ const generateNewQuotes = async() => {
     )
     return
   }
-
-  // Re-quote
+  
   try {
     isRequoting.value = true
     isLoading.value   = true
@@ -416,12 +411,10 @@ const generateNewQuotes = async() => {
     const app = applicationStore.applicationDetails;
     const payload = mapApplicationDetailsToPhoenixRequest(app, lastEditedPolicy.value);
     
-    console.log('payload: ', JSON.stringify(payload, null, 2))
     await applicationStore.updateApplication(app.applicationUid, payload)    
-    //await applicationStore.fetchApplicationDetailsByUid(app.applicationUid);
     emit('requote-generated');
 
-    toastStore.showToastNotification('Success', `Requote generated.`)
+    toastStore.showToastNotification('Success', `New quotes generated.`)
   } catch (e) {
     toastStore.showToastNotification('Error', e.message || 'Failed to generate new quotes','error')
   } finally {
@@ -503,18 +496,18 @@ const formatDate = (dateString) => {
   return date.toISOString().split('T')[0];
 };
 const cancelEditing = (idx) => {
-  // restaurar la copia y salir de modo edición
+  // restore the copy and exit edit mode
   Object.assign(props.policies[idx], originalPolicyBackup.value)
   editingIndex.value = null
 
 };
-
+// Save Changes
 async function saveChanges (idx) {
   const policy     = props.policies[idx]
   const prev       = originalPolicyBackup.value
   const diff       = { policyUid: policy.policyUid }
 
-  // solo mandamos campos que cambiaron
+  // We only send fields that changed
   if (policy.lineOfBusiness?.uid !== prev.lineOfBusiness?.uid)
     diff.lineOfBusinessUid = policy.lineOfBusiness.uid
   if (policy.carrier?.uid       !== prev.carrier?.uid)
@@ -550,7 +543,7 @@ async function saveChanges (idx) {
     editingIndex.value = null
     lastEditedPolicy.value = policy
   } catch (e) {
-    Object.assign(policy, prev)          // revertir si hay error
+    Object.assign(policy, prev)  // revert if there is an error
     toastStore.showToastNotification('Error', e.message, 'error')
   } finally {
     isLoading.value = false
@@ -578,14 +571,20 @@ const normalizePolicy = (p) => ({
   premium:           num(p.premium),
   effectiveDateTs:   p.effectiveDate ? new Date(p.effectiveDate).setHours(0,0,0,0) : null,
   expirationDateTs:  p.expirationDate ? new Date(p.expirationDate).setHours(0,0,0,0) : null,
+
+  ...p,
+  brokerFee: p.fees.find(f => f.feeTypeName === 'Broker Fee')?.feeAmount ?? 0,
+  policyFee: p.fees.find(f => f.feeTypeName === 'Policy Fee')?.feeAmount ?? 0,
+  taxes: p.fees.find(f => f.feeTypeName === 'Tax or Stamp Fee')?.feeAmount ?? 0,
 })
 
-// Campos que realmente gatillan re-cotización
+// Fields that really trigger re-quotation
 const REQUOTE_KEYS = new Set([
   'lineOfBusinessUid','carrierUid','intermediaryUid',
-  'premium','effectiveDateTs','expirationDateTs'
+  'premium','effectiveDateTs','expirationDateTs',
+  'brokerFee', 'policyFee', 'taxes'
 ])
-
+// Contains the names of the fields that should trigger a new quote if they change
 const changedForRequote = (curr, prev) =>
   [...REQUOTE_KEYS].some(k => curr[k] !== prev[k])
 

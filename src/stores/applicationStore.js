@@ -800,9 +800,6 @@ export const useApplicationStore = defineStore("application", {
         this.isLoading = false;
       }
     },
-    
-    
-
     updatePaymentData(newData) {
       // Assuming paymentData is an object and you want to merge newData into it
       if (!this.paymentData) {
