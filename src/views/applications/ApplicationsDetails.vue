@@ -231,6 +231,10 @@ const cancelEditing = () => {
   editedData.value.email = applicationDetails.value.insured.contactEmail;
   isEditing.value = false;
 };
+const reloadQuotes = async () => {  console.log('Event received');
+  await applicationStore.fetchApplicationDetailsByUid(application_uid);
+  console.log('Policies after reloadData:', applicationStore.applicationDetails.policies);
+};
 
 document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && isEditing.value) {
@@ -445,7 +449,11 @@ document.addEventListener("keydown", (event) => {
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 2">
               <!-- <h2>Policies</h2> -->
-              <Policies :policies="applicationDetails.policies" :status="applicationDetails.applicationStatus" />
+              <Policies 
+                :policies="applicationDetails.policies" 
+                :status="applicationDetails.applicationStatus" 
+                @requote-generated="reloadQuotes"
+              />                
             </CTabPane>
 
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 3">

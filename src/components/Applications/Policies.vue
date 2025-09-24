@@ -293,6 +293,8 @@ const originalPolicyBackup  = ref(null)
 const lastRequoteSnapshot = ref([])
 const lastEditedPolicy = ref(null);
 
+const emit = defineEmits(['requote-generated']);
+
 console.log(applicationStore.getApplicationDetails)
 
 onBeforeMount(async () => {
@@ -339,9 +341,9 @@ const mapPolicies = (policies) =>
     effective_date: p.effectiveDate.split("T")[0],
     expiration_date: p.expirationDate?.split("T")[0] ?? null,
     fees: {
-      policyFee: p.fees?.policy_fee ?? 0,
-      taxStampFee: p.fees?.tax_or_stamp_fee ?? 0,
-      brokerFee: p.fees?.broker_fee ?? 0,
+      policyFee: p.fees.find(fee => fee.feeTypeName === 'Policy Fee')?.feeAmount ?? 0,
+      taxStampFee: p.fees.find(fee => fee.feeTypeName === 'Tax or Stamp Fee')?.feeAmount ?? 0,
+      brokerFee: p.fees.find(fee => fee.feeTypeName === 'Broker Fee')?.feeAmount ?? 0,
     },
     hasFilings: p.hasFilings ?? false,
     hasShortRateTerms: p.hasShortRateTerms ?? false,
@@ -358,13 +360,13 @@ const mapPolicies = (policies) =>
 }));
 // Map payload
 const mapApplicationDetailsToPhoenixRequest = (app, editedPolicy = null) => {
-  // --- Policies ---
+  // Policies
   const updatedPolicies = app.policies.map(p =>
     editedPolicy && p.policyUid === editedPolicy.policyUid
       ? { ...p, ...editedPolicy }
       : p
   );
-  // --- Payload ---
+  // Payload
   return {
     uid: app.applicationUid,
     brokerSignatureEmail: app.brokerSignatureEmail ?? null,
@@ -415,8 +417,10 @@ const generateNewQuotes = async() => {
     const payload = mapApplicationDetailsToPhoenixRequest(app, lastEditedPolicy.value);
     
     console.log('payload: ', JSON.stringify(payload, null, 2))
-    await applicationStore.updateApplication(app.applicationUid, payload)
-    //await applicationStore.fetchApplicationDetails(app.applicationUid);
+    await applicationStore.updateApplication(app.applicationUid, payload)    
+    //await applicationStore.fetchApplicationDetailsByUid(app.applicationUid);
+    emit('requote-generated');
+
     toastStore.showToastNotification('Success', `Requote generated.`)
   } catch (e) {
     toastStore.showToastNotification('Error', e.message || 'Failed to generate new quotes','error')
@@ -460,6 +464,14 @@ const hideTooltip = () => {
 };
 
 const startEditing = (policy, idx) => {
+  const brokerFee = policy.fees?.find(f => f.feeTypeName === 'Broker Fee');
+  policy.brokerFee = brokerFee ? brokerFee.feeAmount : 0;
+
+  const policyFee = policy.fees?.find(f => f.feeTypeName === 'Policy Fee');
+  policy.policyFee = policyFee ? policyFee.feeAmount : 0;
+
+  const taxFee = policy.fees?.find(f => f.feeTypeName === 'Tax or Stamp Fee');
+  policy.taxes = taxFee ? taxFee.feeAmount : 0;
 
   editingIndex.value = idx;
   originalPolicyBackup.value = JSON.parse(JSON.stringify(policy));
