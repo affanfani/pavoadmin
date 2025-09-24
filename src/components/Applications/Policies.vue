@@ -291,6 +291,7 @@ const tooltipStyle = ref({ top: '0px', left: '0px' });
 const editingIndex = ref(null) 
 const originalPolicyBackup  = ref(null) 
 const lastRequoteSnapshot = ref([])
+const lastEditedPolicy = ref(null);
 
 console.log(applicationStore.getApplicationDetails)
 
@@ -311,6 +312,70 @@ onBeforeMount(async () => {
     // isLoading.value = false;
   }
 });
+// Map insured
+/*const mapInsured = (insured) => ({
+  name: insured.name,
+  address: {
+    address1: insured.businessAddress.address1,    
+    city: insured.businessAddress.city,          
+    state: insured.businessAddress.state,
+    zip: insured.businessAddress.zip,
+  },
+  contact: {
+    name: insured.contactName,
+    email: insured.contactEmail, 
+    phone: insured.contactPhone,   
+  },
+});
+// Map policies
+const mapPolicies = (policies) =>
+  policies.map((p) => ({
+    auditablePolicy: p.auditablePolicy ?? false,
+    carrierSameAsApplication: false,
+    carrierUid: p.carrier?.uid ?? null,
+    custom_guid: p.customGuid ?? null,
+    daysToCancel: p.daysToCancel,
+    directAppointment: false,
+    effective_date: p.effectiveDate,
+    expiration_date: p.expirationDate ?? null,
+    fees: {
+      policyFee: p.fees?.policy_fee ?? 0,
+      taxStampFee: p.fees?.tax_or_stamp_fee ?? 0,
+      brokerFee: p.fees?.broker_fee ?? 0,
+    },
+    hasFilings: p.hasFilings ?? false,
+    hasShortRateTerms: p.hasShortRateTerms ?? false,
+    intermediaryUid: p.intermediary?.uid ?? null,
+    isCancellation: false,
+		isEndorsement: false,
+    lob_uid: p.lineOfBusiness?.uid ?? "",
+    minimumEarnedPercent: p.minimumEarnedPercent ?? 0,
+    policyNumber: p.policyNumber ?? null,
+    policy_term: p.policyTerm ?? null,
+    policyTermUnit: p.policyTermUnit ?? null,
+    premium: p.premium,
+    uid: p.policyUid ?? null    
+}));
+// Map payload
+const mapApplicationDetailsToPhoenixRequest = (app, editedPolicy = null) => {
+  // --- Policies ---
+  const updatedPolicies = app.policies.map(p =>
+    editedPolicy && p.policyUid === editedPolicy.policyUid
+      ? { ...p, ...editedPolicy }
+      : p
+  );
+  // --- Payload ---
+  return {
+    uid: app.applicationUid,
+    brokerSignatureEmail: app.brokerSignatureEmail ?? null,
+    agencyUid: app.agencyUid,
+    type: app.applicationType,
+    insured: mapInsured(app.insured),
+    policies: mapPolicies(updatedPolicies),
+    confirmation_date: new Date().toISOString(),
+    insuredSignatureEmail: app.insuredSignatureEmail    
+  };
+};*/
 // Generate requote
 const generateNewQuotes = async() => {
   // If there is an open edition, ask to save/cancel first
@@ -345,24 +410,13 @@ const generateNewQuotes = async() => {
   try {
     isRequoting.value = true
     isLoading.value   = true
-    console.log('applicationStore.applicationDetails: ', applicationStore.applicationDetails)
+        
     const app = applicationStore.applicationDetails;
-    const updatedPolicies = app.policies.map(p =>
-      p.policyUid === editedPolicy.policyUid ? { ...p, ...editedPolicy } : p
-    );
-
-    const payload = {
-      uid: app.applicationUid,
-      agency_uid: app.agencyUid,
-      type: app.applicationType,
-      insured: app.insured,
-      policies: updatedPolicies,
-      insured_signature_email: app.insuredSignatureEmail,
-      confirmation_date: new Date().toISOString()
-    };
-
-    await applicationStore.updateApplication(app.applicationUid, payload)
-    await applicationStore.fetchApplicationDetails(app.applicationUid);
+    //const payload = mapApplicationDetailsToPhoenixRequest(app, lastEditedPolicy.value);
+    
+    //console.log('payload: ', JSON.stringify(payload, null, 2))
+    //await applicationStore.updateApplication(app.applicationUid, payload)
+    //await applicationStore.fetchApplicationDetails(app.applicationUid);
     toastStore.showToastNotification('Success', `Requote generated.`)
   } catch (e) {
     toastStore.showToastNotification('Error', e.message || 'Failed to generate new quotes','error')
@@ -482,6 +536,7 @@ async function saveChanges (idx) {
 
     toastStore.showToastNotification('Success', 'Policy updated!')
     editingIndex.value = null
+    lastEditedPolicy.value = policy
   } catch (e) {
     Object.assign(policy, prev)          // revertir si hay error
     toastStore.showToastNotification('Error', e.message, 'error')
