@@ -313,7 +313,7 @@ onBeforeMount(async () => {
   }
 });
 // Map insured
-/*const mapInsured = (insured) => ({
+const mapInsured = (insured) => ({
   name: insured.name,
   address: {
     address1: insured.businessAddress.address1,    
@@ -336,8 +336,8 @@ const mapPolicies = (policies) =>
     custom_guid: p.customGuid ?? null,
     daysToCancel: p.daysToCancel,
     directAppointment: false,
-    effective_date: p.effectiveDate,
-    expiration_date: p.expirationDate ?? null,
+    effective_date: p.effectiveDate.split("T")[0],
+    expiration_date: p.expirationDate?.split("T")[0] ?? null,
     fees: {
       policyFee: p.fees?.policy_fee ?? 0,
       taxStampFee: p.fees?.tax_or_stamp_fee ?? 0,
@@ -375,7 +375,7 @@ const mapApplicationDetailsToPhoenixRequest = (app, editedPolicy = null) => {
     confirmation_date: new Date().toISOString(),
     insuredSignatureEmail: app.insuredSignatureEmail    
   };
-};*/
+};
 // Generate requote
 const generateNewQuotes = async() => {
   // If there is an open edition, ask to save/cancel first
@@ -412,10 +412,10 @@ const generateNewQuotes = async() => {
     isLoading.value   = true
         
     const app = applicationStore.applicationDetails;
-    //const payload = mapApplicationDetailsToPhoenixRequest(app, lastEditedPolicy.value);
+    const payload = mapApplicationDetailsToPhoenixRequest(app, lastEditedPolicy.value);
     
-    //console.log('payload: ', JSON.stringify(payload, null, 2))
-    //await applicationStore.updateApplication(app.applicationUid, payload)
+    console.log('payload: ', JSON.stringify(payload, null, 2))
+    await applicationStore.updateApplication(app.applicationUid, payload)
     //await applicationStore.fetchApplicationDetails(app.applicationUid);
     toastStore.showToastNotification('Success', `Requote generated.`)
   } catch (e) {
