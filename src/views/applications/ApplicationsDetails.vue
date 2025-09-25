@@ -244,6 +244,94 @@ document.addEventListener("keydown", (event) => {
     }
 });
 
+
+// Map insured
+const mapInsured = (insured) => ({
+  name: insured.name,
+  address: {
+    address1: insured.businessAddress.address1,    
+    city: insured.businessAddress.city,          
+    state: insured.businessAddress.state,
+    zip: insured.businessAddress.zip,
+  },
+  contact: {
+    name: insured.contactName,
+    email: insured.contactEmail, 
+    phone: insured.contactPhone,   
+  },
+});
+// Map policies
+const mapPolicies = (policies) =>
+  policies.map((p) => ({
+    auditablePolicy: p.auditablePolicy ?? false,
+    carrierSameAsApplication: false,
+    carrierUid: p.carrier?.uid ?? null,
+    custom_guid: p.customGuid ?? null,
+    daysToCancel: p.daysToCancel,
+    directAppointment: false,
+    effective_date: p.effectiveDate.split("T")[0],
+    expiration_date: p.expirationDate?.split("T")[0] ?? null,
+    fees: {
+      policyFee: p.fees.find(fee => fee.feeTypeName === 'Policy Fee')?.feeAmount ?? 0,
+      taxStampFee: p.fees.find(fee => fee.feeTypeName === 'Tax or Stamp Fee')?.feeAmount ?? 0,
+      brokerFee: p.fees.find(fee => fee.feeTypeName === 'Broker Fee')?.feeAmount ?? 0,
+    },
+    hasFilings: p.hasFilings ?? false,
+    hasShortRateTerms: p.hasShortRateTerms ?? false,
+    intermediaryUid: p.intermediary?.uid ?? null,
+    isCancellation: false,
+		isEndorsement: false,
+    lob_uid: p.lineOfBusiness?.uid ?? "",
+    minimumEarnedPercent: p.minimumEarnedPercent ?? 0,
+    policyNumber: p.policyNumber ?? null,
+    policy_term: p.policyTerm ?? null,
+    policyTermUnit: p.policyTermUnit ?? null,
+    premium: p.premium,
+    uid: p.policyUid ?? null    
+}));
+
+// Map payload
+const mapApplicationDetailsToPhoenixRequest = (app) => {
+
+  // Payload
+  return {
+    uid: app.applicationUid,
+    brokerSignatureEmail: app.brokerSignatureEmail ?? null,
+    agencyUid: app.agencyUid,
+    type: app.applicationType,
+    insured: mapInsured(app.insured),
+    policies: mapPolicies(app.policies),
+    confirmation_date: new Date().toISOString(),
+    insuredSignatureEmail: app.insuredSignatureEmail    
+  };
+};
+
+const applyProviderChange = async () => {
+  if (!policy.value.intermediary) {
+    toastStore.showToastNotification("Error", "Please select an intermediary.", "error");
+    return;
+  }
+
+  try {
+    updateLoading.value = true;
+
+    const app = applicationStore.applicationDetails;
+    const payload = mapApplicationDetailsToPhoenixRequest(app);
+    
+    const response = await applicationStore.requoteApplicationforProvider(payload, policy.value.intermediary.uid);
+    if (response.status === 200) {
+      toastStore.showToastNotification("Success", "Provider changed successfully!");
+      await reloadData();
+    } else {
+      throw new Error("Failed to change provider");
+    }
+  } catch (error) {
+    toastStore.showToastNotification("Error", error.message || "Failed to change provider", "error");
+  } finally {
+    updateLoading.value = false;
+  }
+};
+
 </script>
 
 <!-- ApplicationDetails.vue -->
