@@ -5,6 +5,33 @@
 </CContainer>
 
   <CContainer v-else>
+    <CRow class="mb-3">
+      <!-- Button policies -->
+        <div 
+          class="tooltip-wrapper" 
+          :class="{ 'cursor-not-allowed': statusText !== 'Select Quote' }"
+          @mouseover="statusText !== 'Select Quote' && showTooltip($event)"
+          @mouseout="statusText !== 'Select Quote' && hideTooltip()"
+        >          
+          <CButton
+            color="warning"
+            class="text-dark fw-bold me-2"
+            :class="{ 'opacity-50': statusText !== 'Select Quote' || isRequoting }"
+            :disabled="statusText !== 'Select Quote' || isRequoting"
+            @click="statusText === 'Select Quote' && generateNewQuotes()"
+          >
+            {{ isRequoting ? 'Generating…' : 'Generate New Quotes' }}
+          </CButton>
+
+
+          <teleport to="body">
+            <div v-if="tooltipVisible" class="tooltip-fixed" :style="tooltipStyle">
+              Re-Quoting is only available during Select Quote status.
+            </div>
+          </teleport>
+        </div>
+    </CRow>
+
     <CRow v-if="policies && policies.length">
       <CCol v-for="(policy, index) in policies" :key="index" xs="12" md="6" lg="4" class="mb-4">
         <CCard>
@@ -38,10 +65,8 @@
               <CButton color="danger"   @click="cancelEditing(index)">Cancel</CButton>
             </CButtonGroup>
             </template>
-            
+          </CCardHeader>
 
-
-            </CCardHeader>
           <CCardBody class="card-body">
             <CListGroup v-if="editingIndex !== index">
               <CListGroupItem ><strong>Line of Business:</strong> {{ policy.lineOfBusiness.name }}</CListGroupItem>
@@ -225,6 +250,7 @@ import { useLineOfBusinessStore } from "@/stores/lineOfBusinessStore";
 import { usePolicyStore } from "@/stores/policyStore";
 import { useToastStore } from "../../stores/toastStore";
 import UpdateLoading from "../../components/Loader/UpdateLoading.vue";
+import { useApplicationStore } from '../../stores/applicationStore';
 
 
 const props = defineProps({
@@ -236,6 +262,10 @@ const props = defineProps({
     type: String,
     required: true,
   },
+  applicationUid: { 
+    type: String, 
+    required: true 
+  },
 });
 
 const canEditPolicy = computed(() => {
@@ -245,6 +275,7 @@ const canEditPolicy = computed(() => {
 const toastStore = useToastStore();
 const policyStore = usePolicyStore();
 const carriersStore = useCarrierStore();
+const applicationStore = useApplicationStore();
 const wholesalersGAsStore = useWholesalersGAsStore();
 const lobStore = useLineOfBusinessStore();
 const filteredCarriers = ref([]);
@@ -253,11 +284,16 @@ const filteredLobs = ref([]);
 const isEditing = ref(false);
 const policiesValue = ref({});
 const isLoading = ref(false);
+const isRequoting = ref(false)
+const tooltipVisible = ref(false);
+const tooltipStyle = ref({ top: '0px', left: '0px' });
 
-
-const editingIndex = ref(null)     // ① cuál tarjeta está en modo edición
+const editingIndex = ref(null) 
 const originalPolicyBackup  = ref(null) 
+const lastRequoteSnapshot = ref([])
+const lastEditedPolicy = ref(null);
 
+const emit = defineEmits(['requote-generated']);
 
 onBeforeMount(async () => {
   try {
@@ -270,17 +306,165 @@ onBeforeMount(async () => {
     await lobStore.fetchLobs();
     filteredLobs.value = lobStore.lobs;
 
-
-
   } catch (error) {
     // toastStore.showToastNotification("Error fetching carriers:", error);
   } finally {
     // isLoading.value = false;
   }
 });
+// Map insured
+const mapInsured = (insured) => ({
+  name: insured.name,
+  address: {
+    address1: insured.businessAddress.address1,    
+    city: insured.businessAddress.city,          
+    state: insured.businessAddress.state,
+    zip: insured.businessAddress.zip,
+  },
+  contact: {
+    name: insured.contactName,
+    email: insured.contactEmail, 
+    phone: insured.contactPhone,   
+  },
+});
+// Map policies
+const mapPolicies = (policies) =>
+  policies.map((p) => ({
+    auditablePolicy: p.auditablePolicy ?? false,
+    carrierSameAsApplication: false,
+    carrierUid: p.carrier?.uid ?? null,
+    custom_guid: p.customGuid ?? null,
+    daysToCancel: p.daysToCancel,
+    directAppointment: false,
+    effective_date: p.effectiveDate.split("T")[0],
+    expiration_date: p.expirationDate?.split("T")[0] ?? null,
+    fees: {
+      policyFee: p.fees.find(fee => fee.feeTypeName === 'Policy Fee')?.feeAmount ?? 0,
+      taxStampFee: p.fees.find(fee => fee.feeTypeName === 'Tax or Stamp Fee')?.feeAmount ?? 0,
+      brokerFee: p.fees.find(fee => fee.feeTypeName === 'Broker Fee')?.feeAmount ?? 0,
+    },
+    hasFilings: p.hasFilings ?? false,
+    hasShortRateTerms: p.hasShortRateTerms ?? false,
+    intermediaryUid: p.intermediary?.uid ?? null,
+    isCancellation: false,
+		isEndorsement: false,
+    lob_uid: p.lineOfBusiness?.uid ?? "",
+    minimumEarnedPercent: p.minimumEarnedPercent ?? 0,
+    policyNumber: p.policyNumber ?? null,
+    policy_term: p.policyTerm ?? null,
+    policyTermUnit: p.policyTermUnit ?? null,
+    premium: p.premium,
+    uid: p.policyUid ?? null    
+}));
+// Map payload
+const mapApplicationDetailsToPhoenixRequest = (app, editedPolicy = null) => {
+  // Policies
+  const updatedPolicies = app.policies.map(p =>
+    editedPolicy && p.policyUid === editedPolicy.policyUid
+      ? { ...p, ...editedPolicy }
+      : p
+  );
+  // Payload
+  return {
+    uid: app.applicationUid,
+    brokerSignatureEmail: app.brokerSignatureEmail ?? null,
+    agencyUid: app.agencyUid,
+    type: app.applicationType,
+    insured: mapInsured(app.insured),
+    policies: mapPolicies(updatedPolicies),
+    confirmation_date: new Date().toISOString(),
+    insuredSignatureEmail: app.insuredSignatureEmail    
+  };
+};
+// Generate requote
+const generateNewQuotes = async() => {
+  // If there is an open edition, ask to save/cancel first
+  if (editingIndex.value !== null) {
+    toastStore.showToastNotification(
+      'Info',
+      'You have unsaved edits. Please Save or Cancel before generating new quotes.'
+    )
+    return
+  }
+  // Compare against the snapshot of the last re-quote
+  const current = props.policies.map(p => normalizePolicy(p))
+  const diffsUids = []
+  for (let i = 0; i < current.length; i++) {
+    const prev = lastRequoteSnapshot.value[i]
+    if (!prev || changedForRequote(current[i], prev)) { 
+      diffsUids.push(current[i].policyUid)
+    }
+  }
+  // If there are no changes to any policy, display the required pop-up
+  if (diffsUids.length === 0) {
+    toastStore.showToastNotification(
+      'Info',
+      'No changes were made to any policy. Please make a change first.'
+    )
+    return
+  }
+  
+  try {
+    isRequoting.value = true
+    isLoading.value   = true
+        
+    const app = applicationStore.applicationDetails;
+    const payload = mapApplicationDetailsToPhoenixRequest(app, lastEditedPolicy.value);
+    
+    await applicationStore.updateApplication(app.applicationUid, payload)    
+    emit('requote-generated');
 
+    toastStore.showToastNotification('Success', `New quotes generated.`)
+  } catch (e) {
+    toastStore.showToastNotification('Error', e.message || 'Failed to generate new quotes','error')
+  } finally {
+    isRequoting.value = false
+    isLoading.value   = false
+  }
+}
+// Map of correspondence between the internal states of the application
+const statusText = computed(() => {
+  const StatusText = {
+    created: "Select Quote",
+    quoteAccepted: "Waiting for Insured",
+    pendingApproval: "Pending Approval",
+    activated: "Active",
+    latePayment: "Late Payment",
+    intentToCancel: "Intent to Cancel",
+    canceled: "Canceled for NonPayment",
+    voided: "Voided",
+    completed: "Completed",
+    flat_cancelled: "Flat Cancelled"
+  }
+  return StatusText[props.status] || props.status
+})
+//Display tooltip for generating a new quote
+const showTooltip = (event) => {
+  const button = event.currentTarget; 
+  const rect = button.getBoundingClientRect(); 
+
+  tooltipStyle.value = {
+    top: `${rect.top - 35}px`,
+    left: `${rect.left + rect.width / 2 - 500}px`,
+    transform: 'translateX(-50%)'
+  };
+
+  tooltipVisible.value = true;
+};
+// Hide tooltip generate new quote
+const hideTooltip = () => {
+  tooltipVisible.value = false;
+};
 
 const startEditing = (policy, idx) => {
+  const brokerFee = policy.fees?.find(f => f.feeTypeName === 'Broker Fee');
+  policy.brokerFee = brokerFee ? brokerFee.feeAmount : 0;
+
+  const policyFee = policy.fees?.find(f => f.feeTypeName === 'Policy Fee');
+  policy.policyFee = policyFee ? policyFee.feeAmount : 0;
+
+  const taxFee = policy.fees?.find(f => f.feeTypeName === 'Tax or Stamp Fee');
+  policy.taxes = taxFee ? taxFee.feeAmount : 0;
 
   editingIndex.value = idx;
   originalPolicyBackup.value = JSON.parse(JSON.stringify(policy));
@@ -312,18 +496,18 @@ const formatDate = (dateString) => {
   return date.toISOString().split('T')[0];
 };
 const cancelEditing = (idx) => {
-  // restaurar la copia y salir de modo edición
+  // restore the copy and exit edit mode
   Object.assign(props.policies[idx], originalPolicyBackup.value)
   editingIndex.value = null
 
 };
-
+// Save Changes
 async function saveChanges (idx) {
   const policy     = props.policies[idx]
   const prev       = originalPolicyBackup.value
   const diff       = { policyUid: policy.policyUid }
 
-  // solo mandamos campos que cambiaron
+  // We only send fields that changed
   if (policy.lineOfBusiness?.uid !== prev.lineOfBusiness?.uid)
     diff.lineOfBusinessUid = policy.lineOfBusiness.uid
   if (policy.carrier?.uid       !== prev.carrier?.uid)
@@ -357,14 +541,14 @@ async function saveChanges (idx) {
 
     toastStore.showToastNotification('Success', 'Policy updated!')
     editingIndex.value = null
+    lastEditedPolicy.value = policy
   } catch (e) {
-    Object.assign(policy, prev)          // revertir si hay error
+    Object.assign(policy, prev)  // revert if there is an error
     toastStore.showToastNotification('Error', e.message, 'error')
   } finally {
     isLoading.value = false
   }
 }
-
 
 const editPolicydata = (policy) => {
   const brokerFee = policy.fees.find(fee => fee.feeTypeName === 'Broker Fee');
@@ -378,8 +562,36 @@ const editPolicydata = (policy) => {
 
 };
 
+const num = v => Number.parseFloat(v ?? 0).toFixed(2) * 1
+const normalizePolicy = (p) => ({
+  policyUid: p.policyUid,
+  lineOfBusinessUid: p.lineOfBusiness?.uid ?? null,
+  carrierUid:        p.carrier?.uid ?? null,
+  intermediaryUid:   p.intermediary?.uid ?? null,
+  premium:           num(p.premium),
+  effectiveDateTs:   p.effectiveDate ? new Date(p.effectiveDate).setHours(0,0,0,0) : null,
+  expirationDateTs:  p.expirationDate ? new Date(p.expirationDate).setHours(0,0,0,0) : null,
+
+  ...p,
+  brokerFee: p.fees.find(f => f.feeTypeName === 'Broker Fee')?.feeAmount ?? 0,
+  policyFee: p.fees.find(f => f.feeTypeName === 'Policy Fee')?.feeAmount ?? 0,
+  taxes: p.fees.find(f => f.feeTypeName === 'Tax or Stamp Fee')?.feeAmount ?? 0,
+})
+
+// Fields that really trigger re-quotation
+const REQUOTE_KEYS = new Set([
+  'lineOfBusinessUid','carrierUid','intermediaryUid',
+  'premium','effectiveDateTs','expirationDateTs',
+  'brokerFee', 'policyFee', 'taxes'
+])
+// Contains the names of the fields that should trigger a new quote if they change
+const changedForRequote = (curr, prev) =>
+  [...REQUOTE_KEYS].some(k => curr[k] !== prev[k])
+
 // Initialize broker fees for all policies
 props.policies.forEach(policy => editPolicydata(policy));
+
+lastRequoteSnapshot.value = props.policies.map(p => normalizePolicy(p))
 </script>
 
 <style scoped>
@@ -426,4 +638,27 @@ props.policies.forEach(policy => editPolicydata(policy));
     border: 5px solid transparent;
     border-top-color: #A5C1C4;
   }
+
+  .tooltip-fixed {
+  position: fixed;
+  z-index: 9999;
+  background-color: #FFCC00;
+  color: #333;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tooltip-fixed::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 5px;
+  border-style: solid;
+  border-color: #FFCC00 transparent transparent transparent;
+}
 </style>
