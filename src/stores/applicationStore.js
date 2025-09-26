@@ -794,8 +794,6 @@ export const useApplicationStore = defineStore("application", {
       }
     },
     
-    
-
     updatePaymentData(newData) {
       // Assuming paymentData is an object and you want to merge newData into it
       if (!this.paymentData) {
@@ -841,7 +839,97 @@ export const useApplicationStore = defineStore("application", {
         isLoading = false;
       }
     },
+    // Update an application File by file id
+    async replaceApplicationFile(fileId, requestfileData) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+      const toastStore = useToastStore();
 
+      this.isLoading = true;
+
+      try {
+        const response = await axios.put(
+          `${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/application-file/file/${fileId}`,
+          requestfileData,
+          {
+            headers: {
+              Authorization: `Bearer ${authToken}`,
+            },
+          }
+        );
+
+        if (response.status === 200 || response.status === 201) {
+          toastStore.showToastNotification(
+            "File Deleted",
+            "The file was deleted successfully.",
+            "success"
+          );
+          return response.data;
+        }
+      } catch (e) {
+        if (e.response?.status === 401) {
+          toastStore.showToastNotification(
+            "Session Expired",
+            "Your session has expired. Please sign in again.",
+            "error"
+          );
+          authStore.signOutUser();
+        } else {
+          toastStore.showToastNotification(
+            "File Error",
+            e?.response?.data?.detail || "An unexpected error occurred.",
+            "error"
+          );
+        }
+      } finally {
+        this.isLoading = false;
+      }
+    },
+    // Delete an application File by file id
+    async deleteApplicationFile(fileId) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+      const toastStore = useToastStore();
+
+      this.isLoading = true;
+
+      try {
+        const response = await axios.delete(
+          `${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/application-file/file/${fileId}`,
+          {
+            headers: {
+              Authorization: `Bearer ${authToken}`,
+            },
+          }
+        );
+
+        if (response.status === 200 || response.status === 201) {
+          toastStore.showToastNotification(
+            "File Deleted",
+            "The file was deleted successfully.",
+            "success"
+          );
+          return response.data;
+        }
+      } catch (e) {
+        if (e.response?.status === 401) {
+          toastStore.showToastNotification(
+            "Session Expired",
+            "Your session has expired. Please sign in again.",
+            "error"
+          );
+          authStore.signOutUser();
+        } else {
+          toastStore.showToastNotification(
+            "File Error",
+            e?.response?.data?.detail || "An unexpected error occurred.",
+            "error"
+          );
+        }
+      } finally {
+        this.isLoading = false;
+      }
+    },
   },
 
   getters: {

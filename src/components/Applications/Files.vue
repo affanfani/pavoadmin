@@ -110,6 +110,28 @@ const handleFileTypeChange = async (fileId, fileName, newFileType) => {
   }
 };
 
+const replace = async (file) => {
+  if (file.id) {
+    console.log("Replace file: ", file.id);
+    console.log("Replace file type:", file.fileType);
+    await applicationStore.replaceApplicationFile(file.id, requestfileData)
+  } else {  
+    console.error("replaceFile called with null id");
+    return;
+  }  
+}
+
+const deleteFile = async (file) => {
+  if (file.id) {
+    console.log("Delete file", file.id);
+    console.log("Delete file type:", file.fileType);
+    await applicationStore.deleteApplicationFile(file.id)
+  } else {  
+    console.error("deleteFile called with null id");
+    return;
+  }  
+}
+
 </script>
 
 <template>
@@ -126,21 +148,21 @@ const handleFileTypeChange = async (fileId, fileName, newFileType) => {
           <CListGroup>
             <CListGroupItem class="bg-light">
               <CRow>
-                <CCol class="text-center w-25">Name</CCol>
-                <CCol class="text-center w-25">File Type</CCol>
-                <CCol class="text-center w-25">Created At</CCol>
-                <CCol class="text-center w-25"></CCol>
+                <CCol class="text-center" :xs="5">Name</CCol>
+                <CCol class="text-center" :xs="2">File Type</CCol>
+                <CCol class="text-center" :xs="2">Created At</CCol>
+                <CCol class="text-center" :xs="3">Actions</CCol>
               </CRow>
             </CListGroupItem>
             <CListGroupItem v-for="(file, index) in fileData" :key="index">
               <CRow>
                 <!-- Truncate file name and show full name in a tooltip -->
-                <CCol class="w-25 text-center">
+                <CCol class="text-center" :xs="5">
                   <span v-b-tooltip.hover :title="file.name">
                     {{ file.name.length > 30 ? file.name.substring(0, 27) + "..." : file.name }}
                   </span>
                 </CCol>
-                <CCol class="w-25 text-center">
+                <CCol class="text-center" :xs="2">
                   <!-- Show dropdown only if file has an ID, otherwise just show text -->
                   <CFormSelect
                     v-if="file.id"
@@ -150,7 +172,7 @@ const handleFileTypeChange = async (fileId, fileName, newFileType) => {
                   />
                   <span v-else>{{ file.fileType || file.type }}</span>                  
                 </CCol>
-                <CCol class="w-25 text-center">{{
+                <CCol class="text-center" :xs="2">{{
                   new Date(file.createdAt)
                   .toLocaleString("en-US", {
                   year: "numeric",
@@ -159,9 +181,19 @@ const handleFileTypeChange = async (fileId, fileName, newFileType) => {
                   })
                   .replace(",", "")
                   }}</CCol>
-                <CCol class=" w-25 text-center">
+                <CCol class="text-center" :xs="1">
                   <a :href="file.url ? file.url : null" target="_blank" color="primary">
                     Download
+                  </a>
+                </CCol>
+                <CCol class="text-center" :xs="1">
+                  <a href="javascript:void(0)" @click="replace(file)" color="primary">
+                    Replace
+                  </a>
+                </CCol>
+                <CCol class="text-center" :xs="1">
+                  <a href="javascript:void(0)" @click="deleteFile(file)" color="primary">
+                    Delete
                   </a>
                 </CCol>
               </CRow>
