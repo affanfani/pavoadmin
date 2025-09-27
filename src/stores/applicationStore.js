@@ -849,7 +849,7 @@ export const useApplicationStore = defineStore("application", {
 
       try {
         const response = await axios.put(
-          `${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/application-file/file/${fileId}`,
+          `${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/application-files/${fileId}`,
           requestfileData,
           {
             headers: {
@@ -895,7 +895,7 @@ export const useApplicationStore = defineStore("application", {
 
       try {
         const response = await axios.delete(
-          `${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/application-file/file/${fileId}`,
+          `${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/application-files/${fileId}`,
           {
             headers: {
               Authorization: `Bearer ${authToken}`,
