@@ -114,7 +114,10 @@ const replace = async (file) => {
   if (file.id) {
     console.log("Replace file: ", file.id);
     console.log("Replace file type:", file.fileType);
-    await applicationStore.replaceApplicationFile(file.id, requestfileData)
+    if (file.fileType != 'Signed PFA' || file.fileType != 'PFA') {
+      //await applicationStore.replaceApplicationFile(file.id, requestfileData)
+    }
+    
   } else {  
     console.error("replaceFile called with null id");
     return;
@@ -125,7 +128,9 @@ const deleteFile = async (file) => {
   if (file.id) {
     console.log("Delete file", file.id);
     console.log("Delete file type:", file.fileType);
-    await applicationStore.deleteApplicationFile(file.id)
+    if (file.fileType != 'Signed PFA' || file.fileType != 'PFA') {
+      await applicationStore.deleteApplicationFile(file.id)
+    }    
   } else {  
     console.error("deleteFile called with null id");
     return;
