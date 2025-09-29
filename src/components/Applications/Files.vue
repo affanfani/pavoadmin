@@ -2,6 +2,12 @@
 import { ref, watch } from 'vue';
 import { useApplicationStore } from '../../stores/applicationStore';
 import { useToastStore } from '../../stores/toastStore';
+import ConfirmationPopup from "../../components/popup/ConfirmationPopup.vue";
+
+const isPopupVisible = ref(false);
+const fileToDelete = ref(null);
+const localFiles = ref([]);
+
 
 const applicationStore = useApplicationStore();
 const toastStore = useToastStore();
@@ -15,6 +21,10 @@ const props = defineProps({
     type: [String, Number],
     required: true,
   },
+  applicationUid: {
+    type: [String],
+    required: true,   
+  }
 });
 
 watch(
@@ -36,6 +46,13 @@ watch(
   },
   { immediate: true }
 );
+
+watch(() => props.fileData, (newVal) => {
+  if (newVal && newVal.length) {
+    localFiles.value = newVal.map(file => ({ ...file }));
+  }
+}, { immediate: true });
+
 // File type options
 const fileTypeOptions = [
   'Signed PFA',
@@ -123,18 +140,34 @@ const replace = async (file) => {
     return;
   }  
 }
-
-const deleteFile = async (file) => {
-  if (file.id) {
-    console.log("Delete file", file.id);
-    console.log("Delete file type:", file.fileType);
-    if (file.fileType != 'Signed PFA' || file.fileType != 'PFA') {
-      await applicationStore.deleteApplicationFile(file.id)
+// Delete a file
+const deleteFile = async (file) => { 
+  if (file.id) {    
+    try {
+      if (file.fileType != 'Signed PFA' || file.fileType != 'PFA') {
+        await applicationStore.deleteApplicationFile(file.id)
+        await applicationStore.fetchApplicationDetailsByUid(props.applicationUid)
+        
+      }  
+    } catch (error) {
+      toastStore.showToastNotification("Error", "Failed to delete file", "error")
     }    
-  } else {  
-    console.error("deleteFile called with null id");
-    return;
-  }  
+  } 
+}
+// Open confirmation popup
+const confirmDeleteFile  = async(file) => {
+  fileToDelete.value = file
+  isPopupVisible.value = true;  
+}
+// Handle the confirmation result
+const handleConfirmation = async(isConfirmed) => {
+  isPopupVisible.value = false;
+  if (isConfirmed && fileToDelete.value) {
+    await deleteFile(fileToDelete.value);
+    fileToDelete.value = null;
+  } else {
+    console.log('Action cancelled by the user');
+  }
 }
 
 </script>
@@ -159,7 +192,7 @@ const deleteFile = async (file) => {
                 <CCol class="text-center" :xs="3">Actions</CCol>
               </CRow>
             </CListGroupItem>
-            <CListGroupItem v-for="(file, index) in fileData" :key="index">
+            <CListGroupItem v-for="(file, index) in localFiles" :key="index">
               <CRow>
                 <!-- Truncate file name and show full name in a tooltip -->
                 <CCol class="text-center" :xs="5">
@@ -197,7 +230,7 @@ const deleteFile = async (file) => {
                   </a>
                 </CCol>
                 <CCol class="text-center" :xs="1">
-                  <a href="javascript:void(0)" @click="deleteFile(file)" color="primary">
+                  <a href="javascript:void(0)" @click="confirmDeleteFile(file)" color="primary">
                     Delete
                   </a>
                 </CCol>
@@ -217,4 +250,8 @@ const deleteFile = async (file) => {
       </CButton>
     </div>
   </CRow>
+
+  <!-- CONFIRMATION POPUP -->
+  <ConfirmationPopup :isVisible="isPopupVisible" @confirm="handleConfirmation" title="Are you sure?"
+    message="You are about to delete this file, do you want to proceed?" />
 </template>
