@@ -17,6 +17,13 @@ export const useApplicationStore = defineStore("application", {
     applicationDisbursements: null,
     isDisbursementsLoading: false,
     isNotesLoading: false,
+
+    applicationSchema: {
+      agencyUid: "",
+      type: "Commercial",
+      insured: {},
+      policies: [],
+    },
   }),
 
   actions: {
@@ -793,9 +800,6 @@ export const useApplicationStore = defineStore("application", {
         this.isLoading = false;
       }
     },
-    
-    
-
     updatePaymentData(newData) {
       // Assuming paymentData is an object and you want to merge newData into it
       if (!this.paymentData) {
@@ -841,7 +845,57 @@ export const useApplicationStore = defineStore("application", {
         isLoading = false;
       }
     },
+    // Update Application
+    async updateApplication(applicationUid, payload) {
+      // get Auth Variables
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;      
 
+      // Start the loader
+      let isLoading = true;
+
+      await axios
+        .put(
+          import.meta.env.VITE_PAVO_API_URL +
+            `/api/v2/admin/applications/${applicationUid}`,
+            payload,
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        )
+        .then((res) => {
+          if (res.status === 200) {
+            this.applicationDetailsData = res.data;
+            const toastStore = useToastStore();
+            toastStore.showToastNotification(
+              "Application Updated",
+              "Your application has been updated successfully!"
+            );
+          }
+        })
+        .catch((e) => {
+          this.checkSessionAndErrors(e);
+
+          if (e.response && e.response.status === 400 && e.response.data.detail) {
+            const toastStore = useToastStore();
+            toastStore.showToastNotification(
+              "Error",
+              e.response.data.detail || "An error occurred. Please try again."
+            );
+          } else {
+            const toastStore = useToastStore();
+            toastStore.showToastNotification(
+              "Error",
+              "An unexpected error occurred. Please try again."
+            );
+          }
+        });
+      // Stop the loader
+      isLoading = false;
+      return;
+    },
 
     async requoteApplicationforProvider(applicationData, firstlink_provider) {
       const authStore = useAuthStore();
@@ -906,6 +960,9 @@ export const useApplicationStore = defineStore("application", {
     
     getIsLoadingNotes(state) {
       return state.isNotesLoading;
+    },
+    getCurrentApplicationData(state) {
+      return state.applicationSchema;
     },
   },
 });
