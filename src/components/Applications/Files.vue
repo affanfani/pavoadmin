@@ -7,6 +7,8 @@ import ConfirmationPopup from "../../components/popup/ConfirmationPopup.vue";
 const isPopupVisible = ref(false);
 const fileToDelete = ref(null);
 const localFiles = ref([]);
+const replaceInput = ref(null);
+const fileIdToReplace = ref(null);
 
 
 const applicationStore = useApplicationStore();
@@ -126,20 +128,82 @@ const handleFileTypeChange = async (fileId, fileName, newFileType) => {
     );
   }
 };
+// Replace a file
+const replace = async (file) => { console.log("file:", JSON.stringify(file, null, 2))
+  if (!file || !file.name) {
+    console.error("replace called with invalid file:", file);
+    return;
+  }
 
-const replace = async (file) => {
-  if (file.id) {
-    console.log("Replace file: ", file.id);
-    console.log("Replace file type:", file.fileType);
-    if (file.fileType != 'Signed PFA' || file.fileType != 'PFA') {
-      //await applicationStore.replaceApplicationFile(file.id, requestfileData)
+  fileIdToReplace.value = file; 
+  replaceInput.value?.click();             
+};
+// Gets the quote from the file name
+const extractQuoteIdFromFilename = (filename) => {
+  const match = filename.match(/(qt_[a-zA-Z0-9]+)/);
+  return match ? match[1] : null;
+}
+// Handler when the user selects the file
+const handleReplaceChange = async (event) => {
+  const newFile = event.target.files[0];
+  if (!newFile || !fileIdToReplace) return;
+
+  const file = fileIdToReplace.value;
+  const isPFA = file.fileType === "PFA" || file.fileType === "Signed PFA";
+
+  try {
+    if (isPFA) {
+      // Case PFA/Signed PFA: upload to bucket
+      let quoteId
+      try {
+        quoteId = extractQuoteIdFromFilename(newFile.name);
+        if (!quoteId) throw new Error("Quote ID not found in filename") 
+      } catch (e) {
+        console.error("Error extracting quoteId:", e)
+        toastStore.showToastNotification(
+          "Error", 
+          "Failed to extract Quote ID from filename for PFA file", 
+          "error"
+        );
+        return;
+      }
+
+      await uploadPFAToS3(
+        file.name, 
+        newFile
+      );
+      toastStore.showToastNotification(
+        "Success", 
+        "Signed PFA File replaced in S3 successfully", 
+        "success");
+    } else {
+      // Normal files
+      const response = await applicationStore.replaceApplicationFile(
+        file.id, 
+        { url: newFile }
+      );
+      toastStore.showToastNotification(
+        "Success", 
+        "Document replaced successfully", 
+        "success");
+    }
+    // Refresh applicationDetails by applicationUid
+    if (props.applicationUid) {
+      await applicationStore.fetchApplicationDetailsByUid(props.applicationUid);
     }
     
-  } else {  
-    console.error("replaceFile called with null id");
-    return;
-  }  
-}
+    fileIdToReplace.value = null;
+    replaceInput.value.value = null;
+    
+  } catch (error) {
+    console.error("Error replacing file:", error);
+    toastStore.showToastNotification(
+      "Error", 
+      "Failed to replace file", 
+      "error"
+    );
+  }
+};
 // Delete a file
 const deleteFile = async (file) => { 
   if (file.id) {    
@@ -228,6 +292,12 @@ const handleConfirmation = async(isConfirmed) => {
                   <a href="javascript:void(0)" @click="replace(file)" color="primary">
                     Replace
                   </a>
+                  <input
+                    ref="replaceInput"
+                    type="file"
+                    class="d-none"
+                    @change="handleReplaceChange"
+                  />
                 </CCol>
                 <CCol class="text-center" :xs="1">
                   <a href="javascript:void(0)" @click="confirmDeleteFile(file)" color="primary">
