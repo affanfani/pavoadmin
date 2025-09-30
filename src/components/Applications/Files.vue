@@ -164,14 +164,14 @@ const handleReplaceChange = async (event) => {
       formData.append("file", newFile);
       formData.append("name", file.name);
 
-      await replaceApplicationFilePfa(formData);
+      await replaceApplicationFilePfa(props.applicationUid, formData);
     } else {
       // Normal files
       const formData = new FormData();
       formData.append("file", newFile);
       formData.append("name", file.name);
       formData.append("type", file.fileType || file.type);
-      await applicationStore.replaceApplicationFile(file.id, formData);
+      await applicationStore.replaceApplicationFile(file.id, props.applicationUid, formData);
     }
 
     toastStore.showToastNotification(
