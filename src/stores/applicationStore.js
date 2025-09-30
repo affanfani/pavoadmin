@@ -842,6 +842,40 @@ export const useApplicationStore = defineStore("application", {
       }
     },
 
+
+    async requoteApplicationforProvider(applicationData, firstlink_provider) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+      let isLoading = true;
+
+      if (firstlink_provider === "first_insurance"){
+        firstlink_provider = true
+      } else{
+        firstlink_provider = false
+      }
+
+      try {
+        const url = `${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/applications/requote`;
+        const payload = { ...applicationData, firstlink_provider };
+        console.log(payload, "payload nuevo")
+
+        const res = await axios.post(
+          `${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/applications/requote`,
+          payload,
+          {
+            headers: { Authorization: "Bearer " + authToken },
+          }
+        );
+        if (res.status === 200) {  
+          return res;
+        }
+      } catch (e) {
+        console.error("Requoete application fail", e.response?.data || e.message);
+      } finally {
+        isLoading = false;
+      }
+    },
+
   },
 
   getters: {
