@@ -5,6 +5,31 @@
 </CContainer>
 
   <CContainer v-else>
+    <CRow class="mb-3">
+      <!-- Button policies -->
+        <div 
+          class="tooltip-wrapper" 
+          :class="{ 'cursor-not-allowed': statusText !== 'Select Quote' }"
+          @mouseover="statusText !== 'Select Quote' && showTooltip($event)"
+          @mouseout="statusText !== 'Select Quote' && hideTooltip()"
+        >
+          <CButton
+            color="warning"
+            class="text-dark fw-bold me-2"
+            :class="{ 'opacity-50': statusText !== 'Select Quote' }"
+            @click="statusText === 'Select Quote' && generateNewQuotes()"
+          >
+            Generate New Quotes
+          </CButton>
+
+          <teleport to="body">
+            <div v-if="tooltipVisible" class="tooltip-fixed" :style="tooltipStyle">
+              Re-Quoting is only available during Select Quote status.
+            </div>
+          </teleport>
+        </div>
+    </CRow>
+
     <CRow v-if="policies && policies.length">
       <CCol v-for="(policy, index) in policies" :key="index" xs="12" md="6" lg="4" class="mb-4">
         <CCard>
@@ -38,10 +63,8 @@
               <CButton color="danger"   @click="cancelEditing(index)">Cancel</CButton>
             </CButtonGroup>
             </template>
-            
+          </CCardHeader>
 
-
-            </CCardHeader>
           <CCardBody class="card-body">
             <CListGroup v-if="editingIndex !== index">
               <CListGroupItem ><strong>Line of Business:</strong> {{ policy.lineOfBusiness.name }}</CListGroupItem>
@@ -253,11 +276,11 @@ const filteredLobs = ref([]);
 const isEditing = ref(false);
 const policiesValue = ref({});
 const isLoading = ref(false);
+const tooltipVisible = ref(false);
+const tooltipStyle = ref({ top: '0px', left: '0px' });
 
-
-const editingIndex = ref(null)     // ① cuál tarjeta está en modo edición
+const editingIndex = ref(null) 
 const originalPolicyBackup  = ref(null) 
-
 
 onBeforeMount(async () => {
   try {
@@ -270,15 +293,45 @@ onBeforeMount(async () => {
     await lobStore.fetchLobs();
     filteredLobs.value = lobStore.lobs;
 
-
-
   } catch (error) {
     // toastStore.showToastNotification("Error fetching carriers:", error);
   } finally {
     // isLoading.value = false;
   }
 });
+// Map of correspondence between the internal states of the application
+const statusText = computed(() => {
+  const StatusText = {
+    created: "Select Quote",
+    quoteAccepted: "Waiting for Insured",
+    pendingApproval: "Pending Approval",
+    activated: "Active",
+    latePayment: "Late Payment",
+    intentToCancel: "Intent to Cancel",
+    canceled: "Canceled for NonPayment",
+    voided: "Voided",
+    completed: "Completed",
+    flat_cancelled: "Flat Cancelled"
+  }
+  return StatusText[props.status] || props.status
+})
+//Display tooltip for generating a new quote
+const showTooltip = (event) => {
+  const button = event.currentTarget; 
+  const rect = button.getBoundingClientRect(); 
 
+  tooltipStyle.value = {
+    top: `${rect.top - 35}px`,
+    left: `${rect.left + rect.width / 2 - 500}px`,
+    transform: 'translateX(-50%)'
+  };
+
+  tooltipVisible.value = true;
+};
+// Hide tooltip generate new quote
+const hideTooltip = () => {
+  tooltipVisible.value = false;
+};
 
 const startEditing = (policy, idx) => {
 
@@ -365,7 +418,6 @@ async function saveChanges (idx) {
   }
 }
 
-
 const editPolicydata = (policy) => {
   const brokerFee = policy.fees.find(fee => fee.feeTypeName === 'Broker Fee');
   policy.brokerFee = brokerFee ? brokerFee.feeAmount : '';
@@ -426,4 +478,27 @@ props.policies.forEach(policy => editPolicydata(policy));
     border: 5px solid transparent;
     border-top-color: #A5C1C4;
   }
+
+  .tooltip-fixed {
+  position: fixed;
+  z-index: 9999;
+  background-color: #FFCC00;
+  color: #333;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tooltip-fixed::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 5px;
+  border-style: solid;
+  border-color: #FFCC00 transparent transparent transparent;
+}
 </style>
