@@ -840,7 +840,7 @@ export const useApplicationStore = defineStore("application", {
       }
     },
     // Update PFA and Signed_PFA Files in Bucket
-    async uploadPFAToS3(fileName, newFile) {
+    async replaceApplicationFilePfa(newFile) {
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
       const toastStore = useToastStore();
@@ -848,11 +848,11 @@ export const useApplicationStore = defineStore("application", {
       this.isLoading = true;
       const formData = new FormData();
       formData.append('name', fileName);
-      formData.append('newfile', newFile);
+      formData.append('file', newFile);
 
       try {
         const response = await axios.patch(
-          `${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/application-files`, 
+          `${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/application-files/replace-file-pfa`, 
           formData,
           {
             headers: {
@@ -889,8 +889,8 @@ export const useApplicationStore = defineStore("application", {
         this.isLoading = false;
       }
     },
-    // Update an application File by file id
-    async replaceApplicationFile(fileId, fileUrl) {
+    // Replace an File in application File by fileId
+    async replaceApplicationFile(fileId, formData) {
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
       const toastStore = useToastStore();
@@ -899,8 +899,8 @@ export const useApplicationStore = defineStore("application", {
 
       try {
         const response = await axios.patch(
-          `${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/application-files/${fileId}`,
-          { url: fileUrl },
+          `${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/application-files/replace-file/${fileId}`,
+           formData,
           {
             headers: {
               Authorization: `Bearer ${authToken}`,
