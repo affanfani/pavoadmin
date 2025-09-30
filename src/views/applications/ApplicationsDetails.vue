@@ -18,6 +18,8 @@ import * as yup from 'yup';
 import ConfirmationPopup from "../../components/popup/ConfirmationPopup.vue";
 import ActivatePopup from "../../components/popup/ActivatePopup.vue";
 import UpdateStatusPopup from "../../components/popup/UpdateStatusPopup.vue";
+import Multiselect from 'vue-multiselect'
+
 
 const applicationStore = useApplicationStore();
 const paymentStore = usePaymentStore()
@@ -38,6 +40,10 @@ const editedData = ref({
   businessAddress: "",
   phone: "",
   email: "",
+});
+
+const policy = ref({
+  intermediary: null,
 });
 
 const applicationId = computed(() => applicationStore.applicationDetails.id);
@@ -231,12 +237,104 @@ const cancelEditing = () => {
   editedData.value.email = applicationDetails.value.insured.contactEmail;
   isEditing.value = false;
 };
+const reloadQuotes = async () => {  console.log('Event received');
+  await applicationStore.fetchApplicationDetailsByUid(application_uid);
+  console.log('Policies after reloadData:', applicationStore.applicationDetails.policies);
+};
 
 document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && isEditing.value) {
       cancelEditing();
     }
 });
+
+
+// Map insured
+const mapInsured = (insured) => ({
+  name: insured.name,
+  address: {
+    address1: insured.businessAddress.address1,    
+    city: insured.businessAddress.city,          
+    state: insured.businessAddress.state,
+    zip: insured.businessAddress.zip,
+  },
+  contact: {
+    name: insured.contactName,
+    email: insured.contactEmail, 
+    phone: insured.contactPhone,   
+  },
+});
+// Map policies
+const mapPolicies = (policies) =>
+  policies.map((p) => ({
+    auditablePolicy: p.auditablePolicy ?? false,
+    carrierSameAsApplication: false,
+    carrierUid: p.carrier?.uid ?? null,
+    custom_guid: p.customGuid ?? null,
+    daysToCancel: p.daysToCancel,
+    directAppointment: false,
+    effective_date: p.effectiveDate.split("T")[0],
+    expiration_date: p.expirationDate?.split("T")[0] ?? null,
+    fees: {
+      policyFee: p.fees.find(fee => fee.feeTypeName === 'Policy Fee')?.feeAmount ?? 0,
+      taxStampFee: p.fees.find(fee => fee.feeTypeName === 'Tax or Stamp Fee')?.feeAmount ?? 0,
+      brokerFee: p.fees.find(fee => fee.feeTypeName === 'Broker Fee')?.feeAmount ?? 0,
+    },
+    hasFilings: p.hasFilings ?? false,
+    hasShortRateTerms: p.hasShortRateTerms ?? false,
+    intermediaryUid: p.intermediary?.uid ?? null,
+    isCancellation: false,
+		isEndorsement: false,
+    lob_uid: p.lineOfBusiness?.uid ?? "",
+    minimumEarnedPercent: p.minimumEarnedPercent ?? 0,
+    policyNumber: p.policyNumber ?? null,
+    policy_term: p.policyTerm ?? null,
+    policyTermUnit: p.policyTermUnit ?? null,
+    premium: p.premium,
+    uid: p.policyUid ?? null    
+}));
+
+// Map payload
+const mapApplicationDetailsToPhoenixRequest = (app) => {
+
+  // Payload
+  return {
+    uid: app.applicationUid,
+    brokerSignatureEmail: app.brokerSignatureEmail ?? null,
+    agencyUid: app.agencyUid,
+    type: app.applicationType,
+    insured: mapInsured(app.insured),
+    policies: mapPolicies(app.policies),
+    confirmation_date: new Date().toISOString(),
+    insuredSignatureEmail: app.insuredSignatureEmail    
+  };
+};
+
+const applyProviderChange = async () => {
+  if (!policy.value.intermediary) {
+    toastStore.showToastNotification("Error", "Please select an intermediary.", "error");
+    return;
+  }
+
+  try {
+    updateLoading.value = true;
+
+    const app = applicationStore.applicationDetails;
+    const payload = mapApplicationDetailsToPhoenixRequest(app);
+    
+    const response = await applicationStore.requoteApplicationforProvider(payload, policy.value.intermediary.uid);
+    if (response.status === 200) {
+      toastStore.showToastNotification("Success", "Provider changed successfully!");
+      await reloadData();
+    } else {
+      throw new Error("Failed to change provider");
+    }
+  } catch (error) {
+    toastStore.showToastNotification("Error", error.message || "Failed to change provider", "error");
+  } finally {
+    updateLoading.value = false;
+  }
+};
 
 </script>
 
@@ -436,6 +534,30 @@ document.addEventListener("keydown", (event) => {
 
           <CTabContent>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 1">
+                <CRow class="mb-3 align-items-center" v-if=" applicationDetails.applicationStatus === 'created'">
+                  <CCol sm="auto">
+                  <label class="form-label mb-0">Change Provider:</label>
+                  </CCol>
+                  <CCol sm="3">
+                  <multiselect
+                  v-model="policy.intermediary"
+                  :options="[
+                  { name: 'Capital and others', uid: 'capital_and_others' },
+                  { name: 'FIRST Insurance', uid: 'first_insurance' }
+                  ]"
+                  :searchable="false"
+                  :close-on-select="true"
+                  :clear-on-select="true"
+                  :label="'name'"
+                  :track-by="'uid'"
+                  placeholder="Select Option"
+                  class="form-control-sm"
+                  />
+                  </CCol>
+                  <CCol sm="auto">
+                  <CButton color="warning" @click="applyProviderChange">Apply</CButton>
+                  </CCol>
+                </CRow>
               <!-- <h2>Quotes</h2> -->
               <Quotes 
                 v-if="applicationId && applicationDetails.quotes"
@@ -445,7 +567,11 @@ document.addEventListener("keydown", (event) => {
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 2">
               <!-- <h2>Policies</h2> -->
-              <Policies :policies="applicationDetails.policies" :status="applicationDetails.applicationStatus" />
+              <Policies 
+                :policies="applicationDetails.policies" 
+                :status="applicationDetails.applicationStatus" 
+                @requote-generated="reloadQuotes"
+              />                
             </CTabPane>
 
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 3">
