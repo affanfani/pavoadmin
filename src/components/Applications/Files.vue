@@ -165,9 +165,9 @@ const handleReplaceChange = async (event) => {
       "success");    
 
     // Refresh applicationDetails by applicationUid
-    /*if (props.applicationUid) {
+    if (props.applicationUid) {
       await applicationStore.fetchApplicationDetailsByUid(props.applicationUid);
-    }*/
+    }
 
     fileIdToReplace.value = null;
     replaceInput.value.value = null;  

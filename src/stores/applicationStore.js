@@ -899,7 +899,9 @@ export const useApplicationStore = defineStore("application", {
         formData.append("file", file);
         formData.append("file_id", fileId);
         formData.append("application_uid", application_uid);
-        formData.append("file_category", file_category);
+        formData.append("filename", file.name); 
+        formData.append("content_type", file.type); 
+        formData.append("file_category", file_category);        
              
         await axios.post(`${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/application-files/replace-file`,
           formData,          
