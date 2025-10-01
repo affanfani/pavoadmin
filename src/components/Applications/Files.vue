@@ -158,12 +158,6 @@ const handleReplaceChange = async (event) => {
     } else {      
       await applicationStore.replaceApplicationFile(oldFile.id, props.applicationUid, oldFile.fileType, newFile);
     }
-
-    toastStore.showToastNotification(
-      "Success", 
-      "File replaced successfully", 
-      "success");    
-
     // Refresh applicationDetails by applicationUid
     if (props.applicationUid) {
       await applicationStore.fetchApplicationDetailsByUid(props.applicationUid);
