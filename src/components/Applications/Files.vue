@@ -149,29 +149,14 @@ const handleReplaceChange = async (event) => {
   const newFile = event.target.files[0];
   if (!newFile || !fileIdToReplace.value) return;
 
-  const file = fileIdToReplace.value;
-  const isPFA = file.fileType === "PFA" || file.fileType === "Signed PFA" || file.fileType === "SIGNED_PFA";
-
-  const formData = new FormData();
-  formData.append("file", newFile);
-  formData.append("name", file.name);
-  formData.append("type", file.fileType || file.type);
+  const oldFile = fileIdToReplace.value;
+  const isPFA = oldFile.fileType === "PFA" || oldFile.fileType === "Signed PFA" || oldFile.fileType === "SIGNED_PFA";
 
   try {
-    if (isPFA) {
-      // Case PFA/Signed PFA: upload to bucket  
-      const formData = new FormData();
-      formData.append("file", newFile);
-      formData.append("name", file.name);
-
-      await replaceApplicationFilePfa(props.applicationUid, formData);
-    } else {
-      // Normal files
-      const formData = new FormData();
-      formData.append("file", newFile);
-      formData.append("name", file.name);
-      formData.append("type", file.fileType || file.type);
-      await applicationStore.replaceApplicationFile(file.id, props.applicationUid, formData);
+    if (isPFA) {       
+      //await replaceApplicationFilePfa(props.applicationUid, file);
+    } else {      
+      await applicationStore.replaceApplicationFile(oldFile.id, props.applicationUid, oldFile.fileType, newFile);
     }
 
     toastStore.showToastNotification(
@@ -180,9 +165,9 @@ const handleReplaceChange = async (event) => {
       "success");    
 
     // Refresh applicationDetails by applicationUid
-    if (props.applicationUid) {
+    /*if (props.applicationUid) {
       await applicationStore.fetchApplicationDetailsByUid(props.applicationUid);
-    }
+    }*/
 
     fileIdToReplace.value = null;
     replaceInput.value.value = null;  

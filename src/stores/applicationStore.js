@@ -887,32 +887,34 @@ export const useApplicationStore = defineStore("application", {
       }
     },
     // Replace an File in application File by fileId
-    async replaceApplicationFile(fileId, application_uid, formData) {
+    async replaceApplicationFile(fileId, application_uid, file_category, file) {
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
       const toastStore = useToastStore();
 
       this.isLoading = true;
-
+      console.log('Newfile: ', file.name, file.type, file.size)
       try {
-        const response = await axios.patch(
-          `${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/application-files/replace-file/${fileId}/applicationUid/${application_uid}`,
-           formData,
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("file_id", fileId);
+        formData.append("application_uid", application_uid);
+        formData.append("file_category", file_category);
+             
+        await axios.post(`${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/application-files/replace-file`,
+          formData,          
           {
-            headers: {
+            headers: { 
               Authorization: `Bearer ${authToken}`,
+              "Content-Type": "multipart/form-data"
             },
           }
         );
-
-        if (response.status === 200 || response.status === 201) {
-          toastStore.showToastNotification(
+        toastStore.showToastNotification(
             "File Replaced",
             "The file was replaced successfully.",
             "success"
-          );
-          return response.data;
-        }
+          );        
       } catch (e) {
         if (e.response?.status === 401) {
           toastStore.showToastNotification(
