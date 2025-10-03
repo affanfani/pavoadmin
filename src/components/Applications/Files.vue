@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { useApplicationStore } from '../../stores/applicationStore';
 import { useToastStore } from '../../stores/toastStore';
 import ConfirmationPopup from "../../components/popup/ConfirmationPopup.vue";
@@ -74,7 +74,45 @@ const fileInput = ref(null);
 const triggerFileUpload = () => {
   fileInput.value?.click();
 };
+//
+onMounted(async() => {
+  const s3UploadsData = await applicationStore.getS3Uploads(props.applicationUid)
+  const bucketBaseUrl = "https://dev-pavo-portal-uploads.s3.amazonaws.com/";
 
+  const mappedS3Files = (s3UploadsData || [])
+  .filter(f => f.id)
+  .map(f => ({
+    id: f.id, 
+    name: f.filename,
+    fileType: f.file_type === "SIGNED_PFA" ? "Signed PFA" : f.file_type,
+    createdAt: f.uploaded_at,
+    url: bucketBaseUrl + f.s3_path
+  }));
+
+  // Filter local files that have an ID or no ID but a defined URL
+  const filteredLocalFiles = (props.fileData || []).filter(f => f.id || f.url);
+
+  // Concatenate and remove duplicates by name
+  const mergedAll = [...filteredLocalFiles, ...mappedS3Files].filter(
+    (file, index, self) =>
+      index === self.findIndex(f => f.name === file.name)
+  )
+  .map(file => ({
+    ...file,
+    // Only editable if id exists and is NOT the actual ghost file
+    isEditable: file.id && !(file.fileType === "Signed PFA" && file.url)
+  }));
+
+  // sort so that SIGNED_PFA is at the top
+  mergedAll.sort((a, b) => {
+    if (a.fileType === "Signed PFA") return -1;
+    if (b.fileType === "Signed PFA") return 1;
+    return 0;
+  });
+
+  localFiles.value = mergedAll;
+  console.log("localFiles deduplicated:", localFiles.value);
+})
 // Handle file selection
 const handleFileChange = (event) => {
   const selectedFile = event.target.files[0];
@@ -128,6 +166,11 @@ const handleFileTypeChange = async (fileId, fileName, newFileType) => {
     );
   }
 };
+const extractKeyFromUrl = (url) => {
+  const baseUrl = "https://dev-pavo-portal-uploads.s3.amazonaws.com/";
+  return url.replace(baseUrl, "").split("?")[0];
+}
+
 // Replace a file
 const replace = async (file) => { console.log("file:", JSON.stringify(file, null, 2))
   if (!file || !file.name) {
@@ -149,15 +192,11 @@ const handleReplaceChange = async (event) => {
   const newFile = event.target.files[0];
   if (!newFile || !fileIdToReplace.value) return;
 
-  const oldFile = fileIdToReplace.value;
-  const isPFA = oldFile.fileType === "PFA" || oldFile.fileType === "Signed PFA" || oldFile.fileType === "SIGNED_PFA";
+  const oldFile = fileIdToReplace.value;  
+  const original_key = extractKeyFromUrl(oldFile.url)
 
   try {
-    if (isPFA) {       
-      //await replaceApplicationFilePfa(props.applicationUid, file);
-    } else {      
-      await applicationStore.replaceApplicationFile(oldFile.id, props.applicationUid, oldFile.fileType, newFile);
-    }
+    await applicationStore.replaceApplicationFile(oldFile.id, props.applicationUid, original_key, oldFile.fileType, newFile);
     // Refresh applicationDetails by applicationUid
     if (props.applicationUid) {
       await applicationStore.fetchApplicationDetailsByUid(props.applicationUid);
@@ -236,7 +275,7 @@ const handleConfirmation = async(isConfirmed) => {
                 <CCol class="text-center" :xs="2">
                   <!-- Show dropdown only if file has an ID, otherwise just show text -->
                   <CFormSelect
-                    v-if="file.id"
+                    v-if="file.id && file.isEditable"
                     :value="file.fileType || file.type"
                     @change="(e) => handleFileTypeChange(file.id, file.name, e.target.value)"
                     :options="fileTypeOptions"
@@ -263,7 +302,11 @@ const handleConfirmation = async(isConfirmed) => {
                   </a>                  
                 </CCol>
                 <CCol class="text-center" :xs="1">
-                  <a href="javascript:void(0)" @click="confirmDeleteFile(file)" color="primary">
+                  <a 
+                    v-if="file.fileType != 'PFA' && file.fileType != 'Signed PFA' && file.fileType != 'SIGNED_PFA'" 
+                    href="javascript:void(0)" 
+                    @click="confirmDeleteFile(file)" color="primary"
+                  >
                     Delete
                   </a>
                 </CCol>

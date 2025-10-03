@@ -839,55 +839,8 @@ export const useApplicationStore = defineStore("application", {
         isLoading = false;
       }
     },
-    // Update PFA and Signed_PFA Files in Bucket
-    async replaceApplicationFilePfa(application_uid, formData) {
-      const authStore = useAuthStore();
-      const authToken = authStore.getAuthToken;
-      const toastStore = useToastStore();
-
-      this.isLoading = true;      
-
-      try {
-        const response = await axios.patch(
-          `${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/application-files/replace-file-pfa/applicationUid/${application_uid}`, 
-          formData,
-          {
-            headers: {
-              Authorization: `Bearer ${authToken}`,
-              'Content-Type': `multipart/formData`,
-            },
-          }
-        );
-
-        if (response.status === 200 || response.status === 201) {
-          toastStore.showToastNotification(
-            "File Replaced",
-            "Signed PFA File replaced in S3 successfully.",
-            "success"
-          );
-          return response.data;
-        }
-      } catch (e) {
-        if (e.response?.status === 401) {
-          toastStore.showToastNotification(
-            "Session Expired",
-            "Your session has expired. Please sign in again.",
-            "error"
-          );
-          authStore.signOutUser();
-        } else {
-          toastStore.showToastNotification(
-            "File Error",
-            e?.response?.data?.detail || "An unexpected error occurred.",
-            "error"
-          );
-        }
-      } finally {
-        this.isLoading = false;
-      }
-    },
     // Replace an File in application File by fileId
-    async replaceApplicationFile(fileId, application_uid, file_category, file) {
+    async replaceApplicationFile(fileId, application_uid, original_url, file_category, file) {
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
       const toastStore = useToastStore();
@@ -901,7 +854,8 @@ export const useApplicationStore = defineStore("application", {
         formData.append("application_uid", application_uid);
         formData.append("filename", file.name); 
         formData.append("content_type", file.type); 
-        formData.append("file_category", file_category);        
+        formData.append("file_category", file_category); 
+        formData.append("original_url", original_url);     
              
         await axios.post(`${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/application-files/replace-file`,
           formData,          
@@ -976,6 +930,39 @@ export const useApplicationStore = defineStore("application", {
             e?.response?.data?.detail || "An unexpected error occurred.",
             "error"
           );
+        }
+      } finally {
+        this.isLoading = false;
+      }
+    },
+    //Get S3 uploads file by applicationUid
+    async getS3Uploads(applicationUid) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+
+      this.isLoading = true;
+
+      try {
+        const response = await axios.get(
+          `${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/s3-uploads/${applicationUid}`,
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        );
+        if (response.status === 200) {
+          this.s3UploadsDetails = response.data;
+          return response.data;
+        }
+      } catch (e) {
+        if (e.response && e.response.status === 401) {
+          const toastStore = useToastStore();
+          toastStore.showToastNotification(
+            "Session Expired",
+            "Your session has expired. Please sign in again."
+          );
+          authStore.signOutUser();
         }
       } finally {
         this.isLoading = false;
