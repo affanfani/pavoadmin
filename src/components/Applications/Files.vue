@@ -76,42 +76,7 @@ const triggerFileUpload = () => {
 };
 //
 onMounted(async() => {
-  const s3UploadsData = await applicationStore.getS3Uploads(props.applicationUid)
-  const bucketBaseUrl = "https://dev-pavo-portal-uploads.s3.amazonaws.com/";
-
-  const mappedS3Files = (s3UploadsData || [])
-  .filter(f => f.id)
-  .map(f => ({
-    id: f.id, 
-    name: f.filename,
-    fileType: f.file_type === "SIGNED_PFA" ? "Signed PFA" : f.file_type,
-    createdAt: f.uploaded_at,
-    url: bucketBaseUrl + f.s3_path
-  }));
-
-  // Filter local files that have an ID or no ID but a defined URL
-  const filteredLocalFiles = (props.fileData || []).filter(f => f.id || f.url);
-
-  // Concatenate and remove duplicates by name
-  const mergedAll = [...filteredLocalFiles, ...mappedS3Files].filter(
-    (file, index, self) =>
-      index === self.findIndex(f => f.name === file.name)
-  )
-  .map(file => ({
-    ...file,
-    // Only editable if id exists and is NOT the actual ghost file
-    isEditable: file.id && !(file.fileType === "Signed PFA" && file.url)
-  }));
-
-  // sort so that SIGNED_PFA is at the top
-  mergedAll.sort((a, b) => {
-    if (a.fileType === "Signed PFA") return -1;
-    if (b.fileType === "Signed PFA") return 1;
-    return 0;
-  });
-
-  localFiles.value = mergedAll;
-  console.log("localFiles deduplicated:", localFiles.value);
+  await buildLocalFiles(); 
 })
 // Handle file selection
 const handleFileChange = (event) => {
@@ -193,6 +158,7 @@ const handleReplaceChange = async (event) => {
   if (!newFile || !fileIdToReplace.value) return;
 
   const oldFile = fileIdToReplace.value;  
+  console.log('oldFile:', JSON.stringify(oldFile, null, 2))
   const original_key = extractKeyFromUrl(oldFile.url)
 
   try {
@@ -200,6 +166,7 @@ const handleReplaceChange = async (event) => {
     // Refresh applicationDetails by applicationUid
     if (props.applicationUid) {
       await applicationStore.fetchApplicationDetailsByUid(props.applicationUid);
+      await buildLocalFiles();
     }
 
     fileIdToReplace.value = null;
@@ -222,9 +189,7 @@ const deleteFile = async (file) => {
     } catch (error) {
       toastStore.showToastNotification("Error", "Failed to delete file", "error")
     }    
-  } else {    
-    //await applicationStore.deleteApplicationFileS3(file.url || file.name);
-  }
+  } 
 }
 // Open confirmation popup
 const confirmDeleteFile  = async(file) => {
@@ -241,6 +206,47 @@ const handleConfirmation = async(isConfirmed) => {
     console.log('Action cancelled by the user');
   }
 }
+// Download File
+const downloadFile = (file) => {
+  if (!file?.url) return;
+  const url = `${file.url}?t=${Date.now()}`; 
+  window.open(url, "_blank");
+};
+// Build Local Files 
+const buildLocalFiles = async () => {
+  const s3UploadsData = await applicationStore.getS3Uploads(props.applicationUid);
+  const bucketBaseUrl = "https://dev-pavo-portal-uploads.s3.amazonaws.com/";
+
+  const mappedS3Files = (s3UploadsData || [])
+    .filter(f => f.id)
+    .map(f => ({
+      id: f.id,
+      name: f.filename,
+      fileType: f.file_type === "SIGNED_PFA" ? "Signed PFA" : f.file_type,
+      createdAt: f.uploaded_at,
+      url: bucketBaseUrl + f.s3_path
+    }));
+
+  const filteredLocalFiles = (props.fileData || []).filter(f => f.id || f.url);
+
+  const mergedAll = [...filteredLocalFiles, ...mappedS3Files].filter(
+    (file, index, self) =>
+      index === self.findIndex(f => f.name === file.name)
+  )
+  .map(file => ({
+    ...file,
+    isEditable: file.id && !(file.fileType === "Signed PFA" && file.url)
+  }));
+
+  mergedAll.sort((a, b) => {
+    if (a.fileType === "Signed PFA") return -1;
+    if (b.fileType === "Signed PFA") return 1;
+    return 0;
+  });
+
+  localFiles.value = mergedAll;
+  console.log("localFiles deduplicated:", localFiles.value);
+};
 
 </script>
 
@@ -291,8 +297,13 @@ const handleConfirmation = async(isConfirmed) => {
                   })
                   .replace(",", "")
                   }}</CCol>
-                <CCol class="text-center" :xs="1">
-                  <a :href="file.url ? file.url : null" target="_blank" color="primary">
+                <CCol class="text-center" :xs="1"> 
+                  <a 
+                    :key="file.url + '_' + Date.now()" 
+                    :href="`${file.url}`" 
+                    target="_blank" 
+                    color="primary"
+                  >                      
                     Download
                   </a>
                 </CCol>
