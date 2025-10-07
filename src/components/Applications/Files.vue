@@ -137,20 +137,14 @@ const extractKeyFromUrl = (url) => {
 }
 
 // Replace a file
-const replace = async (file) => { console.log("file:", JSON.stringify(file, null, 2))
-  if (!file || !file.name) {
-    console.error("replace called with invalid file:", file);
+const replace = async (file) => { 
+  if (!file || !file.name) {    
     return;
   }
-  if (file.id) {
-    // Case DB
-    replaceInput.value?.click();
-    fileIdToReplace.value = file;
-  } else {
-    // Case only S3 (PFA / Signed PFA)
-    replaceInput.value?.click();
-    fileIdToReplace.value = file;
-  }         
+
+  // Trigger the replacement
+  replaceInput.value?.click();
+  fileIdToReplace.value = file;
 };
 // Handler when the user selects the file
 const handleReplaceChange = async (event) => {
@@ -158,7 +152,6 @@ const handleReplaceChange = async (event) => {
   if (!newFile || !fileIdToReplace.value) return;
 
   const oldFile = fileIdToReplace.value;  
-  console.log('oldFile:', JSON.stringify(oldFile, null, 2))
   const original_key = extractKeyFromUrl(oldFile.url)
 
   try {
@@ -171,8 +164,7 @@ const handleReplaceChange = async (event) => {
 
     fileIdToReplace.value = null;
     replaceInput.value.value = null;  
-  } catch (error) {
-    console.error("Error replacing file:", error);
+  } catch (error) {    
     toastStore.showToastNotification(
       "Error", 
       "Failed to replace file", 
@@ -202,8 +194,6 @@ const handleConfirmation = async(isConfirmed) => {
   if (isConfirmed && fileToDelete.value) {
     await deleteFile(fileToDelete.value);
     fileToDelete.value = null;
-  } else {
-    console.log('Action cancelled by the user');
   }
 }
 // Download File
@@ -244,8 +234,7 @@ const buildLocalFiles = async () => {
     return 0;
   });
 
-  localFiles.value = mergedAll;
-  console.log("localFiles deduplicated:", localFiles.value);
+  localFiles.value = mergedAll;  
 };
 
 </script>

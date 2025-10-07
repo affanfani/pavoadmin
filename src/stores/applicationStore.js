@@ -846,7 +846,7 @@ export const useApplicationStore = defineStore("application", {
       const toastStore = useToastStore();
 
       this.isLoading = true;
-      console.log('Newfile: ', file.name, file.type, file.size)
+      
       try {
         const formData = new FormData();
         formData.append("file", file);
