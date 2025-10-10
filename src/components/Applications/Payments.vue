@@ -451,9 +451,10 @@ watch(() => paymentDetails.value.amount, (newVal) => {
                   <CCol>
                     {{ new Date(payment_history.created_at + 'Z').toISOString().split("T")[0] }}
                   </CCol>
-                  <CCol v-if="payment_history.payment_type == 'down_payment'">Down Payment<span
+                    <CCol v-if="payment_history.payment_type == 'down_payment'">Down Payment<span
                       v-if="payment_history.endorsement_uid">{{ ' (Endorsement)' }}</span></CCol>
-                  <CCol v-else>Monthly Payment</CCol>
+                    <CCol v-else-if="payment_history.payment_type == 'late_payment'">Late Payment</CCol>
+                    <CCol v-else>Monthly Payment</CCol>
                   <CCol>{{
                     formatCurrency(payment_history.payment_amount)
                     }}</CCol>
