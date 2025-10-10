@@ -19,6 +19,7 @@ const appId = props.applicationId;
 const visibleModal = ref(false);
 const isEditing = ref(false);
 const formattedAmount = ref('');
+const formattedFeeAmount = ref('');
 const paymentId = ref(null);
 const deleteRecord = ref(false);
 const confirmDeletion = ref(false);
@@ -30,7 +31,8 @@ const paymentDetails = ref({
   type: '',
   date: '',
   endorsementUid: '', // Ensure endorsementUid is part of payment details
-  paymentStatus: ''
+  paymentStatus: '',
+  fee_amount: null,
 });
 const currentTimeUTC = new Date().toISOString().split('T')[1].split('.')[0];
 
@@ -69,20 +71,21 @@ const formatAmount = (event) => {
   paymentDetails.value.amount = formatted.replace(/,/g, '');
 };
 
-// Prevent non-numeric characters
-const preventInvalidChars = (event) => {
-  const isValid = /[0-9]/.test(event.key)
-    || ['.', 'Backspace', 'Delete', 'ArrowLeft', 'ArrowRight'].includes(event.key);
-  if (!isValid || (event.key === '.' && formattedAmount.value.includes('.'))) {
-    event.preventDefault();
-  }
+const formatFeeAmount = (event) => {
+  const raw = event.target.value.replace(/[^0-9.]/g, '');
+  const [intPart, decimalPart] = raw.split('.');
+  const formatted = Number(intPart || 0).toLocaleString() + (decimalPart ? `.${decimalPart}` : '');
+  formattedFeeAmount.value = formatted;
+  paymentDetails.value.fee_amount = formatted.replace(/,/g, '');
 };
+
 
 // Modal handlers
 const openAddPaymentModal = () => {
   isEditing.value = false;
-  paymentDetails.value = { amount: null, method: '', type: '', date: '', endorsementUid: '', paymentStatus: '' };
+  paymentDetails.value = { amount: null, method: '', type: '', date: '', endorsementUid: '', paymentStatus: '', fee_amount: null };
   formattedAmount.value = '';
+  formattedFeeAmount.value = '';
   visibleModal.value = true;
   endorsementDropdownVisible.value = false;
 };;
@@ -95,6 +98,7 @@ const openEditPaymentModal = (payment) => {
   paymentDetails.value = {
     amount: payment.payment_amount,
     method: payment.payment_method,
+    fee_amount: payment.fees,
     type: payment.payment_type,
     date: payment.created_at ? payment.created_at.split('T')[0] : '', 
     endorsementUid: payment.endorsement_uid || '',
@@ -103,6 +107,7 @@ const openEditPaymentModal = (payment) => {
   };
 
   formattedAmount.value = Number(payment.payment_amount).toLocaleString();
+  formattedFeeAmount.value = Number(payment.fees).toLocaleString();
 
   if (payment.endorsement_uid) {
     paymentDetails.value.type = 'down_payment_endorsement';
@@ -117,16 +122,17 @@ const openEditPaymentModal = (payment) => {
 
 // Payment operations
 const addPayment = async (appId) => {
-  const { amount, method, type, date, endorsementUid } = paymentDetails.value;
+  const { amount, method, type, date, endorsementUid} = paymentDetails.value;
   if (amount && method && type && date) {
     const normalizedType = type === 'down_payment_endorsement' ? 'down_payment' : type;
+    emit('payment-updated');
     await paymentStore.addPayment(appId, {
       ...paymentDetails.value,
       type: normalizedType,
       endorsementUid,  
     });
     visibleModal.value = false;
-    emit('payment-updated');
+    
   }
 };
 
@@ -144,9 +150,11 @@ const updatePayment = async (recordId) => {
         : null, 
     };
 
+    emit('payment-updated');
+
     await paymentStore.updatePayment(recordId, payload);
     visibleModal.value = false;
-    emit('payment-updated');
+    
   }
 };
 
@@ -440,6 +448,7 @@ watch(() => paymentDetails.value.amount, (newVal) => {
                   <CCol><b>Date</b></CCol>
                   <CCol><b>Type</b></CCol>
                   <CCol><b>Amount</b></CCol>
+                  <CCol><b>Fees</b></CCol>
                   <CCol><b>Status</b></CCol>
                   <CCol></CCol>
                 </CRow>
@@ -457,6 +466,9 @@ watch(() => paymentDetails.value.amount, (newVal) => {
                     <CCol v-else>Monthly Payment</CCol>
                   <CCol>{{
                     formatCurrency(payment_history.payment_amount)
+                    }}</CCol>
+                    <CCol>{{
+                    formatCurrency(payment_history.fees)
                     }}</CCol>
                   <CCol>{{ (payment_history.payment_status) ? payment_history.payment_status : 'processed' }}</CCol>
                   <CCol>
@@ -493,6 +505,15 @@ watch(() => paymentDetails.value.amount, (newVal) => {
         <CInputGroupText>💲</CInputGroupText>
         <CFormInput v-model="formattedAmount" @input="formatAmount"
           placeholder="Enter amount" type="text" />
+      </CInputGroup>
+    </div>
+
+    <!-- Fee Amount -->
+    <div class="mb-1">
+      <CInputGroup>
+        <CInputGroupText>💲</CInputGroupText>
+        <CFormInput v-model="formattedFeeAmount" @input="formatFeeAmount"
+          placeholder="Enter fee amount" type="text" />
       </CInputGroup>
     </div>
 
@@ -566,7 +587,7 @@ watch(() => paymentDetails.value.amount, (newVal) => {
 
       <div class="ms-auto">
         <CButton class="mx-2" color="info"
-          @click="() => { visibleModal = false; paymentDetails.amount = null; deleteRecord = false }">
+          @click="() => { visibleModal = false; paymentDetails.amount = null; deleteRecord = false, paymentDetails.fee_amount = null }">
           Close
         </CButton>
         <CButton v-if="deleteRecord" type="submit" color="primary" @click="updatePayment(paymentId)">
