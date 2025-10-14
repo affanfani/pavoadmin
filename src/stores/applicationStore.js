@@ -269,6 +269,7 @@ export const useApplicationStore = defineStore("application", {
     async saveFile(id, file) {
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
+      const toastStore = useToastStore();
       let isLoading = true;
 
       const fileData = new FormData();
@@ -291,7 +292,7 @@ export const useApplicationStore = defineStore("application", {
 
         if (res.status === 200) {
           const uploadedFile = res.data;
-
+          
           // Update local files array
           this.applicationDetails.file.push({
             name: uploadedFile.name,
@@ -299,8 +300,13 @@ export const useApplicationStore = defineStore("application", {
             createdAt: uploadedFile.createdAt,
             url: uploadedFile.url,
             id: uploadedFile.id,
+            isEditable: true,
           });
-
+          
+          toastStore.showToastNotification(
+            "Success",
+            "File type updated successfully"
+          );
           return uploadedFile.name;
         }
       } catch (e) {

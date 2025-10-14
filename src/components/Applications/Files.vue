@@ -55,12 +55,13 @@ watch(() => props.fileData, (newVal) => {
   }
 }, { immediate: true });
 
+
 // File type options
 const fileTypeOptions = [
+  'Broker communication',
   'Signed PFA',
   'Dec Page / Invoice',
-  'Policy',
-  'Broker communication',
+  'Policy',  
   'Insured communication',
   'Finance company communication',
   'Payment',
@@ -87,7 +88,25 @@ const handleFileChange = (event) => {
 // Add file to the list (stub logic for now)
 const addFile = async (file) => {
   if (file) {
-    await applicationStore.saveFile(props.applicationId, file);
+    try {
+       const uploadedFile = await applicationStore.saveFile(props.applicationId, file);
+
+      if (uploadedFile && uploadedFile.id) {        
+        localFiles.value.push({
+          id: uploadedFile.id,
+          name: uploadedFile.name,
+          fileType: uploadedFile.type || "Other",
+          createdAt: uploadedFile.createdAt || new Date().toISOString(),
+          url: uploadedFile.url,
+          isEditable: true, 
+        });
+      }
+      await applicationStore.fetchApplicationDetailsByUid(props.applicationUid);
+      await buildLocalFiles();
+
+    } catch (error) {
+      console.error("Error subiendo archivo:", error);
+    } 
   }
 };
 
@@ -177,7 +196,8 @@ const deleteFile = async (file) => {
   if (file.id) {    
     try {      
       await applicationStore.deleteApplicationFile(file.id)
-      await applicationStore.fetchApplicationDetailsByUid(props.applicationUid)              
+      await applicationStore.fetchApplicationDetailsByUid(props.applicationUid) 
+      await buildLocalFiles();         
     } catch (error) {
       toastStore.showToastNotification("Error", "Failed to delete file", "error")
     }    
@@ -214,7 +234,8 @@ const buildLocalFiles = async () => {
       name: f.filename,
       fileType: f.file_type === "SIGNED_PFA" ? "Signed PFA" : f.file_type,
       createdAt: f.uploaded_at,
-      url: bucketBaseUrl + f.s3_path
+      url: bucketBaseUrl + f.s3_path,
+      isEditable: !(f.file_type === "SIGNED_PFA")
     }));
 
   const filteredLocalFiles = (props.fileData || []).filter(f => f.id || f.url);
@@ -225,7 +246,7 @@ const buildLocalFiles = async () => {
   )
   .map(file => ({
     ...file,
-    isEditable: file.id && !(file.fileType === "Signed PFA" && file.url)
+    isEditable: file.id && !(file.fileType === "Signed PFA" && file.url && file.name.startsWith("FinanceAgreement_qt"))
   }));
 
   mergedAll.sort((a, b) => {
@@ -234,8 +255,7 @@ const buildLocalFiles = async () => {
     return 0;
   });
   
-  localFiles.value = mergedAll;
-  
+  localFiles.value = mergedAll;  
 };
 
 </script>
@@ -304,7 +324,7 @@ const buildLocalFiles = async () => {
                 </CCol>
                 <CCol class="text-center" :xs="1">
                   <a 
-                    v-if="file.fileType != 'PFA' && file.fileType != 'Signed PFA' && file.fileType != 'SIGNED_PFA'" 
+                    v-if="file.fileType != 'PFA' && file.fileType != 'Signed PFA' && file.fileType != 'SIGNED_PFA' || !file.name.startsWith('FinanceAgreement_qt')" 
                     href="javascript:void(0)" 
                     @click="confirmDeleteFile(file)" color="primary"
                   >
