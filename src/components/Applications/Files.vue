@@ -233,8 +233,9 @@ const buildLocalFiles = async () => {
     if (b.fileType === "Signed PFA") return 1;
     return 0;
   });
-
-  localFiles.value = mergedAll;  
+  
+  localFiles.value = mergedAll;
+  
 };
 
 </script>
