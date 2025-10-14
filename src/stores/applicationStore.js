@@ -948,7 +948,7 @@ export const useApplicationStore = defineStore("application", {
       const authToken = authStore.getAuthToken;
 
       this.isLoading = true;
-
+      
       try {
         const response = await axios.get(
           `${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/s3-uploads/${applicationUid}`,
