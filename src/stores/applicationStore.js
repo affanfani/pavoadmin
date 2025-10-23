@@ -269,6 +269,7 @@ export const useApplicationStore = defineStore("application", {
     async saveFile(id, file) {
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
+      const toastStore = useToastStore();
       let isLoading = true;
 
       const fileData = new FormData();
@@ -291,7 +292,7 @@ export const useApplicationStore = defineStore("application", {
 
         if (res.status === 200) {
           const uploadedFile = res.data;
-
+          
           // Update local files array
           this.applicationDetails.file.push({
             name: uploadedFile.name,
@@ -299,8 +300,13 @@ export const useApplicationStore = defineStore("application", {
             createdAt: uploadedFile.createdAt,
             url: uploadedFile.url,
             id: uploadedFile.id,
+            isEditable: true,
           });
-
+          
+          toastStore.showToastNotification(
+            "Success",
+            "File type updated successfully"
+          );
           return uploadedFile.name;
         }
       } catch (e) {
@@ -800,6 +806,7 @@ export const useApplicationStore = defineStore("application", {
         this.isLoading = false;
       }
     },
+    
     updatePaymentData(newData) {
       // Assuming paymentData is an object and you want to merge newData into it
       if (!this.paymentData) {
@@ -845,7 +852,135 @@ export const useApplicationStore = defineStore("application", {
         isLoading = false;
       }
     },
-    // Update Application
+    // Replace an File in application File by fileId
+    async replaceApplicationFile(fileId, application_uid, original_url, file_category, file) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+      const toastStore = useToastStore();
+
+      this.isLoading = true;
+      
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("file_id", fileId);
+        formData.append("application_uid", application_uid);
+        formData.append("filename", file.name); 
+        formData.append("content_type", file.type); 
+        formData.append("file_category", file_category); 
+        formData.append("original_url", original_url);     
+             
+        await axios.post(`${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/application-files/replace-file`,
+          formData,          
+          {
+            headers: { 
+              Authorization: `Bearer ${authToken}`,
+              "Content-Type": "multipart/form-data"
+            },
+          }
+        );
+        toastStore.showToastNotification(
+            "File Replaced",
+            "The file was replaced successfully.",
+            "success"
+          );        
+      } catch (e) {
+        if (e.response?.status === 401) {
+          toastStore.showToastNotification(
+            "Session Expired",
+            "Your session has expired. Please sign in again.",
+            "error"
+          );
+          authStore.signOutUser();
+        } else {
+          toastStore.showToastNotification(
+            "File Error",
+            e?.response?.data?.detail || "An unexpected error occurred.",
+            "error"
+          );
+        }
+      } finally {
+        this.isLoading = false;
+      }
+    },
+    // Delete an application File by file id
+    async deleteApplicationFile(fileId) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+      const toastStore = useToastStore();
+
+      this.isLoading = true;
+
+      try {
+        const response = await axios.delete(
+          `${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/application-files/${fileId}`,
+          {
+            headers: {
+              Authorization: `Bearer ${authToken}`,
+            },
+          }
+        );
+
+        if (response.status === 200 || response.status === 201) {
+          toastStore.showToastNotification(
+            "File Deleted",
+            "The file was deleted successfully.",
+            "success"
+          );
+          return response.data;
+        }
+      } catch (e) {
+        if (e.response?.status === 401) {
+          toastStore.showToastNotification(
+            "Session Expired",
+            "Your session has expired. Please sign in again.",
+            "error"
+          );
+          authStore.signOutUser();
+        } else {
+          toastStore.showToastNotification(
+            "File Error",
+            e?.response?.data?.detail || "An unexpected error occurred.",
+            "error"
+          );
+        }
+      } finally {
+        this.isLoading = false;
+      }
+    },
+    //Get S3 uploads file by applicationUid
+    async getS3Uploads(applicationUid) {
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+
+      this.isLoading = true;
+      
+      try {
+        const response = await axios.get(
+          `${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/s3-uploads/${applicationUid}`,
+          {
+            headers: {
+              Authorization: "Bearer " + authToken,
+            },
+          }
+        );
+        if (response.status === 200) {
+          this.s3UploadsDetails = response.data;
+          return response.data;
+        }
+      } catch (e) {
+        if (e.response && e.response.status === 401) {
+          const toastStore = useToastStore();
+          toastStore.showToastNotification(
+            "Session Expired",
+            "Your session has expired. Please sign in again."
+          );
+          authStore.signOutUser();
+        }
+      } finally {
+        this.isLoading = false;
+      }
+    },    // Update Application
     async updateApplication(applicationUid, payload) {
       // get Auth Variables
       const authStore = useAuthStore();

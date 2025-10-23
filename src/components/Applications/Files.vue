@@ -1,7 +1,15 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { useApplicationStore } from '../../stores/applicationStore';
 import { useToastStore } from '../../stores/toastStore';
+import ConfirmationPopup from "../../components/popup/ConfirmationPopup.vue";
+
+const isPopupVisible = ref(false);
+const fileToDelete = ref(null);
+const localFiles = ref([]);
+const replaceInput = ref(null);
+const fileIdToReplace = ref(null);
+
 
 const applicationStore = useApplicationStore();
 const toastStore = useToastStore();
@@ -15,6 +23,10 @@ const props = defineProps({
     type: [String, Number],
     required: true,
   },
+  applicationUid: {
+    type: [String],
+    required: true,   
+  }
 });
 
 watch(
@@ -36,12 +48,20 @@ watch(
   },
   { immediate: true }
 );
+
+watch(() => props.fileData, (newVal) => {
+  if (newVal && newVal.length) {
+    localFiles.value = newVal.map(file => ({ ...file }));
+  }
+}, { immediate: true });
+
+
 // File type options
 const fileTypeOptions = [
+  'Broker communication',
   'Signed PFA',
   'Dec Page / Invoice',
-  'Policy',
-  'Broker communication',
+  'Policy',  
   'Insured communication',
   'Finance company communication',
   'Payment',
@@ -55,7 +75,10 @@ const fileInput = ref(null);
 const triggerFileUpload = () => {
   fileInput.value?.click();
 };
-
+//
+onMounted(async() => {
+  await buildLocalFiles(); 
+})
 // Handle file selection
 const handleFileChange = (event) => {
   const selectedFile = event.target.files[0];
@@ -65,7 +88,25 @@ const handleFileChange = (event) => {
 // Add file to the list (stub logic for now)
 const addFile = async (file) => {
   if (file) {
-    await applicationStore.saveFile(props.applicationId, file);
+    try {
+       const uploadedFile = await applicationStore.saveFile(props.applicationId, file);
+
+      if (uploadedFile && uploadedFile.id) {        
+        localFiles.value.push({
+          id: uploadedFile.id,
+          name: uploadedFile.name,
+          fileType: uploadedFile.type || "Other",
+          createdAt: uploadedFile.createdAt || new Date().toISOString(),
+          url: uploadedFile.url,
+          isEditable: true, 
+        });
+      }
+      await applicationStore.fetchApplicationDetailsByUid(props.applicationUid);
+      await buildLocalFiles();
+
+    } catch (error) {
+      console.error("Error subiendo archivo:", error);
+    } 
   }
 };
 
@@ -109,6 +150,113 @@ const handleFileTypeChange = async (fileId, fileName, newFileType) => {
     );
   }
 };
+const extractKeyFromUrl = (url) => {
+  const baseUrl = "https://dev-pavo-portal-uploads.s3.amazonaws.com/";
+  return url.replace(baseUrl, "").split("?")[0];
+}
+
+// Replace a file
+const replace = async (file) => { 
+  if (!file || !file.name) {    
+    return;
+  }
+
+  // Trigger the replacement
+  replaceInput.value?.click();
+  fileIdToReplace.value = file;
+};
+// Handler when the user selects the file
+const handleReplaceChange = async (event) => {
+  const newFile = event.target.files[0];
+  if (!newFile || !fileIdToReplace.value) return;
+
+  const oldFile = fileIdToReplace.value;  
+  const original_key = extractKeyFromUrl(oldFile.url)
+
+  try {
+    await applicationStore.replaceApplicationFile(oldFile.id, props.applicationUid, original_key, oldFile.fileType, newFile);
+    // Refresh applicationDetails by applicationUid
+    if (props.applicationUid) {
+      await applicationStore.fetchApplicationDetailsByUid(props.applicationUid);
+      await buildLocalFiles();
+    }
+
+    fileIdToReplace.value = null;
+    replaceInput.value.value = null;  
+  } catch (error) {    
+    toastStore.showToastNotification(
+      "Error", 
+      "Failed to replace file", 
+      "error"
+    );
+  }
+};
+// Delete a file
+const deleteFile = async (file) => { 
+  if (file.id) {    
+    try {      
+      await applicationStore.deleteApplicationFile(file.id)
+      await applicationStore.fetchApplicationDetailsByUid(props.applicationUid) 
+      await buildLocalFiles();         
+    } catch (error) {
+      toastStore.showToastNotification("Error", "Failed to delete file", "error")
+    }    
+  } 
+}
+// Open confirmation popup
+const confirmDeleteFile  = async(file) => {
+  fileToDelete.value = file
+  isPopupVisible.value = true;  
+}
+// Handle the confirmation result
+const handleConfirmation = async(isConfirmed) => {
+  isPopupVisible.value = false;
+  if (isConfirmed && fileToDelete.value) {
+    await deleteFile(fileToDelete.value);
+    fileToDelete.value = null;
+  }
+}
+// Download File
+const downloadFile = (file) => {
+  if (!file?.url) return;
+  const url = `${file.url}?t=${Date.now()}`; 
+  window.open(url, "_blank");
+};
+// Build Local Files 
+const buildLocalFiles = async () => {
+  const s3UploadsData = await applicationStore.getS3Uploads(props.applicationUid);
+  const bucketBaseUrl = "https://dev-pavo-portal-uploads.s3.amazonaws.com/";
+
+  const mappedS3Files = (s3UploadsData || [])
+    .filter(f => f.id)
+    .map(f => ({
+      id: f.id,
+      name: f.filename,
+      fileType: f.file_type === "SIGNED_PFA" ? "Signed PFA" : f.file_type,
+      createdAt: f.uploaded_at,
+      url: bucketBaseUrl + f.s3_path,
+      isEditable: !(f.file_type === "SIGNED_PFA")
+    }));
+
+  const filteredLocalFiles = (props.fileData || []).filter(f => f.id || f.url);
+
+  const mergedAll = [...filteredLocalFiles, ...mappedS3Files].filter(
+    (file, index, self) =>
+      index === self.findIndex(f => f.name === file.name)
+  )
+  .map(file => ({
+    ...file,
+    isEditable: file.id && !(file.fileType === "Signed PFA" && file.url && file.name.startsWith("FinanceAgreement_qt"))
+  }));
+
+  mergedAll.sort((a, b) => {
+    if (a.fileType === "Signed PFA") return -1;
+    if (b.fileType === "Signed PFA") return 1;
+    return 0;
+  });
+  
+  localFiles.value = mergedAll;  
+};
 
 </script>
 
@@ -126,31 +274,31 @@ const handleFileTypeChange = async (fileId, fileName, newFileType) => {
           <CListGroup>
             <CListGroupItem class="bg-light">
               <CRow>
-                <CCol class="text-center w-25">Name</CCol>
-                <CCol class="text-center w-25">File Type</CCol>
-                <CCol class="text-center w-25">Created At</CCol>
-                <CCol class="text-center w-25"></CCol>
+                <CCol class="text-center" :xs="5">Name</CCol>
+                <CCol class="text-center" :xs="2">File Type</CCol>
+                <CCol class="text-center" :xs="2">Created At</CCol>
+                <CCol class="text-center" :xs="3">Actions</CCol>
               </CRow>
             </CListGroupItem>
-            <CListGroupItem v-for="(file, index) in fileData" :key="index">
+            <CListGroupItem v-for="(file, index) in localFiles" :key="index">
               <CRow>
                 <!-- Truncate file name and show full name in a tooltip -->
-                <CCol class="w-25 text-center">
+                <CCol class="text-center" :xs="5">
                   <span v-b-tooltip.hover :title="file.name">
                     {{ file.name.length > 30 ? file.name.substring(0, 27) + "..." : file.name }}
                   </span>
                 </CCol>
-                <CCol class="w-25 text-center">
+                <CCol class="text-center" :xs="2">
                   <!-- Show dropdown only if file has an ID, otherwise just show text -->
                   <CFormSelect
-                    v-if="file.id"
+                    v-if="file.id && file.isEditable"
                     :value="file.fileType || file.type"
                     @change="(e) => handleFileTypeChange(file.id, file.name, e.target.value)"
                     :options="fileTypeOptions"
                   />
                   <span v-else>{{ file.fileType || file.type }}</span>                  
                 </CCol>
-                <CCol class="w-25 text-center">{{
+                <CCol class="text-center" :xs="2">{{
                   new Date(file.createdAt)
                   .toLocaleString("en-US", {
                   year: "numeric",
@@ -159,9 +307,28 @@ const handleFileTypeChange = async (fileId, fileName, newFileType) => {
                   })
                   .replace(",", "")
                   }}</CCol>
-                <CCol class=" w-25 text-center">
-                  <a :href="file.url ? file.url : null" target="_blank" color="primary">
+                <CCol class="text-center" :xs="1"> 
+                  <a 
+                    :key="file.url + '_' + Date.now()" 
+                    :href="`${file.url}`" 
+                    target="_blank" 
+                    color="primary"
+                  >                      
                     Download
+                  </a>
+                </CCol>
+                <CCol class="text-center" :xs="1">
+                  <a href="javascript:void(0)" @click="replace(file)" color="primary">
+                    Replace
+                  </a>                  
+                </CCol>
+                <CCol class="text-center" :xs="1">
+                  <a 
+                    v-if="file.fileType != 'PFA' && file.fileType != 'Signed PFA' && file.fileType != 'SIGNED_PFA' || !file.name.startsWith('FinanceAgreement_qt')" 
+                    href="javascript:void(0)" 
+                    @click="confirmDeleteFile(file)" color="primary"
+                  >
+                    Delete
                   </a>
                 </CCol>
               </CRow>
@@ -170,6 +337,12 @@ const handleFileTypeChange = async (fileId, fileName, newFileType) => {
         </CCardBody>
       </CCard>
     </CCol>
+    <input
+      ref="replaceInput"
+      type="file"
+      class="d-none"
+      @change="(e) => handleReplaceChange(e, file)"
+    />
     <div class="d-flex justify-content-end">
       <!-- Hidden File Input -->
       <input ref="fileInput" type="file" class="d-none" @change="handleFileChange" />
@@ -180,4 +353,8 @@ const handleFileTypeChange = async (fileId, fileName, newFileType) => {
       </CButton>
     </div>
   </CRow>
+
+  <!-- CONFIRMATION POPUP -->
+  <ConfirmationPopup :isVisible="isPopupVisible" @confirm="handleConfirmation" title="Are you sure?"
+    message="You are about to delete this file, do you want to proceed?" />
 </template>

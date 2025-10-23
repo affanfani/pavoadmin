@@ -597,7 +597,8 @@ const applyProviderChange = async () => {
               <Files 
                 v-if="applicationId && applicationDetails.file"
                 :fileData="applicationDetails.file" 
-                :applicationId="applicationId" />
+                :applicationId="applicationId"
+                :applicationUid="applicationDetails.applicationUid" />
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 7">
               <!-- Disbursements -->
