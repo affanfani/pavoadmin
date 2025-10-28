@@ -2,6 +2,7 @@
 import { ref, onMounted, watch, reactive } from "vue";
 import { useToastStore } from "../../stores/toastStore";
 import { useApplicationStore } from "../../stores/applicationStore";
+import { useQuoteStore } from "../../stores/quoteStore";
 import { useRoute } from "vue-router";
 import { capitalizeFirstLetter } from "../../utils/capitalizeFirstLetter"
 import GenericLoader from "../../components/Loader/GenericLoader.vue";
@@ -10,6 +11,7 @@ import GenericLoader from "../../components/Loader/GenericLoader.vue";
 const route = useRoute()
 const toastStore = useToastStore();
 const applicationStore = useApplicationStore();
+const quoteStore = useQuoteStore();
 const quoteUpdateModal = ref(false);
 const quoteUpdateConfirmationModal = ref(false)
 const selectedQuote = ref(null);
@@ -21,6 +23,7 @@ const isEditing = ref(false);
 const editingIndex = ref(null) 
 const editableQuotes = reactive([])
 const isSubmitting = ref(false);
+
 
 import { formatCurrency } from "@/utils/format";
 const props = defineProps({
@@ -173,7 +176,49 @@ const cancelEditing = (idx) => {
 };
 // Save Changes
 async function saveChanges (idx) {
-  
+  try {
+    const index = idx
+    const quote = props.quotes[index]
+
+    if (!quote) {
+      console.warn('Quote not found in the index', index)
+      return
+    }
+
+    const editable = editableQuotes[index]
+
+    if (!editable) {
+      console.warn('editableQuotes not initialized for index', index)
+      return
+    }
+
+    const quoteUid = quote.quoteUid || quote.quoteId
+
+    const request = {
+      quote_number: editable.QuoteNumber,
+      amount_financed: editable.amountFinanced,
+      apr: editable.apr,
+      finance_charge: editable.financeCharge,
+      due_at_signing: editable.dueAtSigning,
+      first_payment_due: editable.firstPaymentDue,
+      number_of_payments: editable.numberOfPayments,
+      payment_amount: editable.paymentAmount
+    }
+
+    console.log('🔹 Sending update:', { quoteUid, request })
+
+    const response = await quoteStore.updateQuote(quoteUid, request)
+    console.log('response: ', JSON.stringify(response, null, 2))
+    console.log('✅ Quote updated:', response)
+
+    toastStore.showToastNotification('Quote updated successfully', 'success')
+
+    isEditing.value = false
+    editingIndex.value = null  
+  } catch (error) {
+    console.error('❌ Error updating quote:', error)
+    toastStore.showToastNotification('Error updating quote', 'danger')  
+  }    
 }
 //
 const parseIdentifiers = (externalIdentifiers) => {
@@ -230,6 +275,9 @@ watch(
   { immediate: true, deep: true }
 )
 
+onMounted(() => {
+  console.log('Quotes data:', JSON.parse(JSON.stringify(props.quotes)))
+})
 </script>
 
 <template>
@@ -257,8 +305,8 @@ watch(
               </template>
               <template v-else >
                 <CButtonGroup size="sm" class="gap-2">
-                  <CButton color="success"  @click="saveChanges(index)">Save</CButton>
-                  <CButton color="danger"   @click="cancelEditing(index)">Cancel</CButton>
+                  <CButton color="success" @click="saveChanges(index)">Save</CButton>
+                  <CButton color="danger" @click="cancelEditing(index)">Cancel</CButton>
                 </CButtonGroup>
               </template>
             </CCardHeader>
