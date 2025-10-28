@@ -1,10 +1,11 @@
 <script setup>
-import { ref, onMounted, watch } from "vue";
+import { ref, onMounted, watch, reactive } from "vue";
 import { useToastStore } from "../../stores/toastStore";
 import { useApplicationStore } from "../../stores/applicationStore";
 import { useRoute } from "vue-router";
 import { capitalizeFirstLetter } from "../../utils/capitalizeFirstLetter"
 import GenericLoader from "../../components/Loader/GenericLoader.vue";
+
 
 const route = useRoute()
 const toastStore = useToastStore();
@@ -16,7 +17,10 @@ const status = ref('');
 const updateLoading = ref(false)
 const id = route.params.id;
 const editQuoteid = ref({});
-
+const isEditing = ref(false);
+const editingIndex = ref(null) 
+const editableQuotes = reactive([])
+const isSubmitting = ref(false);
 
 import { formatCurrency } from "@/utils/format";
 const props = defineProps({
@@ -153,6 +157,79 @@ const updateQuoteStatus = async (uid) => {
     quoteUpdateConfirmationModal.value = false;
   }
 };
+// Edit Quote
+const startEditing = (quoteId, idx) => {
+  console.log('QuoteId is:', quoteId)
+  console.log('Index Quote is:', idx)
+  editingIndex.value = idx;
+  
+  isEditing.value = true;
+};
+//
+const cancelEditing = (idx) => {
+  // restore the copy and exit edit mode  
+  editingIndex.value = null
+
+};
+// Save Changes
+async function saveChanges (idx) {
+  
+}
+//
+const parseIdentifiers = (externalIdentifiers) => {
+  try {
+    return JSON.parse(externalIdentifiers.replace(/'/g, '"'))
+  } catch (e) {
+    return {}
+  }
+}
+//
+const updateField = (index, field, val) => {
+  editableQuotes[index][field] = val
+
+  const quote = props.quotes[index]
+
+  if (field === 'QuoteNumber' || field === 'AccountNumber') {
+    const identifiers = parseIdentifiers(quote.externalIdentifiers)
+    identifiers[field] = val
+    quote.externalIdentifiers = JSON.stringify(identifiers)
+  } else {    
+    quote[field] = val
+  }
+}
+// Function that ensures YYYY-MM-DD format for input type=date
+const formatDateForInput = (dateString) => {
+  if (!dateString) return ''
+  const d = new Date(dateString)
+  // Convert to UTC to avoid time differences
+  const isoString = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString()
+  return isoString.split('T')[0]
+}
+//
+watch(
+  () => props.quotes,
+  (newQuotes) => {
+    editableQuotes.length = 0
+    newQuotes.forEach((quote) => {
+      const identifiers = parseIdentifiers(quote.externalIdentifiers)
+      editableQuotes.push({
+        QuoteNumber: identifiers.QuoteNumber || '',
+        AccountNumber: identifiers.AccountNumber || '',
+        amountFinanced: quote.amountFinanced || 0,
+        apr: quote.apr || 0,
+        financeCharge: quote.financeCharge || 0,
+        dueAtSigning: quote.dueAtSigning || 0,
+        firstPaymentDue: quote.firstPaymentDue
+          ? formatDateForInput(quote.firstPaymentDue)
+          : '',
+        numberOfPayments: quote.numberOfPayments || 0,
+        paymentAmount: quote.paymentAmount || 0,
+      })
+    })    
+  },
+  { immediate: true, deep: true }
+)
+
 </script>
 
 <template>
@@ -169,9 +246,24 @@ const updateQuoteStatus = async (uid) => {
             <CCardHeader class="d-flex justify-content-between bg-primary text-white">
               <strong>Quote # {{ getQuoteNumber(status, index) }}</strong>
               <strong>{{ quote.provider?.name }}</strong>
+              <template v-if="editingIndex !== index">
+                <CButton 
+                  color='light'
+                  size="sm"                   
+                  @click="startEditing(quote.quoteId, index)"
+                >
+                  Edit
+                </CButton>
+              </template>
+              <template v-else >
+                <CButtonGroup size="sm" class="gap-2">
+                  <CButton color="success"  @click="saveChanges(index)">Save</CButton>
+                  <CButton color="danger"   @click="cancelEditing(index)">Cancel</CButton>
+                </CButtonGroup>
+              </template>
             </CCardHeader>
             <CCardBody>
-              <CListGroup>
+              <CListGroup v-if="editingIndex !== index">
                 <CListGroupItem>
                   <strong>Quote Number:</strong>
                   {{ JSON.parse(quote.externalIdentifiers.replace(/'/g, '"')).QuoteNumber }}
@@ -217,6 +309,127 @@ const updateQuoteStatus = async (uid) => {
                 </CListGroupItem>
                 <CListGroupItem><strong>Number of Payments:</strong> {{ quote.numberOfPayments }}</CListGroupItem>
                 <CListGroupItem><strong>Payment Amount:</strong> {{ formatCurrency(quote.paymentAmount) }}
+                </CListGroupItem>
+                <CListGroupItem>
+                  <strong>Account Number:</strong>
+                  {{
+                    quote.externalIdentifiers
+                      ? JSON.parse(quote.externalIdentifiers.replace(/'/g, '"')).AccountNumber || 'N/A'
+                      : 'N/A'
+                  }}
+                </CListGroupItem>
+              </CListGroup>
+
+              <CListGroup v-else>
+                <CListGroupItem>
+                  <strong>Quote Number:</strong>
+                  <CInputGroup>                    
+                    <CFormInput                      
+                      v-model="editableQuotes[index].QuoteNumber"
+                      @update:model-value="val => updateField(index, 'QuoteNumber', val)"
+                      :disabled="isSubmitting"
+                    />
+                  </CInputGroup>
+                </CListGroupItem>
+                <!-- Status with Badge -->
+                <CListGroupItem>
+                  <strong>Status:</strong>
+                  <CBadge class="ms-2" :color="getBadgeColor(quote.status)">
+                    {{ capitalizeFirstLetter(quote.status) }}
+                  </CBadge>
+                  <a v-if="isValidUrl(quote.quoteUrl)" href="#" class="mx-2 text-decoration-underline"
+                    @click.prevent="openModal(quote)">Update</a>
+                </CListGroupItem>
+                <CListGroupItem>
+                  <strong>Amount Financed:</strong>                  
+                  <CInputGroup>
+                    <CInputGroupText>$</CInputGroupText>
+                    <CFormInput
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      v-model="editableQuotes[index].amountFinanced"
+                      @update:model-value="val => updateField(index, 'amountFinanced', val)"
+                      :disabled="isSubmitting"
+                    />
+                  </CInputGroup>
+                </CListGroupItem>
+                <CListGroupItem>
+                  <strong>APR:</strong>
+                  <CInputGroup>
+                    <CFormInput
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      v-model="editableQuotes[index].apr"
+                      @update:model-value="val => updateField(index, 'apr', val)"
+                      :disabled="isSubmitting"
+                    />
+                  </CInputGroup>
+                </CListGroupItem>
+                <CListGroupItem>
+                  <strong>Finance Charge:</strong>
+                  <CInputGroup>
+                    <CInputGroupText>$</CInputGroupText>
+                    <CFormInput
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      v-model="editableQuotes[index].financeCharge"
+                      @update:model-value="val => updateField(index, 'financeCharge', val)"
+                      :disabled="isSubmitting"
+                    />
+                  </CInputGroup>
+                </CListGroupItem>
+                <CListGroupItem>
+                  <strong>Due at Signing:</strong>
+                  <CInputGroup>
+                    <CInputGroupText>$</CInputGroupText>
+                    <CFormInput
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      v-model="editableQuotes[index].dueAtSigning"
+                      @update:model-value="val => updateField(index, 'dueAtSigning', val)"
+                      :disabled="isSubmitting"
+                    />
+                  </CInputGroup>
+                </CListGroupItem>
+                <CListGroupItem>
+                  <strong>First Payment Due:</strong> 
+                  <CInputGroup>
+                    <CFormInput
+                      type="date"
+                      v-model="editableQuotes[index].firstPaymentDue"                      
+                      @update:model-value="val => updateField(index, 'firstPaymentDue', val)"            
+                      :disabled="isSubmitting"
+                    />
+                  </CInputGroup> 
+                </CListGroupItem>
+                <CListGroupItem>
+                  <strong>Number of Payments:</strong>
+                  <CFormInput
+                    type="number"
+                    step="1"
+                    min="0"
+                    v-model="editableQuotes[index].numberOfPayments"
+                    @update:model-value="val => updateField(index, 'numberOfPayments', val)"
+                    :disabled="isSubmitting"
+                  />
+                </CListGroupItem>
+                <CListGroupItem>
+                  <strong>Payment Amount:</strong>
+                  <CInputGroup>
+                    <CInputGroupText>$</CInputGroupText>
+                    <CFormInput
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      v-model="editableQuotes[index].paymentAmount"
+                      @update:model-value="val => updateField(index, 'paymentAmount', val)"
+                      :disabled="isSubmitting"
+                    />
+                  </CInputGroup>
                 </CListGroupItem>
                 <CListGroupItem>
                   <strong>Account Number:</strong>
