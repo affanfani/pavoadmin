@@ -379,15 +379,6 @@ onMounted(() => {
                     />
                   </CInputGroup>
                 </CListGroupItem>
-                <!-- Status with Badge -->
-                <CListGroupItem>
-                  <strong>Status:</strong>
-                  <CBadge class="ms-2" :color="getBadgeColor(quote.status)">
-                    {{ capitalizeFirstLetter(quote.status) }}
-                  </CBadge>
-                  <a v-if="isValidUrl(quote.quoteUrl)" href="#" class="mx-2 text-decoration-underline"
-                    @click.prevent="openModal(quote)">Update</a>
-                </CListGroupItem>
                 <CListGroupItem>
                   <strong>Amount Financed:</strong>                  
                   <CInputGroup>
@@ -478,15 +469,15 @@ onMounted(() => {
                       :disabled="isSubmitting"
                     />
                   </CInputGroup>
-                </CListGroupItem>
+                </CListGroupItem>                
                 <CListGroupItem>
-                  <strong>Account Number:</strong>
-                  {{
-                    quote.externalIdentifiers
-                      ? JSON.parse(quote.externalIdentifiers.replace(/'/g, '"')).AccountNumber || 'N/A'
-                      : 'N/A'
-                  }}
-                </CListGroupItem>
+                  <strong>Upload File:</strong>
+                  <CFormInput
+                    type="file"                    
+                    @change="event => updateField(index, 'uploadFile', event.target.files[0])"
+                    :disabled="isSubmitting"
+                  />
+                </CListGroupItem>                
               </CListGroup>
             </CCardBody>
             <CCardFooter class="d-flex justify-content-between">
