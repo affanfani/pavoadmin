@@ -161,11 +161,8 @@ const updateQuoteStatus = async (uid) => {
   }
 };
 // Edit Quote
-const startEditing = (quoteId, idx) => {
-  console.log('QuoteId is:', quoteId)
-  console.log('Index Quote is:', idx)
-  editingIndex.value = idx;
-  
+const startEditing = (idx) => {
+  editingIndex.value = idx;  
   isEditing.value = true;
 };
 //
@@ -174,8 +171,25 @@ const cancelEditing = (idx) => {
   editingIndex.value = null
 
 };
+// Validate that all fields are filled in
+const validateQuote = (index) => {
+  const q = editableQuotes[index]
+  if (!q.QuoteNumber || !q.amountFinanced || !q.apr || !q.financeCharge
+      || !q.dueAtSigning || !q.firstPaymentDue || !q.numberOfPayments
+      || !q.paymentAmount || !q.uploadFile) {
+    return false
+  }
+  return true
+}
 // Save Changes
 async function saveChanges (idx) {
+  if (!validateQuote(idx)) {
+    toastStore.showToastNotification("Info", "Please fill in all required fields")
+    return
+  }
+
+  isSubmitting.value = true
+
   try {
     const index = idx    
     const quote = props.quotes[index]
@@ -194,7 +208,7 @@ async function saveChanges (idx) {
     }
 
     const payload = {
-      quote_id: null,
+      quote_id: '',
       quote_number: editable.QuoteNumber,
       amount_financed: editable.amountFinanced,
       apr: editable.apr,
@@ -206,19 +220,16 @@ async function saveChanges (idx) {
       upload_file_base64
     }
 
-    console.log('Payload a enviar:', payload)
-
-    const response = await quoteStore.updateQuote(quoteUid, payload)
-    console.log('response: ', JSON.stringify(response, null, 2))
-    console.log('Quote updated:', response)
-
-    toastStore.showToastNotification('Quote updated successfully', 'success')
+    await quoteStore.updateQuote(quoteUid, payload)
+    toastStore.showToastNotification('Success', 'Quote updated successfully')
 
     isEditing.value = false
     editingIndex.value = null  
   } catch (error) {    
-      toastStore.showToastNotification('Error updating quote', 'danger')  
-  }    
+      toastStore.showToastNotification('Error', error.message || 'Error updating quote')  
+  } finally {
+    isSubmitting.value = false
+  }  
 }
 //
 const parseIdentifiers = (externalIdentifiers) => {
@@ -230,7 +241,6 @@ const parseIdentifiers = (externalIdentifiers) => {
 }
 //
 const updateField = (index, field, val) => {
-  //editableQuotes[index][field] = val
   editableQuotes[index] = { ...editableQuotes[index], [field]: val }
 
   const quote = props.quotes[index]
@@ -251,15 +261,6 @@ const formatDateForInput = (dateString) => {
   const isoString = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString()
   return isoString.split('T')[0]
 }
-//
-/*const fileToBase64 = (file) => {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.readAsDataURL(file)
-    reader.onload = () => resolve(reader.result.split(',')[1]) 
-    reader.onerror = error => reject(error)
-  })
-}*/
 //
 watch(
   () => props.quotes,
@@ -285,7 +286,6 @@ watch(
   },
   { immediate: true, deep: true }
 )
-
 onMounted(() => {
   console.log('Quotes data:', JSON.parse(JSON.stringify(props.quotes)))
 })
@@ -300,8 +300,8 @@ onMounted(() => {
     
     <CRow v-if="quotes && quotes.length">
       <template v-for="status in ['accepted', 'selected', 'created']">
-        <CCol v-for="(quote, index) in filteredQuotes(status)" :key="quote.quoteId" xs="12" md="6" lg="4" class="mb-4">
-          <CCard>
+        <CCol v-for="(quote, index) in filteredQuotes(status)" :key="quote.quoteId" xs="12" md="6" lg="4" class="mb-4 d-flex align-items-stretch">
+          <CCard class="w-100">
             <CCardHeader class="d-flex justify-content-between bg-primary text-white">
               <strong>Quote # {{ getQuoteNumber(status, index) }}</strong>
               <strong>{{ quote.provider?.name }}</strong>
@@ -309,14 +309,14 @@ onMounted(() => {
                 <CButton 
                   color='light'
                   size="sm"                   
-                  @click="startEditing(quote.quoteId, index)"
+                  @click="startEditing(index)"
                 >
                   Edit
                 </CButton>
               </template>
               <template v-else >
                 <CButtonGroup size="sm" class="gap-2">
-                  <CButton color="success" @click="saveChanges(index)">Save</CButton>
+                  <CButton color="success" @click="saveChanges(index)" :disabled="isSubmitting">{{isSubmitting ? 'Saving...' : 'Save'}}</CButton>
                   <CButton color="danger" @click="cancelEditing(index)">Cancel</CButton>
                 </CButtonGroup>
               </template>
@@ -489,7 +489,6 @@ onMounted(() => {
                     @change="event => {
                       const file = event.target.files ? event.target.files[0] : null
                       editableQuotes[index] = { ...editableQuotes[index], uploadFile: file }
-                      console.log('Archivo seleccionado:', file ? file.name : 'No hay archivo')
                     }"                    
                     :disabled="isSubmitting"
                   />
