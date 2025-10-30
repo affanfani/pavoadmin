@@ -133,12 +133,11 @@ const openModal = (quote) => {
 const editQuotefunc = (quote, index) => {
   editQuoteid.value[quote.quoteId] = true;
 };
-
+// cancelEditQuote
 const cancelEditQuote = (quote) => {
   editQuoteid.value[quote.quoteId] = false;
   delete quote.newId;
 };
-
 // Function to update the quote status
 const updateQuoteStatus = async (uid) => {  
   try {
@@ -165,7 +164,6 @@ const startEditing = (idx) => {
   editingIndex.value = idx;  
   isEditing.value = true;
 };
-//
 const cancelEditing = (idx) => {
   // restore the copy and exit edit mode  
   editingIndex.value = null
@@ -231,7 +229,7 @@ async function saveChanges (idx) {
     isSubmitting.value = false
   }  
 }
-//
+// Converts a JSON string into a valid JavaScript object
 const parseIdentifiers = (externalIdentifiers) => {
   try {
     return JSON.parse(externalIdentifiers.replace(/'/g, '"'))
@@ -239,7 +237,8 @@ const parseIdentifiers = (externalIdentifiers) => {
     return {}
   }
 }
-//
+// Keeps editable data in the frontend synchronized
+//  with the original data that comes as props
 const updateField = (index, field, val) => {
   editableQuotes[index] = { ...editableQuotes[index], [field]: val }
 
@@ -261,7 +260,8 @@ const formatDateForInput = (dateString) => {
   const isoString = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString()
   return isoString.split('T')[0]
 }
-//
+// Runs every time the quotes (props.quotes) 
+// that the component receives from its parent change
 watch(
   () => props.quotes,
   (newQuotes) => {
@@ -286,9 +286,6 @@ watch(
   },
   { immediate: true, deep: true }
 )
-onMounted(() => {
-  console.log('Quotes data:', JSON.parse(JSON.stringify(props.quotes)))
-})
 </script>
 
 <template>
