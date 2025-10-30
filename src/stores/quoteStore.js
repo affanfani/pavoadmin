@@ -6,7 +6,7 @@ import { useToastStore } from "./toastStore";
 export const useQuoteStore = defineStore("quote", {
   actions: {
 
-    async updateQuote(quoteUid, request) {
+    async updateQuote(quoteUid, formData) {
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
       const toastStore = useToastStore();
@@ -16,7 +16,7 @@ export const useQuoteStore = defineStore("quote", {
           `${
             import.meta.env.VITE_PAVO_API_URL
           }/api/v1/admin/quote/${quoteUid}`,
-          request,
+          formData,
           {
             headers: {
               Authorization: "Bearer " + authToken,

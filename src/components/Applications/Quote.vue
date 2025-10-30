@@ -177,24 +177,24 @@ const cancelEditing = (idx) => {
 // Save Changes
 async function saveChanges (idx) {
   try {
-    const index = idx
+    const index = idx    
     const quote = props.quotes[index]
-
-    if (!quote) {
-      console.warn('Quote not found in the index', index)
-      return
-    }
-
+    const quoteUid = quote.quoteUid || quote.quoteId
     const editable = editableQuotes[index]
 
-    if (!editable) {
-      console.warn('editableQuotes not initialized for index', index)
-      return
+    let upload_file_base64 = null
+
+    if (editable.uploadFile) {
+      upload_file_base64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.readAsDataURL(editable.uploadFile)
+        reader.onload = () => resolve(reader.result.split(',')[1])
+        reader.onerror = error => reject(error)
+      })
     }
 
-    const quoteUid = quote.quoteUid || quote.quoteId
-
-    const request = {
+    const payload = {
+      quote_id: null,
       quote_number: editable.QuoteNumber,
       amount_financed: editable.amountFinanced,
       apr: editable.apr,
@@ -202,22 +202,22 @@ async function saveChanges (idx) {
       due_at_signing: editable.dueAtSigning,
       first_payment_due: editable.firstPaymentDue,
       number_of_payments: editable.numberOfPayments,
-      payment_amount: editable.paymentAmount
+      payment_amount: editable.paymentAmount,
+      upload_file_base64
     }
 
-    console.log('🔹 Sending update:', { quoteUid, request })
+    console.log('Payload a enviar:', payload)
 
-    const response = await quoteStore.updateQuote(quoteUid, request)
+    const response = await quoteStore.updateQuote(quoteUid, payload)
     console.log('response: ', JSON.stringify(response, null, 2))
-    console.log('✅ Quote updated:', response)
+    console.log('Quote updated:', response)
 
     toastStore.showToastNotification('Quote updated successfully', 'success')
 
     isEditing.value = false
     editingIndex.value = null  
-  } catch (error) {
-    console.error('❌ Error updating quote:', error)
-    toastStore.showToastNotification('Error updating quote', 'danger')  
+  } catch (error) {    
+      toastStore.showToastNotification('Error updating quote', 'danger')  
   }    
 }
 //
@@ -230,7 +230,8 @@ const parseIdentifiers = (externalIdentifiers) => {
 }
 //
 const updateField = (index, field, val) => {
-  editableQuotes[index][field] = val
+  //editableQuotes[index][field] = val
+  editableQuotes[index] = { ...editableQuotes[index], [field]: val }
 
   const quote = props.quotes[index]
 
@@ -251,6 +252,15 @@ const formatDateForInput = (dateString) => {
   return isoString.split('T')[0]
 }
 //
+/*const fileToBase64 = (file) => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.readAsDataURL(file)
+    reader.onload = () => resolve(reader.result.split(',')[1]) 
+    reader.onerror = error => reject(error)
+  })
+}*/
+//
 watch(
   () => props.quotes,
   (newQuotes) => {
@@ -269,6 +279,7 @@ watch(
           : '',
         numberOfPayments: quote.numberOfPayments || 0,
         paymentAmount: quote.paymentAmount || 0,
+        uploadFile: null,
       })
     })    
   },
@@ -473,8 +484,13 @@ onMounted(() => {
                 <CListGroupItem>
                   <strong>Upload File:</strong>
                   <CFormInput
-                    type="file"                    
-                    @change="event => updateField(index, 'uploadFile', event.target.files[0])"
+                    type="file"
+                    accept="application/pdf"
+                    @change="event => {
+                      const file = event.target.files ? event.target.files[0] : null
+                      editableQuotes[index] = { ...editableQuotes[index], uploadFile: file }
+                      console.log('Archivo seleccionado:', file ? file.name : 'No hay archivo')
+                    }"                    
                     :disabled="isSubmitting"
                   />
                 </CListGroupItem>                
