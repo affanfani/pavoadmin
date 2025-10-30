@@ -225,6 +225,7 @@ const downloadFile = (file) => {
 // Build Local Files 
 const buildLocalFiles = async () => {
   const s3UploadsData = await applicationStore.getS3Uploads(props.applicationUid);
+  console.log("S3 Uploads Data:", s3UploadsData);
   const bucketBaseUrl = "https://dev-pavo-portal-uploads.s3.amazonaws.com/";
 
   const mappedS3Files = (s3UploadsData || [])
@@ -256,6 +257,7 @@ const buildLocalFiles = async () => {
   });
   
   localFiles.value = mergedAll;  
+  console.log("Built Local Files:", localFiles.value);
 };
 
 </script>
