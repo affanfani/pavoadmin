@@ -255,10 +255,11 @@ const updateField = (index, field, val) => {
 // Function that ensures YYYY-MM-DD format for input type=date
 const formatDateForInput = (dateString) => {
   if (!dateString) return ''
-  const d = new Date(dateString)
-  // Convert to UTC to avoid time differences
-  const isoString = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString()
-  return isoString.split('T')[0]
+  const date = new Date(dateString)
+  const year = date.getUTCFullYear()
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(date.getUTCDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
 }
 // Runs every time the quotes (props.quotes) 
 // that the component receives from its parent change
