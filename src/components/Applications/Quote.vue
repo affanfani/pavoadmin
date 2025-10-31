@@ -192,7 +192,6 @@ async function saveChanges (quoteUid) {
     if (!quote) throw new Error("Quote not found")
 
     const editable = editableQuotes[quoteUid]
-    const quoteUid = quote.quoteUid || quote.quoteId  
 
     let upload_file_base64 = null
 
@@ -243,13 +242,14 @@ const parseIdentifiers = (externalIdentifiers) => {
 const updateField = (quoteUid, field, val) => {
   if (!editableQuotes[quoteUid]) return
 
-   editableQuotes[quoteUid] = { ...editableQuotes[quoteUid], [field]: val }
+  editableQuotes[quoteUid] = { ...editableQuotes[quoteUid], [field]: val }
 
   const quote = props.quotes.find(q => q.quoteUid === quoteUid)
   if (!quote) return
 
   if (field === 'firstPaymentDue') {
     editableQuotes[quoteUid][field] = val
+    quote[field] = val
     return
   }
 
