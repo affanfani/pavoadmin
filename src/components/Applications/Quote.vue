@@ -240,10 +240,16 @@ const parseIdentifiers = (externalIdentifiers) => {
 // Keeps editable data in the frontend synchronized
 //  with the original data that comes as props
 const updateField = (index, field, val) => {
+  if (field === 'firstPaymentDue') {
+    editableQuotes[index][field] = val
+    props.quotes[index][field] = val
+    return
+  }
+
   editableQuotes[index] = { ...editableQuotes[index], [field]: val }
 
   const quote = props.quotes[index]
-
+  
   if (field === 'QuoteNumber' || field === 'AccountNumber') {
     const identifiers = parseIdentifiers(quote.externalIdentifiers)
     identifiers[field] = val
