@@ -151,7 +151,7 @@ const handleFileTypeChange = async (fileId, fileName, newFileType) => {
   }
 };
 const extractKeyFromUrl = (url) => {
-  const baseUrl = "https://dev-pavo-portal-uploads.s3.amazonaws.com/";
+  const baseUrl = "https://prod-pavo-portal-uploads.s3.amazonaws.com/";
   return url.replace(baseUrl, "").split("?")[0];
 }
 
@@ -226,7 +226,7 @@ const downloadFile = (file) => {
 const buildLocalFiles = async () => {
   const s3UploadsData = await applicationStore.getS3Uploads(props.applicationUid);
   console.log("S3 Uploads Data:", s3UploadsData);
-  const bucketBaseUrl = "https://dev-pavo-portal-uploads.s3.amazonaws.com/";
+  const bucketBaseUrl = "https://prod-pavo-portal-uploads.s3.amazonaws.com/";
 
   const mappedS3Files = (s3UploadsData || [])
     .filter(f => f.id)
