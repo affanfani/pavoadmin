@@ -173,15 +173,27 @@ const validateQuote = (quoteUid) => {
   const q = editableQuotes[quoteUid]
   if (!q.QuoteNumber || !q.amountFinanced || !q.apr || !q.financeCharge
       || !q.dueAtSigning || !q.firstPaymentDue || !q.numberOfPayments
-      || !q.paymentAmount || !q.uploadFile) {
+      || !q.paymentAmount) {
     return false
   }
+  
+  if (!q.uploadFile) {    
+    return false
+  }
+
   return true
 }
 // Save Changes
 async function saveChanges (quoteUid) {
+  const q = editableQuotes[quoteUid]
+
   if (!validateQuote(quoteUid)) {
     toastStore.showToastNotification("Info", "Please fill in all required fields")
+    return
+  }
+
+  if (!hasChanges(quoteUid)) {
+    toastStore.showToastNotification("Info", "No changes made")
     return
   }
 
@@ -242,7 +254,9 @@ const parseIdentifiers = (externalIdentifiers) => {
 const updateField = (quoteUid, field, val) => {
   if (!editableQuotes[quoteUid]) return
 
-  editableQuotes[quoteUid] = { ...editableQuotes[quoteUid], [field]: val }
+  const currentFile = editableQuotes[quoteUid].uploadFile || null
+
+  editableQuotes[quoteUid] = { ...editableQuotes[quoteUid], [field]: val, uploadFile: currentFile, }
 
   const quote = props.quotes.find(q => q.quoteUid === quoteUid)
   if (!quote) return
@@ -270,15 +284,43 @@ const formatDateForInput = (dateString) => {
   const day = String(date.getUTCDate()).padStart(2, '0')
   return `${year}-${month}-${day}`
 }
+// Keep the selected file in memory until Save is performed
+const handleFileChange = (quoteUid, event) => {
+  const file = event.target.files?.[0] || null
+   if (!editableQuotes[quoteUid]) {
+    editableQuotes[quoteUid] = {}
+  }
+  editableQuotes[quoteUid].uploadFile = file
+}
+// Check for changes
+const hasChanges = (quoteUid) => {
+  const quote = props.quotes.find(q => q.quoteUid === quoteUid)
+  const editable = editableQuotes[quoteUid]  
+ 
+  if (
+    quote.QuoteNumber === editable.QuoteNumber &&
+    quote.amountFinanced === editable.amountFinanced &&
+    quote.apr === editable.apr &&
+    quote.financeCharge === editable.financeCharge &&
+    quote.dueAtSigning === editable.dueAtSigning &&
+    quote.firstPaymentDue === editable.firstPaymentDue &&
+    quote.numberOfPayments === editable.numberOfPayments &&
+    quote.paymentAmount === editable.paymentAmount &&
+    !editable.uploadFile
+  ) {
+    return false
+  }
+  return true
+}
 // Runs every time the quotes (props.quotes) 
 // that the component receives from its parent change
 watch(
   () => props.quotes,
   (newQuotes) => {
-    Object.keys(editableQuotes).forEach(key => delete editableQuotes[key])
-
     newQuotes.forEach((quote) => {
+      const existing = editableQuotes[quote.quoteUid] || {}
       const identifiers = parseIdentifiers(quote.externalIdentifiers)
+
       editableQuotes[quote.quoteUid] = {
         QuoteNumber: identifiers.QuoteNumber || '',
         AccountNumber: identifiers.AccountNumber || '',
@@ -291,7 +333,7 @@ watch(
           : '',
         numberOfPayments: quote.numberOfPayments || 0,
         paymentAmount: quote.paymentAmount || 0,
-        uploadFile: null,
+        uploadFile: existing.uploadFile || null,
       }
     })
   },
@@ -494,10 +536,7 @@ watch(
                   <CFormInput
                     type="file"
                     accept="application/pdf"
-                    @change="event => {
-                      const file = event.target.files ? event.target.files[0] : null
-                      editableQuotes[quote.quoteUid] = { ...editableQuotes[quote.quoteUid], uploadFile: file }
-                    }"                    
+                    @change="event => handleFileChange(quote.quoteUid, event)"        
                     :disabled="isSubmitting"
                   />
                 </CListGroupItem>                
