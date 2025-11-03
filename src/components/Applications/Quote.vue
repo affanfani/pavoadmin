@@ -2,6 +2,7 @@
 import { ref, onMounted, watch, reactive } from "vue";
 import { useToastStore } from "../../stores/toastStore";
 import { useApplicationStore } from "../../stores/applicationStore";
+import { useQuoteStore } from "../../stores/quoteStore";
 import { useRoute } from "vue-router";
 import { capitalizeFirstLetter } from "../../utils/capitalizeFirstLetter"
 import GenericLoader from "../../components/Loader/GenericLoader.vue";
@@ -10,6 +11,7 @@ import GenericLoader from "../../components/Loader/GenericLoader.vue";
 const route = useRoute()
 const toastStore = useToastStore();
 const applicationStore = useApplicationStore();
+const quoteStore = useQuoteStore();
 const quoteUpdateModal = ref(false);
 const quoteUpdateConfirmationModal = ref(false)
 const selectedQuote = ref(null);
@@ -19,8 +21,10 @@ const id = route.params.id;
 const editQuoteid = ref({});
 const isEditing = ref(false);
 const editingIndex = ref(null) 
-const editableQuotes = reactive([])
+const editingUid = ref(null)
+const editableQuotes = reactive({})
 const isSubmitting = ref(false);
+
 
 import { formatCurrency } from "@/utils/format";
 const props = defineProps({
@@ -130,12 +134,11 @@ const openModal = (quote) => {
 const editQuotefunc = (quote, index) => {
   editQuoteid.value[quote.quoteId] = true;
 };
-
+// cancelEditQuote
 const cancelEditQuote = (quote) => {
   editQuoteid.value[quote.quoteId] = false;
   delete quote.newId;
 };
-
 // Function to update the quote status
 const updateQuoteStatus = async (uid) => {  
   try {
@@ -158,24 +161,87 @@ const updateQuoteStatus = async (uid) => {
   }
 };
 // Edit Quote
-const startEditing = (quoteId, idx) => {
-  console.log('QuoteId is:', quoteId)
-  console.log('Index Quote is:', idx)
-  editingIndex.value = idx;
-  
+const startEditing = (quoteUid) => {
+  editingUid.value = quoteUid;  
   isEditing.value = true;
 };
-//
-const cancelEditing = (idx) => {
-  // restore the copy and exit edit mode  
-  editingIndex.value = null
-
+const cancelEditing = (quoteUid) => {
+  editingUid.value = null
 };
-// Save Changes
-async function saveChanges (idx) {
+// Validate that all fields are filled in
+const validateQuote = (quoteUid) => {
+  const q = editableQuotes[quoteUid]
+  if (!q.QuoteNumber || !q.amountFinanced || !q.apr || !q.financeCharge
+      || !q.dueAtSigning || !q.firstPaymentDue || !q.numberOfPayments
+      || !q.paymentAmount) {
+    return false
+  }
   
+  if (!q.uploadFile) {    
+    return false
+  }
+
+  return true
 }
-//
+// Save Changes
+async function saveChanges (quoteUid) {
+  const q = editableQuotes[quoteUid]
+
+  if (!validateQuote(quoteUid)) {
+    toastStore.showToastNotification("Info", "Please fill in all required fields")
+    return
+  }
+
+  if (!hasChanges(quoteUid)) {
+    toastStore.showToastNotification("Info", "No changes made")
+    return
+  }
+
+  isSubmitting.value = true
+
+  try {
+    const quote = props.quotes.find(q => q.quoteUid === quoteUid)
+    if (!quote) throw new Error("Quote not found")
+
+    const editable = editableQuotes[quoteUid]
+
+    let upload_file_base64 = null
+
+    if (editable.uploadFile) {
+      upload_file_base64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.readAsDataURL(editable.uploadFile)
+        reader.onload = () => resolve(reader.result.split(',')[1])
+        reader.onerror = error => reject(error)
+      })
+    }
+
+    const payload = {
+      quote_id: '',
+      quote_number: editable.QuoteNumber,
+      amount_financed: editable.amountFinanced,
+      apr: editable.apr,
+      finance_charge: editable.financeCharge,
+      due_at_signing: editable.dueAtSigning,
+      first_payment_due: editable.firstPaymentDue,
+      number_of_payments: editable.numberOfPayments,
+      payment_amount: editable.paymentAmount,
+      upload_file_base64
+    }
+
+    await quoteStore.updateQuote(quoteUid, payload)
+    toastStore.showToastNotification('Success', 'Quote updated successfully')
+
+    isEditing.value = false
+    editingUid.value = null
+    editingIndex.value = null  
+  } catch (error) {    
+      toastStore.showToastNotification('Error', error.message || 'Error updating quote')  
+  } finally {
+    isSubmitting.value = false
+  }  
+}
+// Converts a JSON string into a valid JavaScript object
 const parseIdentifiers = (externalIdentifiers) => {
   try {
     return JSON.parse(externalIdentifiers.replace(/'/g, '"'))
@@ -183,11 +249,23 @@ const parseIdentifiers = (externalIdentifiers) => {
     return {}
   }
 }
-//
-const updateField = (index, field, val) => {
-  editableQuotes[index][field] = val
+// Keeps editable data in the frontend synchronized
+//  with the original data that comes as props
+const updateField = (quoteUid, field, val) => {
+  if (!editableQuotes[quoteUid]) return
 
-  const quote = props.quotes[index]
+  const currentFile = editableQuotes[quoteUid].uploadFile || null
+
+  editableQuotes[quoteUid] = { ...editableQuotes[quoteUid], [field]: val, uploadFile: currentFile, }
+
+  const quote = props.quotes.find(q => q.quoteUid === quoteUid)
+  if (!quote) return
+
+  if (field === 'firstPaymentDue') {
+    editableQuotes[quoteUid][field] = val
+    quote[field] = val
+    return
+  }
 
   if (field === 'QuoteNumber' || field === 'AccountNumber') {
     const identifiers = parseIdentifiers(quote.externalIdentifiers)
@@ -200,19 +278,50 @@ const updateField = (index, field, val) => {
 // Function that ensures YYYY-MM-DD format for input type=date
 const formatDateForInput = (dateString) => {
   if (!dateString) return ''
-  const d = new Date(dateString)
-  // Convert to UTC to avoid time differences
-  const isoString = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString()
-  return isoString.split('T')[0]
+  const date = new Date(dateString)
+  const year = date.getUTCFullYear()
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(date.getUTCDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
 }
-//
+// Keep the selected file in memory until Save is performed
+const handleFileChange = (quoteUid, event) => {
+  const file = event.target.files?.[0] || null
+   if (!editableQuotes[quoteUid]) {
+    editableQuotes[quoteUid] = {}
+  }
+  editableQuotes[quoteUid].uploadFile = file
+}
+// Check for changes
+const hasChanges = (quoteUid) => {
+  const quote = props.quotes.find(q => q.quoteUid === quoteUid)
+  const editable = editableQuotes[quoteUid]  
+ 
+  if (
+    quote.QuoteNumber === editable.QuoteNumber &&
+    quote.amountFinanced === editable.amountFinanced &&
+    quote.apr === editable.apr &&
+    quote.financeCharge === editable.financeCharge &&
+    quote.dueAtSigning === editable.dueAtSigning &&
+    quote.firstPaymentDue === editable.firstPaymentDue &&
+    quote.numberOfPayments === editable.numberOfPayments &&
+    quote.paymentAmount === editable.paymentAmount &&
+    !editable.uploadFile
+  ) {
+    return false
+  }
+  return true
+}
+// Runs every time the quotes (props.quotes) 
+// that the component receives from its parent change
 watch(
   () => props.quotes,
   (newQuotes) => {
-    editableQuotes.length = 0
     newQuotes.forEach((quote) => {
+      const existing = editableQuotes[quote.quoteUid] || {}
       const identifiers = parseIdentifiers(quote.externalIdentifiers)
-      editableQuotes.push({
+
+      editableQuotes[quote.quoteUid] = {
         QuoteNumber: identifiers.QuoteNumber || '',
         AccountNumber: identifiers.AccountNumber || '',
         amountFinanced: quote.amountFinanced || 0,
@@ -224,12 +333,12 @@ watch(
           : '',
         numberOfPayments: quote.numberOfPayments || 0,
         paymentAmount: quote.paymentAmount || 0,
-      })
-    })    
+        uploadFile: existing.uploadFile || null,
+      }
+    })
   },
   { immediate: true, deep: true }
 )
-
 </script>
 
 <template>
@@ -241,29 +350,29 @@ watch(
     
     <CRow v-if="quotes && quotes.length">
       <template v-for="status in ['accepted', 'selected', 'created']">
-        <CCol v-for="(quote, index) in filteredQuotes(status)" :key="quote.quoteId" xs="12" md="6" lg="4" class="mb-4">
-          <CCard>
+        <CCol v-for="(quote, index) in filteredQuotes(status)" :key="quote.quoteUid" xs="12" md="6" lg="4" class="mb-4 d-flex align-items-stretch">
+          <CCard class="w-100">
             <CCardHeader class="d-flex justify-content-between bg-primary text-white">
               <strong>Quote # {{ getQuoteNumber(status, index) }}</strong>
               <strong>{{ quote.provider?.name }}</strong>
-              <template v-if="editingIndex !== index">
+              <template v-if="editingUid !== quote.quoteUid">
                 <CButton 
                   color='light'
                   size="sm"                   
-                  @click="startEditing(quote.quoteId, index)"
+                  @click="startEditing(quote.quoteUid)"
                 >
                   Edit
                 </CButton>
               </template>
               <template v-else >
                 <CButtonGroup size="sm" class="gap-2">
-                  <CButton color="success"  @click="saveChanges(index)">Save</CButton>
-                  <CButton color="danger"   @click="cancelEditing(index)">Cancel</CButton>
+                  <CButton color="success" @click="saveChanges(quote.quoteUid)" :disabled="isSubmitting">{{isSubmitting ? 'Saving...' : 'Save'}}</CButton>
+                  <CButton color="danger" @click="cancelEditing(quote.quoteUid)">Cancel</CButton>
                 </CButtonGroup>
               </template>
             </CCardHeader>
             <CCardBody>
-              <CListGroup v-if="editingIndex !== index">
+              <CListGroup v-if="editingUid !== quote.quoteUid">
                 <CListGroupItem>
                   <strong>Quote Number:</strong>
                   {{ JSON.parse(quote.externalIdentifiers.replace(/'/g, '"')).QuoteNumber }}
@@ -325,8 +434,8 @@ watch(
                   <strong>Quote Number:</strong>
                   <CInputGroup>                    
                     <CFormInput                      
-                      v-model="editableQuotes[index].QuoteNumber"
-                      @update:model-value="val => updateField(index, 'QuoteNumber', val)"
+                      v-model="editableQuotes[quote.quoteUid].QuoteNumber"
+                      @update:model-value="val => updateField(quote.quoteUid, 'QuoteNumber', val)"
                       :disabled="isSubmitting"
                     />
                   </CInputGroup>
@@ -339,8 +448,8 @@ watch(
                       type="number"
                       step="0.01"
                       min="0"
-                      v-model="editableQuotes[index].amountFinanced"
-                      @update:model-value="val => updateField(index, 'amountFinanced', val)"
+                      v-model="editableQuotes[quote.quoteUid].amountFinanced"
+                      @update:model-value="val => updateField(quote.quoteUid, 'amountFinanced', val)"
                       :disabled="isSubmitting"
                     />
                   </CInputGroup>
@@ -352,8 +461,8 @@ watch(
                       type="number"
                       step="0.01"
                       min="0"
-                      v-model="editableQuotes[index].apr"
-                      @update:model-value="val => updateField(index, 'apr', val)"
+                      v-model="editableQuotes[quote.quoteUid].apr"
+                      @update:model-value="val => updateField(quote.quoteUid, 'apr', val)"
                       :disabled="isSubmitting"
                     />
                   </CInputGroup>
@@ -366,8 +475,8 @@ watch(
                       type="number"
                       step="0.01"
                       min="0"
-                      v-model="editableQuotes[index].financeCharge"
-                      @update:model-value="val => updateField(index, 'financeCharge', val)"
+                      v-model="editableQuotes[quote.quoteUid].financeCharge"
+                      @update:model-value="val => updateField(quote.quoteUid, 'financeCharge', val)"
                       :disabled="isSubmitting"
                     />
                   </CInputGroup>
@@ -380,8 +489,8 @@ watch(
                       type="number"
                       step="0.01"
                       min="0"
-                      v-model="editableQuotes[index].dueAtSigning"
-                      @update:model-value="val => updateField(index, 'dueAtSigning', val)"
+                      v-model="editableQuotes[quote.quoteUid].dueAtSigning"
+                      @update:model-value="val => updateField(quote.quoteUid, 'dueAtSigning', val)"
                       :disabled="isSubmitting"
                     />
                   </CInputGroup>
@@ -391,8 +500,8 @@ watch(
                   <CInputGroup>
                     <CFormInput
                       type="date"
-                      v-model="editableQuotes[index].firstPaymentDue"                      
-                      @update:model-value="val => updateField(index, 'firstPaymentDue', val)"            
+                      v-model="editableQuotes[quote.quoteUid].firstPaymentDue"                      
+                      @update:model-value="val => updateField(quote.quoteUid, 'firstPaymentDue', val)"            
                       :disabled="isSubmitting"
                     />
                   </CInputGroup> 
@@ -403,8 +512,8 @@ watch(
                     type="number"
                     step="1"
                     min="0"
-                    v-model="editableQuotes[index].numberOfPayments"
-                    @update:model-value="val => updateField(index, 'numberOfPayments', val)"
+                    v-model="editableQuotes[quote.quoteUid].numberOfPayments"
+                    @update:model-value="val => updateField(quote.quoteUid, 'numberOfPayments', val)"
                     :disabled="isSubmitting"
                   />
                 </CListGroupItem>
@@ -416,8 +525,8 @@ watch(
                       type="number"
                       step="0.01"
                       min="0"
-                      v-model="editableQuotes[index].paymentAmount"
-                      @update:model-value="val => updateField(index, 'paymentAmount', val)"
+                      v-model="editableQuotes[quote.quoteUid].paymentAmount"
+                      @update:model-value="val => updateField(quote.quoteUid, 'paymentAmount', val)"
                       :disabled="isSubmitting"
                     />
                   </CInputGroup>
@@ -425,8 +534,9 @@ watch(
                 <CListGroupItem>
                   <strong>Upload File:</strong>
                   <CFormInput
-                    type="file"                    
-                    @change="event => updateField(index, 'uploadFile', event.target.files[0])"
+                    type="file"
+                    accept="application/pdf"
+                    @change="event => handleFileChange(quote.quoteUid, event)"        
                     :disabled="isSubmitting"
                   />
                 </CListGroupItem>                
