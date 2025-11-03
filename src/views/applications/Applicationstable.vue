@@ -240,10 +240,7 @@ const preparedApplications = computed(() => {
       quoteId: app.quoteId,
       selectedQuotes: selectedQuotesDisplay,
       status: statusTxt,
-      createdAt: new Date(app.createdAt).toLocaleDateString('en-US', {
-        year: 'numeric', month: '2-digit', day: '2-digit',
-        hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC'
-      }).replace(',', ''),
+      createdAt: new Date(app.createdAt).toISOString().split('T')[0],
     };
   });
 });
