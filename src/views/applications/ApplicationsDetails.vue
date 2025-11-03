@@ -335,6 +335,11 @@ const applyProviderChange = async () => {
     updateLoading.value = false;
   }
 };
+//
+const acceptedQuotes = computed(() => {
+  const quotes = applicationStore.applicationDetails?.quotes || [];
+  return quotes.filter(q => q.status === 'accepted');
+});
 
 </script>
 
@@ -590,7 +595,9 @@ const applyProviderChange = async () => {
               <!-- Payments -->
               <Payments 
                 v-if="applicationId"
-                :applicationId="applicationId" @payment-updated="reloadData" />
+                :applicationId="applicationId" 
+                :acceptedQuote="acceptedQuotes"
+                @payment-updated="reloadData" />
             </CTabPane>
             <CTabPane role="tabpanel" :visible="tabPaneActiveKey === 6">
               <!-- Files -->

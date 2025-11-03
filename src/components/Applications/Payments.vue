@@ -9,6 +9,11 @@ const props = defineProps({
     type: String,
     required: true
   },
+  acceptedQuote: {
+    type: Array, 
+    required: false, 
+    default: () => [],
+  },
 })
 const emit = defineEmits(['payment-updated']);
 
@@ -44,24 +49,35 @@ const customPaymentData = computed(() => paymentStore.getApplicationCustomPaymen
 
 const endorsements = computed(() => {
   const endorsementList = paymentDetailse.value?.endorsements;
+  const acceptedQuotes = props.acceptedQuote || [];
 
   if (!endorsementList || !Array.isArray(endorsementList)) {
     return [];
   }
 
-  return endorsementList.map((endorsement) => {
-    const effDate = endorsement.effectiveDate
-    ? new Date(endorsement.effectiveDate).toLocaleDateString('en-US')
-    : '';
-    const display = `${endorsement.lineOfBusinessName} - Eff. Date: ${effDate}`;
+  return endorsementList
+    .filter(endorsement =>
+      acceptedQuotes.some(
+        quote => quote.endorsementUid && quote.endorsementUid === endorsement.endorsementUid
+      )
+    )
+    .map((endorsement) => {
+      const effDate = endorsement.effectiveDate
+        ? new Date(endorsement.effectiveDate).toLocaleDateString('en-US')
+        : '';      
+      
+      const quoteNumber = acceptedQuotes.find(
+        quote => quote.endorsementUid === endorsement.endorsementUid
+      )?.quoteId || '';
 
-    return {
-      value: endorsement.endorsementUid,
-      display,
-    };
-  });
+      const display = `${quoteNumber} - ${endorsement.lineOfBusinessName} - Eff. Date: ${effDate}`;
+
+      return {
+        value: endorsement.endorsementUid,
+        display,
+      };
+    });
 });
-
 // Format user-entered currency
 const formatAmount = (event) => {
   const raw = event.target.value.replace(/[^0-9.]/g, '');
