@@ -254,7 +254,7 @@ const shortenFinanceCompanyName = (name) => {
   if (normalized.includes('stetson')) return 'Stetson';
   return name;
 }
-
+// Format date
 const formatDateTime = (dateString) => {
   const date = new Date(dateString);
 
