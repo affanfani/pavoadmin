@@ -229,9 +229,16 @@ async function saveChanges (quoteUid) {
       upload_file_base64
     }
 
-    await quoteStore.updateQuote(quoteUid, payload)
-    toastStore.showToastNotification('Success', 'Quote updated successfully')
+    const response = await quoteStore.updateQuote(quoteUid, payload)
+    
+    if (response?.data?.quote_url) {
+      const quote = props.quotes.find(q => q.quoteUid === quoteUid)
+      if (quote) quote.quoteUrl = response.data.quote_url
+    }
 
+
+    toastStore.showToastNotification('Success', 'Quote updated successfully')
+        
     isEditing.value = false
     editingUid.value = null
     editingIndex.value = null  
