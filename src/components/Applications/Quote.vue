@@ -226,7 +226,10 @@ async function saveChanges (quoteUid) {
       first_payment_due: editable.firstPaymentDue,
       number_of_payments: editable.numberOfPayments,
       payment_amount: editable.paymentAmount,
-      upload_file_base64
+      upload_file_base64,      
+    }
+    if (editable.AccountNumber) {
+      payload.account_number = editable.AccountNumber
     }
 
     await quoteStore.updateQuote(quoteUid, payload)
@@ -306,7 +309,8 @@ const hasChanges = (quoteUid) => {
     quote.firstPaymentDue === editable.firstPaymentDue &&
     quote.numberOfPayments === editable.numberOfPayments &&
     quote.paymentAmount === editable.paymentAmount &&
-    !editable.uploadFile
+    !editable.uploadFile &&
+    quote.AccountNumber === editable.AccountNumber
   ) {
     return false
   }
@@ -539,7 +543,17 @@ watch(
                     @change="event => handleFileChange(quote.quoteUid, event)"        
                     :disabled="isSubmitting"
                   />
-                </CListGroupItem>                
+                </CListGroupItem>
+                <CListGroupItem>
+                  <strong>Account Number:</strong>
+                  <CInputGroup>                    
+                    <CFormInput                      
+                      v-model="editableQuotes[quote.quoteUid].AccountNumber"
+                      @update:model-value="val => updateField(quote.quoteUid, 'AccountNumber', val)"
+                      :disabled="isSubmitting"
+                    />
+                  </CInputGroup>
+                </CListGroupItem>            
               </CListGroup>
             </CCardBody>
             <CCardFooter class="d-flex justify-content-between">
