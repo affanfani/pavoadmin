@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onBeforeMount } from "vue";
+import { ref, computed, onBeforeMount, reactive, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useAgencyStore } from "../../stores/agencyStore";
 import { useToastStore } from "../../stores/toastStore";
@@ -12,8 +12,41 @@ const route = useRoute();
 const agencyStore = useAgencyStore();
 const toastStore = useToastStore();
 const isLoading = ref(true);
+const isEditing = ref(false);
 
 const id = route.params.id;
+
+// Get agency details from the store
+const agencyDetails = computed(() => agencyStore.agencyDetails);
+
+// Creamos un formulario reactivo editable
+const form = reactive({
+  name: "",
+  license_number: "",
+  license_state: "",
+  approved: false,
+  address: "",
+  city: "",
+  state: "",
+  phone: "",
+  years_in_business: "",
+  employees: "",
+  annual_volume: "",
+  annual_premiums: "",
+  referral_code: "",
+  eo_file: "",
+  sign_up_form: "",
+  broker_guarantee_form: "",
+  broker_guarantee_form_capital: "",
+});
+// Sincronizamos el formulario con los datos originales
+watch(
+  agencyDetails,
+  (newVal) => {
+    if (newVal) Object.assign(form, newVal);
+  },
+  { immediate: true }
+);
 
 onBeforeMount(async () => {
   try {
@@ -25,9 +58,6 @@ onBeforeMount(async () => {
   }
 });
 
-// Get agency details from the store
-const agencyDetails = computed(() => agencyStore.agencyDetails);
-
 // Method to handle the approval switch change
 const handleApprovalChange = async (agencyId, isApproved) => {
   try {
@@ -36,13 +66,34 @@ const handleApprovalChange = async (agencyId, isApproved) => {
     toastStore.showToastNotification("Error while updating agency approval:", error);
   }
 };
+
+// Entra en modo edición
+const editAgency = () => {
+  isEditing.value = true;
+};
+
+// Guarda los cambios
+const saveChanges = async () => {
+  try {
+    await agencyStore.updateAgencyDetails(id, form);
+    toastStore.showToastNotification("Agency updated successfully");
+    isEditing.value = false;
+  } catch (error) {
+    toastStore.showToastNotification("Error saving changes:", error);
+  }
+};
+
+// Cancela la edición y restaura los valores originales
+const cancelEdit = () => {
+  if (agencyDetails.value) {
+    Object.assign(form, agencyDetails.value);
+  }
+  isEditing.value = false;
+};
 </script>
 
 <template>
   <CContainer class="my-4">
-
-
-
     <!-- Show Loading or No Data Message -->
     <CRow v-if="isLoading">
       <CCol xs="12">
@@ -65,6 +116,30 @@ const handleApprovalChange = async (agencyId, isApproved) => {
           <CCardHeader class="d-flex justify-content-between align-items-center"
             style="background-color: #006269; color: #fff">
             <h3 class="my-4 ">{{ agencyDetails.name }}</h3>
+            <div>
+              <button 
+                v-if="!isEditing"
+                class="btn btn-warning" 
+                 @click="isEditing = true"
+              >
+                Edit Agency
+              </button>
+              <button
+                v-if="isEditing"
+                class="btn btn-success me-2"
+                @click="saveChanges"
+              >
+                Save
+              </button>
+              <button
+                v-if="isEditing"
+                class="btn btn-danger"
+                @click="cancelEdit"
+              >
+                Cancel
+              </button>
+            </div>
+            
             <CBadge :color="agencyDetails.approved ? 'success' : 'warning'" class="text-uppercase">
               {{ agencyDetails.approved ? 'Approved' : 'Pending' }}
             </CBadge>
@@ -73,22 +148,44 @@ const handleApprovalChange = async (agencyId, isApproved) => {
           <!-- Agency Info in the Body -->
           <CCardBody>
             <CRow>
-
-
               <!-- License Info -->
               <CCol md="6" class="mb-3">
                 <h5>License Info</h5>
                 <p>
                   <strong>License Number:</strong>
-                  {{ agencyDetails.license_number }}
+                  <template v-if="!isEditing">
+                    {{ form.license_number }}
+                  </template>
+                  <template v-else>
+                    <CFormInput v-model="form.license_number" />
+                  </template>
                 </p>
+                <!--<p>
+                  <strong>License Number:</strong>
+                  {{ agencyDetails.license_number }}
+                </p>-->
                 <p>
                   <strong>License State:</strong>
-                  {{ agencyDetails.license_state }}
+                  <template v-if="!isEditing">
+                    {{ form.license_state }}
+                  </template>
+                  <template v-else>
+                    <CFormInput v-model="form.license_state" />
+                  </template>
+                  <!--{{ agencyDetails.license_state }}-->
                 </p>
                 <p>
                   <strong>Status:</strong>
-                  <CDropdown class="mx-2">
+                  <template v-if="!isEditing">
+                    {{ form.approved ? 'Active' : 'Pending' }}
+                  </template>
+                  <template v-else>
+                    <CFormSelect v-model="form.approved">
+                      <option :value="true">Active</option>
+                      <option :value="false">Pending</option>
+                    </CFormSelect>
+                  </template>
+                  <!--<CDropdown class="mx-2">
                     <CDropdownToggle class="text-secondary underline">
                       {{ agencyDetails.approved ? "Active" : "Pending" }}
                     </CDropdownToggle>
@@ -100,17 +197,54 @@ const handleApprovalChange = async (agencyId, isApproved) => {
                         Pending
                       </CDropdownItem>
                     </CDropdownMenu>
-                  </CDropdown>
+                  </CDropdown>-->
                 </p>
               </CCol>
 
               <!-- Contact Info -->
               <CCol md="6" class="mb-3">
                 <h5>Contact Info</h5>
-                <p><strong>Address:</strong> {{ agencyDetails.address }}</p>
-                <p><strong>City:</strong> {{ agencyDetails.city }}</p>
-                <p><strong>State:</strong> {{ agencyDetails.state }}</p>
-                <p><strong>Phone:</strong> {{ agencyDetails.phone }}</p>
+                <p>
+                  <strong>Address:</strong>
+                  <template v-if="!isEditing">
+                    {{ form.address }}
+                  </template>
+                  <template v-else>
+                    <CFormInput v-model="form.address" />
+                  </template>
+                  <!--{{ agencyDetails.address }}-->
+                </p>
+
+                <p>
+                  <strong>City:</strong>
+                  <template v-if="!isEditing">
+                    {{ form.city }}
+                  </template>
+                  <template v-else>
+                    <CFormInput v-model="form.city" />
+                  </template>
+                  <!--{{ agencyDetails.city }}-->
+                </p>
+                <p>
+                  <strong>State:</strong>
+                  <template v-if="!isEditing">
+                    {{ form.state }}
+                  </template>
+                  <template v-else>
+                    <CFormInput v-model="form.state" />
+                  </template>
+                  <!--{{ agencyDetails.state }}-->
+                </p>
+                <p>
+                  <strong>Phone:</strong>
+                  <template v-if="!isEditing">
+                    {{ form.phone }}
+                  </template>
+                  <template v-else>
+                    <CFormInput v-model="form.phone" />
+                  </template>
+                  <!--{{ agencyDetails.phone }}-->
+                </p>
               </CCol>
 
               <!-- Business Info -->
@@ -118,16 +252,43 @@ const handleApprovalChange = async (agencyId, isApproved) => {
                 <h5>Business Info</h5>
                 <p>
                   <strong>Years in Business:</strong>
-                  {{ agencyDetails.years_in_business }}
+                  <template v-if="!isEditing">
+                    {{ form.years_in_business }}
+                  </template>
+                  <template v-else>
+                    <CFormInput v-model="form.years_in_business" />
+                  </template>
+                  <!--{{ agencyDetails.years_in_business }}-->
                 </p>
-                <p><strong>Employees:</strong> {{ agencyDetails.employees }}</p>
+                <p>
+                  <strong>Employees:</strong>
+                  <template v-if="!isEditing">
+                    {{ form.employees }}
+                  </template>
+                  <template v-else>
+                    <CFormInput v-model="form.employees" />
+                  </template> 
+                  <!--{{ agencyDetails.employees }}-->
+                </p>
                 <p>
                   <strong>Annual Volume:</strong>
-                  {{ agencyDetails.annual_volume }}
+                  <template v-if="!isEditing">
+                    {{ form.annual_volume }}
+                  </template>
+                  <template v-else>
+                    <CFormInput v-model="form.annual_volume" />
+                  </template> 
+                  <!--{{ agencyDetails.annual_volume }}-->
                 </p>
                 <p>
                   <strong>Annual Premiums:</strong>
-                  {{ agencyDetails.annual_premiums }}
+                  <template v-if="!isEditing">
+                    {{ form.annual_premiums }}
+                  </template>
+                  <template v-else>
+                    <CFormInput v-model="form.annual_premiums" />
+                  </template> 
+                  <!--{{ agencyDetails.annual_premiums }}-->
                 </p>
               </CCol>
 
@@ -136,7 +297,13 @@ const handleApprovalChange = async (agencyId, isApproved) => {
                 <h5>Additional Info</h5>
                 <p>
                   <strong>Referral Code:</strong>
-                  {{ agencyDetails.referral_code || "N/A" }}
+                  <template v-if="!isEditing">
+                    {{ form.referral_code || "N/A"}} 
+                  </template>
+                  <template v-else>
+                    <CFormInput v-model="form.referral_code" />
+                  </template> 
+                  <!--{{ agencyDetails.referral_code || "N/A" }}-->
                 </p>
                 <p>
                   <strong>E&O File:</strong>
