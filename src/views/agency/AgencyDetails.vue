@@ -75,7 +75,8 @@ const editAgency = () => {
 // Guarda los cambios
 const saveChanges = async () => {
   try {
-    await agencyStore.updateAgencyDetails(id, form);
+    const response = await agencyStore.updateAgencyDetails(id, form);
+    console.log('response', response)
     toastStore.showToastNotification("Agency updated successfully");
     isEditing.value = false;
   } catch (error) {
@@ -307,8 +308,8 @@ const cancelEdit = () => {
                 </p>
                 <p>
                   <strong>E&O File:</strong>
-                  <a :href="agencyDetails.eo_file" target="_blank" v-if="agencyDetails.eo_file" download> Download</a>
-                  <span v-else> No E&O file</span>
+                    <a :href="form.eo_file" target="_blank" v-if="form.eo_file" download> Download</a>
+                    <span v-else> No E&O file</span>                  
                 </p>
                 <p>
                   <strong>Signup Form:</strong>
