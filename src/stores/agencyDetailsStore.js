@@ -72,10 +72,10 @@ export const useAgencyDetailsStore = defineStore("agencyDetails", {
       const toastStore = useToastStore();
 
       this.isLoading = true;
-
+            
       try {
-        const response = await axios.putt(
-          `${import.meta.env.VITE_PAVO_API_URL}/api/v1/admin/details/${id}`,
+        const response = await axios.put(
+          `${import.meta.env.VITE_PAVO_API_URL}/api/v1/admin/agencies/details/${id}`,
           params,
           {
             headers: {
@@ -83,18 +83,12 @@ export const useAgencyDetailsStore = defineStore("agencyDetails", {
             },
           }
         );
-
+        
         if (response.status === 200) {
-          this.agencyDetail = response.data;
-          toastStore.showToastNotification("Agency updated successfully");
+          this.agencyDetail = response.data;          
           return response.data;
-        } else {
-          // Handle non-200 status codes if necessary
+        } else {          
           console.warn(`Unexpected status code: ${response.status}`);
-          toastStore.showToastNotification(
-            "Unexpected Response",
-            `Status code: ${response.status}`
-          );
         }
       } catch (error) {        
         if (error.response) {

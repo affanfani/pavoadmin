@@ -2,6 +2,7 @@
 import { ref, computed, onBeforeMount, reactive, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useAgencyStore } from "../../stores/agencyStore";
+import { useAgencyDetailsStore } from "../../stores/agencyDetailsStore";
 import { useToastStore } from "../../stores/toastStore";
 import AgencyMembersTable from "../../components/Table/AgencyMembersTable.vue";
 import AgencyProviderTable from "../../components/Table/AgencyProviderTable.vue";
@@ -10,9 +11,11 @@ import MainLoader from "../../components/Loader/MainLoader.vue";
 // Initialize route and stores
 const route = useRoute();
 const agencyStore = useAgencyStore();
+const agencyDetailsStore = useAgencyDetailsStore();
 const toastStore = useToastStore();
 const isLoading = ref(true);
 const isEditing = ref(false);
+const isSubmitting = ref(false);
 
 const id = route.params.id;
 
@@ -74,14 +77,18 @@ const editAgency = () => {
 
 // Guarda los cambios
 const saveChanges = async () => {
+  isSubmitting.value = true
+
   try {
-    const response = await agencyStore.updateAgencyDetails(id, form);
-    console.log('response', response)
-    toastStore.showToastNotification("Agency updated successfully");
+    const response = await agencyDetailsStore.updateAgencyDetails(id, form);
+    
+    toastStore.showToastNotification('Success', "Agency updated successfully");
     isEditing.value = false;
   } catch (error) {
     toastStore.showToastNotification("Error saving changes:", error);
-  }
+  } finally {
+    isSubmitting.value = false
+  }  
 };
 
 // Cancela la edición y restaura los valores originales
@@ -116,7 +123,18 @@ const cancelEdit = () => {
           <!-- Header with User Info -->
           <CCardHeader class="d-flex justify-content-between align-items-center"
             style="background-color: #006269; color: #fff">
-            <h3 class="my-4 ">{{ agencyDetails.name }}</h3>
+            <h3 class="my-4 ">
+              <template v-if="!isEditing">
+                {{ form.name }}
+              </template>
+              <template v-else>
+                <CFormInput 
+                  v-model="form.name"
+                  style="background-color: rgb(0, 98, 105); color: white; width: 145%; font-weight: 500; font-size: 1.5rem;"
+                />
+              </template>
+              <!--{{ agencyDetails.name }}-->
+            </h3>
             <div>
               <button 
                 v-if="!isEditing"
@@ -129,8 +147,8 @@ const cancelEdit = () => {
                 v-if="isEditing"
                 class="btn btn-success me-2"
                 @click="saveChanges"
-              >
-                Save
+                :disabled="isSubmitting"
+              >{{isSubmitting ? 'Saving...' : 'Save'}}
               </button>
               <button
                 v-if="isEditing"
