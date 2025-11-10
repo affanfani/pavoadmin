@@ -240,10 +240,7 @@ const preparedApplications = computed(() => {
       quoteId: app.quoteId,
       selectedQuotes: selectedQuotesDisplay,
       status: statusTxt,
-      createdAt: new Date(app.createdAt).toLocaleDateString('en-US', {
-        year: 'numeric', month: '2-digit', day: '2-digit',
-        hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC'
-      }).replace(',', ''),
+      createdAt: formatDateTime(app.createdAt),
     };
   });
 });
@@ -257,7 +254,19 @@ const shortenFinanceCompanyName = (name) => {
   if (normalized.includes('stetson')) return 'Stetson';
   return name;
 }
+// Format date
+const formatDateTime = (dateString) => {
+  const date = new Date(dateString);
 
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0'); // Mes empieza en 0
+  const day = String(date.getDate()).padStart(2, '0');
+
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+
+  return `${year}/${month}/${day} ${hours}:${minutes}`;
+};
 </script>
 
 <template>
