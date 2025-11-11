@@ -240,6 +240,15 @@ const cancelEdit = () => {
                   </template>
                 </p>
                 <p class="editable-field">
+                  <strong class="field-label">Zip:</strong>
+                  <template v-if="!isEditing">
+                    {{ form.zip }}
+                  </template>
+                  <template v-else>
+                    <CFormInput v-model="form.zip" class="field-input" />
+                  </template>
+                </p>
+                <p class="editable-field">
                   <strong class="field-label">Phone:</strong>
                   <template v-if="!isEditing">
                     {{ form.phone }}
