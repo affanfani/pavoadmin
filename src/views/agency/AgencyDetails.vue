@@ -70,17 +70,22 @@ const handleApprovalChange = async (agencyId, isApproved) => {
   }
 };
 
-// Entra en modo edición
+// Switch to edit mode
 const editAgency = () => {
   isEditing.value = true;
 };
 
-// Guarda los cambios
+// Save Changes
 const saveChanges = async () => {
   isSubmitting.value = true
 
   try {
-    const response = await agencyDetailsStore.updateAgencyDetails(id, form);
+    const payload = { ...form };
+
+    payload.approved =
+      payload.approved === true || payload.approved === "true" ? 1 : 0;
+
+    const response = await agencyDetailsStore.updateAgencyDetails(id, payload);
     
     toastStore.showToastNotification('Success', "Agency updated successfully");
     isEditing.value = false;
@@ -91,7 +96,7 @@ const saveChanges = async () => {
   }  
 };
 
-// Cancela la edición y restaura los valores originales
+// Cancel editing and restore original values
 const cancelEdit = () => {
   if (agencyDetails.value) {
     Object.assign(form, agencyDetails.value);
@@ -130,12 +135,14 @@ const cancelEdit = () => {
               <template v-else>
                 <CFormInput 
                   v-model="form.name"
-                  style="background-color: rgb(0, 98, 105); color: white; width: 145%; font-weight: 500; font-size: 1.5rem;"
+                  class="edit-name-input"
+                  style="background-color: rgb(0, 98, 105); color: white; width: 145%; font-weight: 500; font-size: 1.5rem; border: none;
+                  border-radius: 8px;
+                  padding: 6px 10px;"
                 />
               </template>
-              <!--{{ agencyDetails.name }}-->
             </h3>
-            <div>
+            <div class="d-flex align-items-center gap-2">
               <button 
                 v-if="!isEditing"
                 class="btn btn-warning" 
@@ -159,7 +166,7 @@ const cancelEdit = () => {
               </button>
             </div>
             
-            <CBadge :color="agencyDetails.approved ? 'success' : 'warning'" class="text-uppercase">
+            <CBadge :color="agencyDetails.approved ? 'success' : 'warning'" class="text-uppercase ms-4">
               {{ agencyDetails.approved ? 'Approved' : 'Pending' }}
             </CBadge>
           </CCardHeader>
@@ -170,160 +177,133 @@ const cancelEdit = () => {
               <!-- License Info -->
               <CCol md="6" class="mb-3">
                 <h5>License Info</h5>
-                <p>
-                  <strong>License Number:</strong>
+                <p class="editable-field">
+                  <strong class="field-label">License Number:</strong>
                   <template v-if="!isEditing">
                     {{ form.license_number }}
                   </template>
                   <template v-else>
-                    <CFormInput v-model="form.license_number" />
+                    <CFormInput v-model="form.license_number" class="field-input" />
                   </template>
-                </p>
-                <!--<p>
-                  <strong>License Number:</strong>
-                  {{ agencyDetails.license_number }}
-                </p>-->
-                <p>
-                  <strong>License State:</strong>
+                </p>                
+                <p class="editable-field">
+                  <strong class="field-label">License State:</strong>
                   <template v-if="!isEditing">
                     {{ form.license_state }}
                   </template>
                   <template v-else>
-                    <CFormInput v-model="form.license_state" />
+                    <CFormInput v-model="form.license_state" class="field-input" />
                   </template>
-                  <!--{{ agencyDetails.license_state }}-->
                 </p>
-                <p>
-                  <strong>Status:</strong>
+                <p class="editable-field">
+                  <strong class="field-label">Status:</strong>
                   <template v-if="!isEditing">
                     {{ form.approved ? 'Active' : 'Pending' }}
                   </template>
                   <template v-else>
-                    <CFormSelect v-model="form.approved">
+                    <CFormSelect v-model="form.approved" class="field-input">
                       <option :value="true">Active</option>
                       <option :value="false">Pending</option>
                     </CFormSelect>
-                  </template>
-                  <!--<CDropdown class="mx-2">
-                    <CDropdownToggle class="text-secondary underline">
-                      {{ agencyDetails.approved ? "Active" : "Pending" }}
-                    </CDropdownToggle>
-                    <CDropdownMenu style="cursor: pointer;">
-                      <CDropdownItem @click="handleApprovalChange(agencyDetails.id, true)">
-                        Active
-                      </CDropdownItem>
-                      <CDropdownItem @click="handleApprovalChange(agencyDetails.id, false)">
-                        Pending
-                      </CDropdownItem>
-                    </CDropdownMenu>
-                  </CDropdown>-->
+                  </template>                  
                 </p>
               </CCol>
 
               <!-- Contact Info -->
               <CCol md="6" class="mb-3">
                 <h5>Contact Info</h5>
-                <p>
-                  <strong>Address:</strong>
+                <p class="editable-field">
+                  <strong class="field-label">Address:</strong>
                   <template v-if="!isEditing">
                     {{ form.address }}
                   </template>
                   <template v-else>
-                    <CFormInput v-model="form.address" />
+                    <CFormInput v-model="form.address" class="field-input" />
                   </template>
-                  <!--{{ agencyDetails.address }}-->
                 </p>
-
-                <p>
-                  <strong>City:</strong>
+                <p class="editable-field">
+                  <strong class="field-label">City:</strong>
                   <template v-if="!isEditing">
                     {{ form.city }}
                   </template>
                   <template v-else>
-                    <CFormInput v-model="form.city" />
+                    <CFormInput v-model="form.city" class="field-input" />
                   </template>
-                  <!--{{ agencyDetails.city }}-->
                 </p>
-                <p>
-                  <strong>State:</strong>
+                <p class="editable-field">
+                  <strong class="field-label">State:</strong>
                   <template v-if="!isEditing">
                     {{ form.state }}
                   </template>
                   <template v-else>
-                    <CFormInput v-model="form.state" />
+                    <CFormInput v-model="form.state" class="field-input" />
                   </template>
-                  <!--{{ agencyDetails.state }}-->
                 </p>
-                <p>
-                  <strong>Phone:</strong>
+                <p class="editable-field">
+                  <strong class="field-label">Phone:</strong>
                   <template v-if="!isEditing">
                     {{ form.phone }}
                   </template>
                   <template v-else>
-                    <CFormInput v-model="form.phone" />
+                    <CFormInput v-model="form.phone" class="field-input" />
                   </template>
-                  <!--{{ agencyDetails.phone }}-->
                 </p>
               </CCol>
 
               <!-- Business Info -->
               <CCol md="6" class="mb-3">
                 <h5>Business Info</h5>
-                <p>
-                  <strong>Years in Business:</strong>
+                <p class="editable-field">
+                  <strong class="field-label">Years in Business:</strong>
                   <template v-if="!isEditing">
                     {{ form.years_in_business }}
                   </template>
                   <template v-else>
-                    <CFormInput v-model="form.years_in_business" />
+                    <CFormInput v-model="form.years_in_business" class="field-input" />
                   </template>
-                  <!--{{ agencyDetails.years_in_business }}-->
                 </p>
-                <p>
-                  <strong>Employees:</strong>
+                <p class="editable-field">
+                  <strong class="field-label">Employees:</strong>
                   <template v-if="!isEditing">
                     {{ form.employees }}
                   </template>
                   <template v-else>
-                    <CFormInput v-model="form.employees" />
-                  </template> 
-                  <!--{{ agencyDetails.employees }}-->
+                    <CFormInput v-model="form.employees" class="field-input" />
+                  </template>
                 </p>
-                <p>
-                  <strong>Annual Volume:</strong>
+                <p class="editable-field">
+                  <strong class="field-label">Annual Volume:</strong>
                   <template v-if="!isEditing">
                     {{ form.annual_volume }}
                   </template>
                   <template v-else>
-                    <CFormInput v-model="form.annual_volume" />
+                    <CFormInput v-model="form.annual_volume" class="field-input" />
                   </template> 
-                  <!--{{ agencyDetails.annual_volume }}-->
                 </p>
-                <p>
-                  <strong>Annual Premiums:</strong>
+                <p class="editable-field">
+                  <strong class="field-label">Annual Premiums:</strong>
                   <template v-if="!isEditing">
                     {{ form.annual_premiums }}
                   </template>
                   <template v-else>
-                    <CFormInput v-model="form.annual_premiums" />
+                    <CFormInput v-model="form.annual_premiums" class="field-input" />
                   </template> 
-                  <!--{{ agencyDetails.annual_premiums }}-->
                 </p>
               </CCol>
 
               <!-- E&O File and Referral -->
               <CCol md="6" class="mb-3">
                 <h5>Additional Info</h5>
-                <p>
-                  <strong>Referral Code:</strong>
+                <p class="editable-field">
+                  <strong class="field-label">Referral Code:</strong>
                   <template v-if="!isEditing">
                     {{ form.referral_code || "N/A"}} 
                   </template>
                   <template v-else>
-                    <CFormInput v-model="form.referral_code" />
+                    <CFormInput v-model="form.referral_code" class="field-input" />
                   </template> 
-                  <!--{{ agencyDetails.referral_code || "N/A" }}-->
                 </p>
+
                 <p>
                   <strong>E&O File:</strong>
                     <a :href="form.eo_file" target="_blank" v-if="form.eo_file" download> Download</a>
@@ -397,7 +377,39 @@ const cancelEdit = () => {
   color: #006269
     /* This should match the header color */
 }
+
 .underline{
   text-decoration: underline;
 }
+
+.editable-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.field-label {
+  width: 170px; 
+  font-weight: bold;
+}
+
+.field-input {
+  width: 150px; 
+  background-color: #198754; 
+  color: white; 
+  border: none;
+  border-radius: 6px;
+  height: 32px;
+  padding: 4px 8px;
+}
+
+.inline-input {
+  flex: 1;
+  max-width: 250px;
+  display: inline-block;
+  height: 32px;
+  padding: 2px 8px;
+}
+
 </style>
