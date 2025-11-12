@@ -7,6 +7,7 @@
             <CTableHeaderCell class="text-center" scope="col">User Name</CTableHeaderCell>
             <CTableHeaderCell class="text-center" scope="col">User Email</CTableHeaderCell>
             <CTableHeaderCell class="text-center" scope="col">User Role</CTableHeaderCell>
+            <CTableHeaderCell class="text-center" scope="col"></CTableHeaderCell>
           </CTableRow>
         </CTableHead>
         <CTableBody>
@@ -15,6 +16,7 @@
             <CTableDataCell class="text-center">{{ user.user_name }}</CTableDataCell>
             <CTableDataCell class="text-center">{{ user.user_email }}</CTableDataCell>
             <CTableDataCell class="text-center">{{ user.user_role }}</CTableDataCell>
+            <CTableDataCell class="text-center">Edit</CTableDataCell>
           </CTableRow>
         </CTableBody>
       </CTable>

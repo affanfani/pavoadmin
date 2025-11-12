@@ -7,6 +7,7 @@ import { useToastStore } from "../../stores/toastStore";
 import AgencyMembersTable from "../../components/Table/AgencyMembersTable.vue";
 import AgencyProviderTable from "../../components/Table/AgencyProviderTable.vue";
 import MainLoader from "../../components/Loader/MainLoader.vue";
+import AddUserPopup from "../../components/popup/AddUserPopup.vue";
 
 // Initialize route and stores
 const route = useRoute();
@@ -16,6 +17,7 @@ const toastStore = useToastStore();
 const isLoading = ref(true);
 const isEditing = ref(false);
 const isSubmitting = ref(false);
+const showAddUserModal = ref(false);
 
 const id = route.params.id;
 
@@ -42,7 +44,14 @@ const form = reactive({
   broker_guarantee_form: "",
   broker_guarantee_form_capital: "",
 });
-// Sincronizamos el formulario con los datos originales
+// Object for storing the new user's data
+const newUser = reactive({
+  name: "",
+  email: "",
+  role: "user",
+  status: ""
+});
+// Synchronize the form with the original data
 watch(
   agencyDetails,
   (newVal) => {
@@ -103,6 +112,10 @@ const cancelEdit = () => {
   }
   isEditing.value = false;
 };
+// Save data a new agent
+const addNewAgent = (user) => {
+  console.log("New user data:", user)
+}
 </script>
 
 <template>
@@ -338,9 +351,16 @@ const cancelEdit = () => {
                 </p>
               </CCol>
             </CRow>
-            <CRow>
-              <h3>Agency Members</h3>
+            <CRow class="align-items-center">
+              <div class="d-flex align-items-center w-100">
+                <h3 class="mb-0 me-3">Agency Members</h3> 
+                <button class="btn btn-primary" type="button" @click="showAddUserModal = true" style="width: 150px;"> Add </button>
+              </div>
               <AgencyMembersTable :users="agencyDetails.users" />
+              <!-- Modal Add a New Agent -->
+              <AddUserPopup v-model:isVisible="showAddUserModal" title="Add a New Agent"
+                @update="addNewAgent"
+                @close="showAddUserModal = false" />
             </CRow>
             <CRow>
               <h3>Providers</h3>
