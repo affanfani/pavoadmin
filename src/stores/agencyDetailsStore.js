@@ -122,6 +122,14 @@ export const useAgencyDetailsStore = defineStore("agencyDetails", {
         this.isLoading = false;
       }
     },
+    // Add user to agency
+    async addUserToAgency(user) {
+      console.log("This is addUserToAgency")
+    },
+    // Update data about a user
+    async updateUserToAgency(id, user) {
+      console.log("This is updateUserToAgency")
+    }
   },
 
   getters: {

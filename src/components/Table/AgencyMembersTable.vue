@@ -16,7 +16,14 @@
             <CTableDataCell class="text-center">{{ user.user_name }}</CTableDataCell>
             <CTableDataCell class="text-center">{{ user.user_email }}</CTableDataCell>
             <CTableDataCell class="text-center">{{ user.user_role }}</CTableDataCell>
-            <CTableDataCell class="text-center">Edit</CTableDataCell>
+            <CTableDataCell class="text-center">              
+              <a href="#" 
+                class="text-primary text-decoration-underline" 
+                @click.prevent="$emit('edit-user', user)">
+                Edit
+              </a>
+
+            </CTableDataCell>
           </CTableRow>
         </CTableBody>
       </CTable>

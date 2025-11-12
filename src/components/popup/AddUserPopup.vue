@@ -1,12 +1,13 @@
 <script setup>
-import { ref, reactive } from "vue";
+import { ref, reactive, watch } from "vue";
 import GenericLoader from "../Loader/GenericLoader.vue";
 
 
 const props = defineProps({
     isVisible: { type: Boolean, default: false },
     title: { type: String, default: "Add a New Agent" },
-    currentStatus: { type: String, required: true },
+    mode: { type: String, default: "add" },
+    userData: { type: Object, default: () => ({}) },
 });
 
 const emit = defineEmits(["close", "update"]);
@@ -21,13 +22,29 @@ const newUser = reactive({
     role: "3",
     status: "true", 
 });
-
+// Pre-fill data when editing
+watch(
+  [() => props.userData, () => props.mode],
+  ([userData, mode]) => {
+    if (mode && props.mode === "edit" && userData && Object.keys(userData).length) {
+      Object.assign(newUser, userData);
+    } else if (props.mode === "add") {
+      newUser.name = "";
+      newUser.email = "";
+      newUser.role = "3";
+      newUser.status = "true";
+    }
+    console.log("mode:", mode, "newUser:", newUser)
+  },
+  { immediate: true }
+);
+// 
 const handleSave= async () => {
     errorMessage.value = "";
 
     try {
         isLoading.value = true;
-        emit("update", { ...newUser });
+        emit("save", { ...newUser, mode: props.mode });
         newUser.name = "";
         newUser.email = "";
         newUser.role = "3";
@@ -44,7 +61,9 @@ const handleSave= async () => {
     <CModal alignment="center" scrollable :visible="isVisible" @close="$emit('close')">
         <CForm>
             <CModalHeader>
-                <CModalTitle>{{ title }}</CModalTitle>
+                <CModalTitle>
+                    {{ props.mode === "edit" ? "Edit Agent" : "Add a New Agent" }}
+                </CModalTitle>
             </CModalHeader>
             <CModalBody v-if="isLoading">
                 <GenericLoader loadingText="Saving..." />
@@ -73,9 +92,8 @@ const handleSave= async () => {
                 <CButton color="warning" @click="$emit('close')" :disabled="isLoading">
                     Close
                 </CButton>
-                <CButton color="primary" @click="handleSave"
-                    :disabled="isLoading">
-                    Add
+                <CButton color="primary" @click="handleSave" :disabled="isLoading">
+                    {{ props.mode === "edit" ? "Edit Agent" : "Add a New Agent" }}
                 </CButton>
             </CModalFooter>
         </CForm>

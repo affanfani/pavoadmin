@@ -17,7 +17,9 @@ const toastStore = useToastStore();
 const isLoading = ref(true);
 const isEditing = ref(false);
 const isSubmitting = ref(false);
-const showAddUserModal = ref(false);
+const showUserModal = ref(false);
+const modalMode = ref("add");
+const selectedUser = ref(null);
 
 const id = route.params.id;
 
@@ -116,6 +118,35 @@ const cancelEdit = () => {
 const addNewAgent = (user) => {
   console.log("New user data:", user)
 }
+const openEditModal = (user) => {
+  modalMode.value = "edit";
+  selectedUser.value = { 
+    name: user.user_name, 
+    email: user.user_email,
+    role: user.user_role === 'Agency Admin' ? '2' : '3', 
+    status: user.status || "true", 
+    id: user.id 
+  };
+  showUserModal.value = true;
+};
+const handleSaveUser = async (user) => {
+  try {
+    if (user.mode === "add") {
+      const response = await agencyDetailsStore.addUserToAgency(user)
+      agencyDetails.users.push(response);
+    } else if (user.mode === "edit") {
+      const response = await agencyDetailsStore.editUserToAgency(user.id, user)
+      const index = agencyDetails.users.findIndex((u) => u.id === user.id);
+      if (index !== -1) {
+        agencyDetails.users[index] = response;
+      }  
+    }
+    showUserModal.value = false;
+  } catch (error) {
+    toastStore.showToastNotification("Error", "Error saving user:", error)
+  }
+    
+};
 </script>
 
 <template>
@@ -354,13 +385,18 @@ const addNewAgent = (user) => {
             <CRow class="align-items-center">
               <div class="d-flex align-items-center w-100">
                 <h3 class="mb-0 me-3">Agency Members</h3> 
-                <button class="btn btn-primary" type="button" @click="showAddUserModal = true" style="width: 150px;"> Add </button>
+                <button class="btn btn-primary" type="button" @click="showUserModal = true" style="width: 150px;"> Add </button>
               </div>
-              <AgencyMembersTable :users="agencyDetails.users" />
+              <AgencyMembersTable 
+                :users="agencyDetails.users" 
+                @edit-user="openEditModal" />
               <!-- Modal Add a New Agent -->
-              <AddUserPopup v-model:isVisible="showAddUserModal" title="Add a New Agent"
-                @update="addNewAgent"
-                @close="showAddUserModal = false" />
+              <AddUserPopup 
+                v-model:isVisible="showUserModal" 
+                :mode="modalMode"
+                :userData="selectedUser"
+                @save="handleSaveUser"
+                @close="showUserModal = false" />
             </CRow>
             <CRow>
               <h3>Providers</h3>
