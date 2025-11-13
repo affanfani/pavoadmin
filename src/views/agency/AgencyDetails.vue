@@ -46,13 +46,6 @@ const form = reactive({
   broker_guarantee_form: "",
   broker_guarantee_form_capital: "",
 });
-// Object for storing the new user's data
-const newUser = reactive({
-  name: "",
-  email: "",
-  role: "user",
-  status: ""
-});
 // Synchronize the form with the original data
 watch(
   agencyDetails,
@@ -80,12 +73,6 @@ const handleApprovalChange = async (agencyId, isApproved) => {
     toastStore.showToastNotification("Error while updating agency approval:", error);
   }
 };
-
-// Switch to edit mode
-const editAgency = () => {
-  isEditing.value = true;
-};
-
 // Save Changes
 const saveChanges = async () => {
   isSubmitting.value = true
@@ -106,7 +93,6 @@ const saveChanges = async () => {
     isSubmitting.value = false
   }  
 };
-
 // Cancel editing and restore original values
 const cancelEdit = () => {
   if (agencyDetails.value) {
@@ -114,21 +100,25 @@ const cancelEdit = () => {
   }
   isEditing.value = false;
 };
-// Save data a new agent
-const addNewAgent = (user) => {
-  console.log("New user data:", user)
-}
+// Open Add Modal
+const openAddModal = () => {
+  modalMode.value = "add"; 
+  selectedUser.value = {}; 
+  showUserModal.value = true; 
+};
+// Open Edit Modal
 const openEditModal = (user) => {
   modalMode.value = "edit";
   selectedUser.value = { 
+    id: user.user_id,
     name: user.user_name, 
     email: user.user_email,
     role: user.user_role === 'Agency Admin' ? '2' : '3', 
-    status: user.status || "true", 
-    id: user.id 
+    status: (user.user_status || "").trim().toLowerCase() === "active" ? "true" : "false", 
   };
   showUserModal.value = true;
 };
+// Save or update data agent
 const handleSaveUser = async (user) => {
   try {
     if (user.mode === "add") {
@@ -144,8 +134,7 @@ const handleSaveUser = async (user) => {
     showUserModal.value = false;
   } catch (error) {
     toastStore.showToastNotification("Error", "Error saving user:", error)
-  }
-    
+  }    
 };
 </script>
 
@@ -385,7 +374,13 @@ const handleSaveUser = async (user) => {
             <CRow class="align-items-center">
               <div class="d-flex align-items-center w-100">
                 <h3 class="mb-0 me-3">Agency Members</h3> 
-                <button class="btn btn-primary" type="button" @click="showUserModal = true" style="width: 150px;"> Add </button>
+                <button 
+                  class="btn btn-primary" 
+                  type="button" 
+                  @click="openAddModal" 
+                  style="width: 150px;"> 
+                  Add 
+                </button>
               </div>
               <AgencyMembersTable 
                 :users="agencyDetails.users" 

@@ -11,7 +11,7 @@
           </CTableRow>
         </CTableHead>
         <CTableBody>
-          <CTableRow v-for="(user, index) in users" :key="user.id">
+          <CTableRow v-for="(user, index) in users" :key="user.user_id">
             <CTableHeaderCell class="text-center" scope="row">{{ index + 1 }}</CTableHeaderCell>
             <CTableDataCell class="text-center">{{ user.user_name }}</CTableDataCell>
             <CTableDataCell class="text-center">{{ user.user_email }}</CTableDataCell>

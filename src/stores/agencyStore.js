@@ -56,6 +56,7 @@ export const useAgencyStore = defineStore("agency", {
 
         if (response.status === 200) {
           this.agencyDetails = response.data.agency;
+          console.log("response.data.agency: ", response.data.agency)
         }
       } catch (error) {
         this.handleError(error);

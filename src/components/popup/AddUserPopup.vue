@@ -44,11 +44,23 @@ const handleSave= async () => {
 
     try {
         isLoading.value = true;
-        emit("save", { ...newUser, mode: props.mode });
-        newUser.name = "";
-        newUser.email = "";
-        newUser.role = "3";
-        newUser.status = "true";
+
+        const normalizedUser = {
+            ...newUser,
+            deleted_at: newUser.status === "false" || newUser.status === false ? true : null,
+            mode: props.mode,
+        };
+
+        emit("save", normalizedUser);
+
+        if (props.mode === "add") {
+            Object.assign(newUser, {
+                name: "",
+                email: "",
+                role: "3",
+                status: "true",
+            });    
+        }    
     } catch (error) {
         errorMessage.value = "Failed to save the new agent. Please try again.";
     } finally {
