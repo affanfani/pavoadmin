@@ -20,6 +20,8 @@ const isSubmitting = ref(false);
 const showUserModal = ref(false);
 const modalMode = ref("add");
 const selectedUser = ref(null);
+const isSavingUser = ref(false);
+
 
 const id = route.params.id;
 
@@ -128,6 +130,8 @@ const openEditModal = (user) => {
 // Save or update data agent
 const handleSaveUser = async (user) => {
   try {
+    isSavingUser.value = true;
+
     if (user.mode === "add") {
       const newUser = {
         name: user.name,
@@ -161,7 +165,9 @@ const handleSaveUser = async (user) => {
   } catch (error) {
     const message = error?.response?.data?.detail || error.message || "Unknown error";
     toastStore.showToastNotification("Error", `Error saving user: ${message}`);
-  }    
+  } finally {
+    isSavingUser.value = false; 
+  }   
 };
 </script>
 
@@ -417,6 +423,7 @@ const handleSaveUser = async (user) => {
                 v-model:isVisible="showUserModal" 
                 :mode="modalMode"
                 :userData="selectedUser"
+                :isLoading="isSavingUser"
                 @save="handleSaveUser"
                 @close="showUserModal = false" />
             </CRow>

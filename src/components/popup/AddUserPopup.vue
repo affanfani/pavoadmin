@@ -8,6 +8,7 @@ const props = defineProps({
     title: { type: String, default: "Add a New Agent" },
     mode: { type: String, default: "add" },
     userData: { type: Object, default: () => ({}) },
+    isLoading: Boolean,
 });
 
 const emit = defineEmits(["close", "update"]);
@@ -24,24 +25,24 @@ const newUser = reactive({
 });
 // Pre-fill data when editing
 watch(
-  () => props.isVisible,
-  (visible) => {
-    if (visible) {
-      if (props.mode === "edit" && props.userData && Object.keys(props.userData).length) {
-        Object.assign(newUser, props.userData);
-      } else if (props.mode === "add") {
-        Object.assign(newUser, {
-          name: "",
-          email: "",
-          role: "3",
-          status: "true",
-        });
-      }
+  () => [props.isVisible, props.mode, props.userData],
+  ([visible, mode, userData]) => {
+    if (!visible) return;
+
+    if (mode === "edit" && userData && Object.keys(userData).length) {
+      Object.assign(newUser, userData);
+    } else if (mode === "add") {
+      Object.assign(newUser, {
+        name: "",
+        email: "",
+        role: "3",
+        status: "true",
+      });
     }
   },
   { immediate: true }
 );
-// Save data
+// 
 const handleSave= async () => {
     errorMessage.value = "";
 
@@ -107,8 +108,13 @@ const handleSave= async () => {
                 <CButton color="warning" @click="$emit('close')" :disabled="isLoading">
                     Close
                 </CButton>
-                <CButton color="primary" @click="handleSave" :disabled="isLoading">
-                    {{ props.mode === "edit" ? "Edit Agent" : "Add a New Agent" }}
+                <CButton color="primary" @click="handleSave" :disabled="props.isLoading">
+                    <span v-if="props.isLoading">
+                        {{ props.mode === "edit" ? "Updating..." : "Saving..." }}
+                    </span>
+                    <span v-else>
+                        {{ props.mode === "edit" ? "Edit Agent" : "Add a New Agent" }}
+                    </span>
                 </CButton>
             </CModalFooter>
         </CForm>
