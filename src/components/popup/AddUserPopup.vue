@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, watch } from "vue";
+import { ref, reactive, watch, computed } from "vue";
 import GenericLoader from "../Loader/GenericLoader.vue";
 
 
@@ -13,7 +13,6 @@ const props = defineProps({
 
 const emit = defineEmits(["close", "update"]);
 
-const isLoading = ref(false);
 const errorMessage = ref("");
 
 // Add a neww user
@@ -22,6 +21,12 @@ const newUser = reactive({
     email: "",
     role: "3",
     status: "true", 
+});
+// Validate the email field
+const isEmailValid = computed(() => {
+    if (!newUser.email) return false;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(newUser.email);
 });
 // Pre-fill data when editing
 watch(
@@ -42,9 +47,19 @@ watch(
   },
   { immediate: true }
 );
-// 
+// Handle Save
 const handleSave= async () => {
     errorMessage.value = "";
+
+    if (!newUser.name || !newUser.email || !newUser.role || !newUser.status) {
+        errorMessage.value = "All fields are required.";
+        return;
+    }
+
+    if (!isEmailValid.value) {
+        errorMessage.value = "Invalid email format.";
+        return;
+    }
 
     try {
         isLoading.value = true;
@@ -103,12 +118,20 @@ const handleSave= async () => {
                         <option value="false">Inactive</option>
                     </CFormSelect>
                 </div>
+                <div v-if="errorMessage" class="text-danger mb-3">
+                    {{ errorMessage }}
+                </div>
+
             </CModalBody>
             <CModalFooter>
                 <CButton color="warning" @click="$emit('close')" :disabled="isLoading">
                     Close
                 </CButton>
-                <CButton color="primary" @click="handleSave" :disabled="props.isLoading">
+                <CButton 
+                    color="primary" 
+                    @click="handleSave" 
+                    :disabled="props.isLoading || !newUser.name || !newUser.email || !isEmailValid || !newUser.role || !newUser.status"
+                >
                     <span v-if="props.isLoading">
                         {{ props.mode === "edit" ? "Updating..." : "Saving..." }}
                     </span>
