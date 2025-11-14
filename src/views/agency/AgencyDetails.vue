@@ -22,13 +22,12 @@ const modalMode = ref("add");
 const selectedUser = ref(null);
 const isSavingUser = ref(false);
 
-
 const id = route.params.id;
 
 // Get agency details from the store
 const agencyDetails = computed(() => agencyStore.agencyDetails);
 
-// Creamos un formulario reactivo editable
+// Created a reactive editable form
 const form = reactive({
   name: "",
   license_number: "",
@@ -66,7 +65,6 @@ onBeforeMount(async () => {
     isLoading.value = false;
   }
 });
-
 // Method to handle the approval switch change
 const handleApprovalChange = async (agencyId, isApproved) => {
   try {
@@ -85,7 +83,7 @@ const saveChanges = async () => {
     payload.approved =
       payload.approved === true || payload.approved === "true" ? 1 : 0;
 
-    const response = await agencyDetailsStore.updateAgencyDetails(id, payload);
+    await agencyDetailsStore.updateAgencyDetails(id, payload);
     
     toastStore.showToastNotification('Success', "Agency updated successfully");
     isEditing.value = false;
@@ -140,9 +138,8 @@ const handleSaveUser = async (user) => {
         agency_id: parseInt(id), 
         deleted_at: user.status === "true" ? null : new Date().toISOString(), 
       };
-      console.log('newUser: ', newUser)
-      const response = await agencyDetailsStore.addUserToAgency(newUser)
-      console.log("response in vue: ", response)
+      
+      await agencyDetailsStore.addUserToAgency(newUser)      
       
     } else if (user.mode === "edit") {
        const updatedUser = {
