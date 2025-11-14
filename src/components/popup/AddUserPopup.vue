@@ -62,7 +62,7 @@ const handleSave= async () => {
     }
 
     try {
-        isLoading.value = true;
+        props.isLoading = true;
 
         const normalizedUser = {
             ...newUser,
