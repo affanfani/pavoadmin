@@ -38,6 +38,25 @@ watch(
   },
   { immediate: true }
 );
+//
+watch(
+  () => props.isVisible,
+  (visible) => {
+    if (visible) {
+      if (props.mode === "edit" && props.userData && Object.keys(props.userData).length) {
+        Object.assign(newUser, props.userData);
+      } else if (props.mode === "add") {
+        Object.assign(newUser, {
+          name: "",
+          email: "",
+          role: "3",
+          status: "true",
+        });
+      }
+    }
+  },
+  { immediate: true }
+);
 // 
 const handleSave= async () => {
     errorMessage.value = "";
@@ -94,7 +113,7 @@ const handleSave= async () => {
                     </CFormSelect>
                 </div>
                 <div class="mb-3">
-                    <CFormSelect id="userRole" v-model="newUser.status" required placeholder="Status">
+                    <CFormSelect id="userStatus" v-model="newUser.status" required placeholder="Status">
                         <option value="true">Active</option>
                         <option value="false">Inactive</option>
                     </CFormSelect>

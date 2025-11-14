@@ -109,12 +109,19 @@ const openAddModal = () => {
 // Open Edit Modal
 const openEditModal = (user) => {
   modalMode.value = "edit";
+
+  if (!selectedUser.value) selectedUser.value = {}; 
+  
+  const roleValue = user.user_role?.toUpperCase() === "AGENCY_ADMIN" ? "2" : "3";
+  
+  const statusValue = (user.user_status || "").trim().toLowerCase() === "active" ? "true" : "false";
+
   selectedUser.value = { 
     id: user.user_id,
     name: user.user_name, 
     email: user.user_email,
-    role: user.user_role === 'Agency Admin' ? '2' : '3', 
-    status: (user.user_status || "").trim().toLowerCase() === "active" ? "true" : "false", 
+    role: roleValue, 
+    status: statusValue, 
   };
   showUserModal.value = true;
 };
@@ -122,18 +129,38 @@ const openEditModal = (user) => {
 const handleSaveUser = async (user) => {
   try {
     if (user.mode === "add") {
-      const response = await agencyDetailsStore.addUserToAgency(user)
-      agencyDetails.users.push(response);
+      const newUser = {
+        name: user.name,
+        email: user.email,
+        role_id: parseInt(user.role),
+        agency_id: parseInt(id), 
+        deleted_at: user.status === "true" ? null : new Date().toISOString(), 
+      };
+      console.log('newUser: ', newUser)
+      const response = await agencyDetailsStore.addUserToAgency(newUser)
+      console.log("response in vue: ", response)
+      
     } else if (user.mode === "edit") {
-      const response = await agencyDetailsStore.editUserToAgency(user.id, user)
-      const index = agencyDetails.users.findIndex((u) => u.id === user.id);
-      if (index !== -1) {
-        agencyDetails.users[index] = response;
-      }  
+       const updatedUser = {
+        name: user.name,
+        email: user.email,
+        role_id: parseInt(user.role),
+        agency_id: parseInt(id),
+        deleted_at: user.status === "true" ? null : new Date().toISOString(),
+      };
+      const response = await agencyDetailsStore.updateUserToAgency(user.id, updatedUser)
+      if (Array.isArray(agencyDetails.users)) {
+        const index = agencyDetails.users.findIndex((u) => u.id === user.id);
+        if (index !== -1) {
+          agencyDetails.users[index] = response.user;
+        }
+      }
     }
+    //await agencyStore.fetchAgencyDetails(id)
     showUserModal.value = false;
   } catch (error) {
-    toastStore.showToastNotification("Error", "Error saving user:", error)
+    const message = error?.response?.data?.detail || error.message || "Unknown error";
+    toastStore.showToastNotification("Error", `Error saving user: ${message}`);
   }    
 };
 </script>
