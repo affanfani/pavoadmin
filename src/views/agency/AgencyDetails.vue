@@ -156,7 +156,7 @@ const handleSaveUser = async (user) => {
         }
       }
     }
-    //await agencyStore.fetchAgencyDetails(id)
+    await agencyStore.fetchAgencyDetails(id)
     showUserModal.value = false;
   } catch (error) {
     const message = error?.response?.data?.detail || error.message || "Unknown error";

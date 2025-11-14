@@ -24,22 +24,6 @@ const newUser = reactive({
 });
 // Pre-fill data when editing
 watch(
-  [() => props.userData, () => props.mode],
-  ([userData, mode]) => {
-    if (mode && props.mode === "edit" && userData && Object.keys(userData).length) {
-      Object.assign(newUser, userData);
-    } else if (props.mode === "add") {
-      newUser.name = "";
-      newUser.email = "";
-      newUser.role = "3";
-      newUser.status = "true";
-    }
-    console.log("mode:", mode, "newUser:", newUser)
-  },
-  { immediate: true }
-);
-//
-watch(
   () => props.isVisible,
   (visible) => {
     if (visible) {
@@ -57,7 +41,7 @@ watch(
   },
   { immediate: true }
 );
-// 
+// Save data
 const handleSave= async () => {
     errorMessage.value = "";
 
