@@ -83,7 +83,7 @@ const handleSave= async () => {
     } catch (error) {
         errorMessage.value = "Failed to save the new agent. Please try again.";
     } finally {
-        isLoading.value = false;
+        props.isLoading = false;
     }
 };
 </script>
