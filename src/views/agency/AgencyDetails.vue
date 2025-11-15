@@ -8,6 +8,7 @@ import AgencyMembersTable from "../../components/Table/AgencyMembersTable.vue";
 import AgencyProviderTable from "../../components/Table/AgencyProviderTable.vue";
 import MainLoader from "../../components/Loader/MainLoader.vue";
 import AddUserPopup from "../../components/popup/AddUserPopup.vue";
+import AssignProviderPopup from "../../components/popup/AssignProviderPopup.vue";
 
 // Initialize route and stores
 const route = useRoute();
@@ -21,6 +22,9 @@ const showUserModal = ref(false);
 const modalMode = ref("add");
 const selectedUser = ref(null);
 const isSavingUser = ref(false);
+const showProviderModal = ref(false);
+const selectedProvider = ref(null);
+const isSavingProvider = ref(false);
 
 const id = route.params.id;
 
@@ -100,13 +104,13 @@ const cancelEdit = () => {
   }
   isEditing.value = false;
 };
-// Open Add Modal
+// Open Add User Modal
 const openAddModal = () => {
   modalMode.value = "add"; 
   selectedUser.value = {}; 
   showUserModal.value = true; 
 };
-// Open Edit Modal
+// Open Edit User Modal
 const openEditModal = (user) => {
   modalMode.value = "edit";
 
@@ -166,6 +170,78 @@ const handleSaveUser = async (user) => {
     isSavingUser.value = false; 
   }   
 };
+// Open Add Provider Modal
+const openAddProviderModal = () => {
+  modalMode.value = "add"; 
+  selectedProvider.value = {}; 
+  showProviderModal.value = true; 
+};
+// Open Edit Provider Modal
+const openEditProviderModal = (provider) => {
+  modalMode.value = "edit";
+
+  if (!selectedProvider.value) selectedProvider.value = {}; 
+  
+  const statusValue = (provider.approval_status || "").trim().toLowerCase() === "active" ? "true" : "false";
+
+  selectedProvider.value = { 
+    provider_uid: provider.provider_uid,
+    name: provider.name, 
+    owner_search_code: provider.owner_search_code,
+    status: statusValue, 
+  };
+  showProviderModal.value = true;
+};
+// Save or update data agent
+const handleSaveProvider = async (provider) => {
+  try {
+    isSavingProvider.value = true;
+
+    if (provider.mode === "add") {
+      const newProvider = {
+        name: provider.name,
+        references: provider.owner_search_code,
+        deleted_at: provider.status === "true" ? null : new Date().toISOString(), 
+      };
+      
+      await agencyDetailsStore.addProviderToAgency(newProvider)      
+      
+    } else if (provider.mode === "edit") {
+       const updatedProvider = {
+        name: provider.name,
+        references: provider.owner_search_code,
+        deleted_at: provider.status === "true" ? null : new Date().toISOString(),
+      };
+      const response = await agencyDetailsStore.updateProviderToAgency(provider.provider_uid, updatedProvider)
+      if (Array.isArray(agencyDetails.providers)) {
+        const index = agencyDetails.providers.findIndex((u) => u.provider_uid === provider.provider_uid);
+        if (index !== -1) {
+          agencyDetails.providers[index] = response.providers;
+        }
+      }
+    }
+    await agencyStore.fetchAgencyDetails(id)
+    showProviderModal.value = false;
+  } catch (error) {
+    const message = error?.response?.data?.detail || error.message || "Unknown error";
+    toastStore.showToastNotification("Error", `Error saving provider: ${message}`);
+  } finally {
+    isSavingProvider.value = false; 
+  }   
+};
+// 
+const handleToggleProviderStatus = async (provider) => {
+  try {
+    await agencyDetailsStore.updateProviderToAgency(provider.provider_uid, {
+      deleted_at: provider.approval_status_boolean ? null : new Date().toISOString()
+    });
+  } catch (error) {
+    // revertir toggle si falla
+    provider.approval_status_boolean = !provider.approval_status_boolean;
+    toastStore.showToastNotification('Error', 'Failed to update status');
+  }
+};
+
 </script>
 
 <template>
@@ -424,9 +500,31 @@ const handleSaveUser = async (user) => {
                 @save="handleSaveUser"
                 @close="showUserModal = false" />
             </CRow>
-            <CRow>
-              <h3>Providers</h3>
-              <AgencyProviderTable :providerData="agencyDetails.providers" />
+            <CRow class="align-items-center">
+              <div class="d-flex align-items-center w-100">
+                <h3 class="mb-0 me-3">Providers</h3>
+                <button 
+                  class="btn btn-primary" 
+                  type="button" 
+                  @click="openAddProviderModal" 
+                  style="width: 150px;"> 
+                  Add 
+                </button>
+              </div>
+              <AgencyProviderTable 
+                :providerData="agencyDetails.providers"
+                @edit-provider="openEditProviderModal"
+                @toggle-status="handleToggleProviderStatus"
+              />
+              <!-- Modal Add a New Provider -->
+              <AssignProviderPopup 
+                v-model:isVisible="showProviderModal" 
+                :mode="modalMode"
+                :providerData="selectedProvider"
+                :providers="agencyDetails.providers" 
+                :isLoading="isSavingProvider"
+                @save="handleSaveProvider"
+                @close="showProviderModal = false" />
             </CRow>
           </CCardBody>
 
