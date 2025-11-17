@@ -39,6 +39,7 @@ const toggleProviderStatus = (provider) => {
                     <CTableHeaderCell class="text-center" scope="col">#</CTableHeaderCell>
                     <CTableHeaderCell class="text-center" scope="col">Provider Name</CTableHeaderCell>
                     <CTableHeaderCell class="text-center" scope="col">Short Name</CTableHeaderCell>
+                    <CTableHeaderCell class="text-center" scope="col">Reference</CTableHeaderCell>
                     <CTableHeaderCell class="text-center" scope="col">Status</CTableHeaderCell>
                     <CTableHeaderCell class="text-center" scope="col">Blacklisted</CTableHeaderCell>
                     <CTableHeaderCell class="text-center" scope="col"></CTableHeaderCell>
@@ -49,6 +50,7 @@ const toggleProviderStatus = (provider) => {
                     <CTableHeaderCell class="text-center" scope="row">{{ index + 1 }}</CTableHeaderCell>
                     <CTableDataCell class="text-center">{{ provider.name }}</CTableDataCell>
                     <CTableDataCell class="text-center">{{ provider.short_name }}</CTableDataCell>
+                    <CTableDataCell class="text-center">{{ provider.reference }}</CTableDataCell>
                     <CTableDataCell class="text-center">
                         <span
                             :class="{ 'text-success': provider.approval_status === 'Approved', 'text-danger': provider.approval_status !== 'Approved' }">
@@ -56,13 +58,12 @@ const toggleProviderStatus = (provider) => {
                         </span>
                     </CTableDataCell>
                     <CTableDataCell class="text-center">
-                        <CSwitch
-                            v-model="provider.approval_status_boolean"
-                            color="success"
-                            :true-value="true"
-                            :false-value="false"
-                            @change="toggleProviderStatus(provider)"
-                        />
+                        <div class="d-flex justify-content-center">
+                            <CFormSwitch 
+                                v-model="provider.approval_status_boolean"
+                                @change="toggleProviderStatus(provider)"
+                            />
+                        </div>
                     </CTableDataCell>
                     <CTableDataCell class="text-center">
                         <a href="#" 

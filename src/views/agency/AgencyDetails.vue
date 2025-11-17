@@ -182,13 +182,16 @@ const openEditProviderModal = (provider) => {
 
   if (!selectedProvider.value) selectedProvider.value = {}; 
   
-  const statusValue = (provider.approval_status || "").trim().toLowerCase() === "active" ? "true" : "false";
+  const statusValue = (provider.deleted_at || "").trim().toLowerCase() === "active" ? "true" : "false";
 
   selectedProvider.value = { 
     provider_uid: provider.provider_uid,
     name: provider.name, 
-    owner_search_code: provider.owner_search_code,
-    status: statusValue, 
+    reference: provider.reference,
+    username: provider.username,
+    password: provider.password,
+    finance_broker_fee_approval: provider.finance_broker_fee_approval,
+    deleted_at: statusValue, 
   };
   showProviderModal.value = true;
 };
@@ -200,17 +203,22 @@ const handleSaveProvider = async (provider) => {
     if (provider.mode === "add") {
       const newProvider = {
         name: provider.name,
-        references: provider.owner_search_code,
-        deleted_at: provider.status === "true" ? null : new Date().toISOString(), 
+        reference: provider.reference,
+        username: provider.username,
+        password: provider.password,
+        finance_broker_fee_approval: provider.finance_broker_fee_approval,
+        deleted_at: provider.deleted_at === "true" ? null : new Date().toISOString(), 
       };
       
       await agencyDetailsStore.addProviderToAgency(newProvider)      
       
     } else if (provider.mode === "edit") {
-       const updatedProvider = {
-        name: provider.name,
-        references: provider.owner_search_code,
-        deleted_at: provider.status === "true" ? null : new Date().toISOString(),
+       const updatedProvider = {        
+        references: provider.reference,
+        username: provider.username,
+        password: provider.password,
+        finance_broker_fee_approval: provider.finance_broker_fee_approval,
+        deleted_at: provider.deleted_at === "true" ? null : new Date().toISOString(),
       };
       const response = await agencyDetailsStore.updateProviderToAgency(provider.provider_uid, updatedProvider)
       if (Array.isArray(agencyDetails.providers)) {

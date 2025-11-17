@@ -19,8 +19,11 @@ const errorMessage = ref("");
 // Add a neww user
 const newProvider = reactive({
     name: "",
-    owner_search_code: "",
-    approval_status: "true", 
+    reference: "",
+    username: "",
+    password: "",
+    finance_broker_fee_approval: 0,
+    deleted_at: "true", 
 });
 // Pre-fill data when editing
 watch(
@@ -33,8 +36,11 @@ watch(
     } else if (mode === "add") {
       Object.assign(newProvider, {
         name: "",
-        owner_search_code: "",
-        approval_status: "true",
+        reference: "",
+        username: "",
+        password: "",
+        finance_broker_fee_approval: 0,
+        deleted_at: "true",
       });
     }
   },
@@ -44,7 +50,7 @@ watch(
 const handleSaveProvider= async () => {
     errorMessage.value = "";
 
-    if (!newProvider.name || !newProvider.owner_search_code || !newProvider.approval_status) {
+    if (!newProvider.name || !newProvider.reference || !newProvider.deleted_at) {
         errorMessage.value = "All fields are required.";
         return;
     }
@@ -54,7 +60,7 @@ const handleSaveProvider= async () => {
 
         const normalizedProvider = {
             ...newProvider,
-            deleted_at: newProvider.approval_status === "false" || newProvider.approval_status === false ? true : null,
+            deleted_at: newProvider.deleted_at === "false" || newProvider.deleted_at === false ? true : null,
             mode: props.mode,
         };
 
@@ -63,8 +69,11 @@ const handleSaveProvider= async () => {
         if (props.mode === "add") {
             Object.assign(newProvider, {
                 name: "",
-                owner_search_code: "",
-                approval_status: "true",
+                reference: "",
+                username: "",
+                password: "",
+                finance_broker_fee_approval: 0,
+                deleted_at: "true",
             });    
         }    
     } catch (error) {
@@ -114,14 +123,23 @@ const handleSaveProvider= async () => {
                     />
                 </div>
                 <div class="mb-3">
-                    <CFormInput id="providerReferences" v-model="newProvider.owner_search_code" required placeholder="Reference Code" />
-                </div>                            
+                    <CFormInput id="providerReferences" v-model="newProvider.reference" required placeholder="Reference Code" />
+                </div>
                 <div class="mb-3">
-                    <CFormSelect id="providerStatus" v-model="newProvider.approval_status" required placeholder="Status">
+                    <CFormInput id="providerUsername" v-model="newProvider.username" placeholder="Username" />
+                </div> 
+                <div class="mb-3">
+                    <CFormInput id="providerPassword" v-model="newProvider.password" placeholder="Password" />
+                </div>                          
+                <div class="mb-3">
+                    <CFormSelect id="providerStatus" v-model="newProvider.deleted_at" required placeholder="Status">
                         <option value="">Status</option>
                         <option value="true">Active</option>
                         <option value="false">Inactive</option>
                     </CFormSelect>
+                </div>
+                <div class="mb-3">
+                    <CFormCheck id="providerBroker" v-model="newProvider.finance_broker_fee_approval" required label="Finance Broker Fee Approval" />    
                 </div>
                 <div v-if="errorMessage" class="text-danger mb-3">
                     {{ errorMessage }}
