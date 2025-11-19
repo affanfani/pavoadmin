@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onBeforeMount, reactive, watch } from "vue";
+import { ref, computed, onBeforeMount, reactive, watch, watchEffect } from "vue";
 import { useRoute } from "vue-router";
 import { useAgencyStore } from "../../stores/agencyStore";
 import { useAgencyDetailsStore } from "../../stores/agencyDetailsStore";
@@ -31,6 +31,13 @@ const id = route.params.id;
 // Get agency details from the store
 const agencyDetails = computed(() => agencyStore.agencyDetails);
 
+watchEffect(() => {
+  const agencyDetailsValue = agencyDetails.value;
+  
+  if (agencyDetailsValue && agencyDetailsValue.agency_uid) {
+    const agencyUid = agencyDetailsValue.agency_uid;    
+  } 
+});
 // Created a reactive editable form
 const form = reactive({
   name: "",
@@ -177,7 +184,9 @@ const openAddProviderModal = () => {
   showProviderModal.value = true; 
 };
 // Open Edit Provider Modal
-const openEditProviderModal = (provider) => {
+const openEditProviderModal = (provider) => { 
+  console.log("Provider es: ", provider)
+  const agencyUid = agencyDetails.value?.agency_uid;
   modalMode.value = "edit";
 
   if (!selectedProvider.value) selectedProvider.value = {}; 
@@ -185,8 +194,10 @@ const openEditProviderModal = (provider) => {
   const statusValue = (provider.deleted_at || "").trim().toLowerCase() === "active" ? "true" : "false";
 
   selectedProvider.value = { 
+    //id: provider.provider_agency_id,
     provider_uid: provider.provider_uid,
-    name: provider.name, 
+    agency_uid: agencyUid,
+    name: provider.name,
     reference: provider.reference,
     username: provider.username,
     password: provider.password,
@@ -197,30 +208,34 @@ const openEditProviderModal = (provider) => {
 };
 // Save or update data agent
 const handleSaveProvider = async (provider) => {
+  const agencyUid = agencyDetails.value?.agency_uid;
+
   try {
     isSavingProvider.value = true;
 
     if (provider.mode === "add") {
       const newProvider = {
-        name: provider.name,
+        provider_uid: provider.provider_uid,
+        agency_uid: agencyUid,
         reference: provider.reference,
         username: provider.username,
         password: provider.password,
         finance_broker_fee_approval: provider.finance_broker_fee_approval,
-        deleted_at: provider.deleted_at === "true" ? null : new Date().toISOString(), 
+        deleted_at: provider.deleted_at, 
       };
       
-      await agencyDetailsStore.addProviderToAgency(newProvider)      
-      
+      await agencyDetailsStore.addAssignProviderToAgency(newProvider)
+
     } else if (provider.mode === "edit") {
-       const updatedProvider = {        
+        console.log("id: provider.provider_agency_id: ", provider.provider_agency_id);
+      const updatedProvider = {        
         references: provider.reference,
         username: provider.username,
         password: provider.password,
         finance_broker_fee_approval: provider.finance_broker_fee_approval,
-        deleted_at: provider.deleted_at === "true" ? null : new Date().toISOString(),
+        deleted_at: provider.deleted_at,
       };
-      const response = await agencyDetailsStore.updateProviderToAgency(provider.provider_uid, updatedProvider)
+      const response = await agencyDetailsStore.updateProviderToAgency(provider.provider_agency_id, updatedProvider)
       if (Array.isArray(agencyDetails.providers)) {
         const index = agencyDetails.providers.findIndex((u) => u.provider_uid === provider.provider_uid);
         if (index !== -1) {

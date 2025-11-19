@@ -15,10 +15,9 @@ const props = defineProps({
 const emit = defineEmits(["close", "update"]);
 
 const errorMessage = ref("");
-
 // Add a neww user
 const newProvider = reactive({
-    name: "",
+    provider_uid: "",
     reference: "",
     username: "",
     password: "",
@@ -35,7 +34,7 @@ watch(
       Object.assign(newProvider, providerData);
     } else if (mode === "add") {
       Object.assign(newProvider, {
-        name: "",
+        provider_uid: "",
         reference: "",
         username: "",
         password: "",
@@ -50,7 +49,7 @@ watch(
 const handleSaveProvider= async () => {
     errorMessage.value = "";
 
-    if (!newProvider.name || !newProvider.reference || !newProvider.deleted_at) {
+    if (!newProvider.provider_uid || !newProvider.reference || !newProvider.deleted_at) {
         errorMessage.value = "All fields are required.";
         return;
     }
@@ -60,7 +59,9 @@ const handleSaveProvider= async () => {
 
         const normalizedProvider = {
             ...newProvider,
-            deleted_at: newProvider.deleted_at === "false" || newProvider.deleted_at === false ? true : null,
+            deleted_at: newProvider.deleted_at === "false" || newProvider.deleted_at === false 
+                ? new Date().toISOString()
+                : null,
             mode: props.mode,
         };
 
@@ -68,7 +69,7 @@ const handleSaveProvider= async () => {
 
         if (props.mode === "add") {
             Object.assign(newProvider, {
-                name: "",
+                provider_uid: "",
                 reference: "",
                 username: "",
                 password: "",
@@ -100,7 +101,7 @@ const handleSaveProvider= async () => {
                     <CFormSelect 
                         v-if="props.mode === 'add'"
                         id="provider" 
-                        v-model="newProvider.name" 
+                        v-model="newProvider.provider_uid" 
                         required 
                         placeholder="Select Provider"
                     >
@@ -108,7 +109,7 @@ const handleSaveProvider= async () => {
                         <option 
                             v-for="provider in props.providers" 
                             :key="provider.provider_uid" 
-                            :value="provider.name"
+                            :value="provider.provider_uid"
                         > 
                             {{ provider.name }}
                         </option>
@@ -152,7 +153,7 @@ const handleSaveProvider= async () => {
                 <CButton 
                     color="primary" 
                     @click="handleSaveProvider" 
-                    :disabled="props.isLoading || !newProvider.name || !newProvider.owner_search_code || !newProvider.status"
+                    :disabled="props.isLoading || !newProvider.provider_uid || !newProvider.reference || !newProvider.deleted_at"
                 >
                     <span v-if="props.isLoading">
                         {{ props.mode === "edit" ? "Updating..." : "Saving..." }}
