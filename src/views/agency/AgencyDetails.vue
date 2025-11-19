@@ -25,6 +25,7 @@ const isSavingUser = ref(false);
 const showProviderModal = ref(false);
 const selectedProvider = ref(null);
 const isSavingProvider = ref(false);
+const agencyUid = ref(null);
 
 const id = route.params.id;
 
@@ -39,7 +40,7 @@ watchEffect(() => {
   const agencyDetailsValue = agencyDetails.value;
   
   if (agencyDetailsValue && agencyDetailsValue.agency_uid) {
-    const agencyUid = agencyDetailsValue.agency_uid;    
+    agencyUid.value = agencyDetailsValue.agency_uid;    
   } 
 });
 // Created a reactive editable form
@@ -258,32 +259,37 @@ const handleSaveProvider = async (provider) => {
     isSavingProvider.value = false; 
   }   
 };
-// 
+// Handle toggle provider status
 const handleToggleProviderStatus = async (provider) => {
-  provider.approval_status = provider.approval_status_boolean ? "Approved" : "Not Approved";
+  provider.approval_status = provider.approval_status_boolean 
+    ? "Approved" 
+    : "Not Approved";
 
   try {
-    if (provider.approval_status === "Not Approved") {
-      
-      if (!provider.blacklist_id) {
+    if (provider.approval_status === "Not Approved") {      
+      if (!provider.blacklist_id) { 
         const request = {
           provider_uid: provider.provider_uid,
-          agency_uid: agencyUid,
-          deleted_at: provider.deleted_at, 
+          record_uid: agencyUid.value,
         };
 
-        await agencyDetailsStore.addProviderBlacklist(request);
-      }
-    } else {
+        const response = await agencyDetailsStore.addProviderBlacklist(request);
+
+        if (response && response.id) {
+          provider.blacklist_id = response.id;
+        }
+      }      
+    }    
+    else { 
       if (provider.blacklist_id) {
-        const request = {          
-          deleted_at: provider.deleted_at, 
-        };
+        await agencyDetailsStore.delete_provider_blacklist_by_provider_uid(
+          provider.provider_uid, 
+          agencyUid.value
+        );
 
-        await agencyDetailsStore.updateProviderBlacklist(provider.blacklist_id, request);
+        provider.blacklist_id = null;        
       }
     }
-
   } catch (error) {    
     provider.approval_status_boolean = !provider.approval_status_boolean;
     toastStore.showToastNotification('Error', 'Failed to update status');

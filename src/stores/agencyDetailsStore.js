@@ -141,8 +141,7 @@ export const useAgencyDetailsStore = defineStore("agencyDetails", {
           }
         );
         
-        if (response.status === 200) {
-          console.log("response.data: ", response.data)     
+        if (response.status === 200) {          
           return response.data;
         } else {          
           console.warn(`Unexpected status code: ${response.status}`);
@@ -198,8 +197,7 @@ export const useAgencyDetailsStore = defineStore("agencyDetails", {
           }
         );
         
-        if (response.status === 200) {
-          console.log("response.data: ", response.data)     
+        if (response.status === 200) {          
           return response.data;
         } else {          
           console.warn(`Unexpected status code: ${response.status}`);
@@ -295,8 +293,7 @@ export const useAgencyDetailsStore = defineStore("agencyDetails", {
           }
         );
         
-        if (response.status === 200) {
-          console.log("response.data: ", response.data)
+        if (response.status === 200) {          
           toastStore.showToastNotification(
             "Info",
             "Updated provider agency information"
@@ -312,7 +309,7 @@ export const useAgencyDetailsStore = defineStore("agencyDetails", {
         this.isLoading = false;
       }
     },
-    //
+    // Add provider blacklist
     async addProviderBlacklist(dataNewProviderBlacklist){
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
@@ -334,7 +331,7 @@ export const useAgencyDetailsStore = defineStore("agencyDetails", {
         if (response.status === 200) {
           toastStore.showToastNotification(
             "Info",
-            "Provider added to blacklist"
+            "Provider added to the blacklist"
           );
 
           return response.data;
@@ -373,6 +370,8 @@ export const useAgencyDetailsStore = defineStore("agencyDetails", {
             "An unexpected error occurred. Please try again later."
           );
         }
+        throw error;
+
       } finally {
         this.isLoading = false;
       }      
@@ -400,7 +399,7 @@ export const useAgencyDetailsStore = defineStore("agencyDetails", {
           console.log("response.data: ", response.data)
           toastStore.showToastNotification(
             "Info",
-            "Provider updated to blacklist"
+            "Provider blacklist updated"
           );
           return response.data;
         } else {          
@@ -408,6 +407,41 @@ export const useAgencyDetailsStore = defineStore("agencyDetails", {
         }
       } catch (error) {        
         console.error("Error updating user:", error); 
+        throw error; 
+      } finally {
+        this.isLoading = false;
+      }
+    },
+    // Delete provider blacklist by agency_uid
+    async delete_provider_blacklist_by_provider_uid(providerUid, agencyUid){      
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+      const toastStore = useToastStore();
+
+      this.isLoading = true;
+            
+      try {
+        const response = await axios.delete(
+          `${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/provider-blacklists/provider_uid/${providerUid}/record_uid/${agencyUid}`,
+          {
+            headers: {
+              Authorization: `Bearer ${authToken}`,
+            },
+          }
+        );
+        
+        if (response.status === 200) {
+          console.log("response.data: ", response.data)
+          toastStore.showToastNotification(
+            "Info",
+            "Provider removed from the blacklist"
+          );
+          return response.data;
+        } else {          
+          console.warn(`Unexpected status code: ${response.status}`);
+        }
+      } catch (error) {        
+        console.error("Error deleting provider blacklist:", error); 
         throw error; 
       } finally {
         this.isLoading = false;
