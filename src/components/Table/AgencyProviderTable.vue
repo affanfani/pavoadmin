@@ -19,7 +19,7 @@ watch(
     newVal.forEach(p => {
       providers.push({
         ...p,
-        approval_status_boolean: p.approval_status === "Approved"
+        approval_status_boolean: p.approval_status === "Not Approved"
       });
     });
   },
@@ -46,7 +46,7 @@ const toggleProviderStatus = (provider) => {
                 </CTableRow>
             </CTableHead>
             <CTableBody>
-                <CTableRow v-for="(provider, index) in providerData" :key="providerData.provider_uid">
+                <CTableRow v-for="(provider, index) in providers" :key="provider.provider_uid">
                     <CTableHeaderCell class="text-center" scope="row">{{ index + 1 }}</CTableHeaderCell>
                     <CTableDataCell class="text-center">{{ provider.name }}</CTableDataCell>
                     <CTableDataCell class="text-center">{{ provider.short_name }}</CTableDataCell>

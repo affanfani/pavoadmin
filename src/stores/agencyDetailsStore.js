@@ -312,6 +312,107 @@ export const useAgencyDetailsStore = defineStore("agencyDetails", {
         this.isLoading = false;
       }
     },
+    //
+    async addProviderBlacklist(dataNewProviderBlacklist){
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+      const toastStore = useToastStore();
+
+      this.isLoading = true;
+            
+      try {
+        const response = await axios.post(
+          `${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/provider-blacklists`,
+          dataNewProviderBlacklist,
+          {
+            headers: {
+              Authorization: `Bearer ${authToken}`,
+            },
+          }
+        );
+        
+        if (response.status === 200) {
+          toastStore.showToastNotification(
+            "Info",
+            "Provider added to blacklist"
+          );
+
+          return response.data;
+        } else {          
+          console.warn(`Unexpected status code: ${response.status}`);
+        }
+      } catch (error) {
+        if (error.response) {  console.log("error.response.status: ", error.response.status)
+          if (error.response.status === 409) {
+            toastStore.showToastNotification(
+              "Conflict",
+              error.response.data.detail || "There is already an assignment for this provider. If you wish, you can edit the details from the edit link."
+            );
+          } else if (error.response.status === 401) {
+            toastStore.showToastNotification(
+              "Session Expired",
+              "Your session has expired. Please sign in again."
+            );
+            authStore.signOutUser();
+          } else {
+            toastStore.showToastNotification(
+              "Error Updating Data",
+              `Server error: ${error.response.status}`
+            );
+          }
+        } else if (error.request) {
+          // Handle network errors
+          toastStore.showToastNotification(
+            "Network Error",
+            "No response received from the server. Please check your network connection."
+          );
+        } else {
+          // Handle any other errors
+          toastStore.showToastNotification(
+            "Error Fetching Data",
+            "An unexpected error occurred. Please try again later."
+          );
+        }
+      } finally {
+        this.isLoading = false;
+      }      
+    },
+    // Edit provider to agency
+    async updateProviderBlacklist(id, dataProviderBlacklist){      
+      const authStore = useAuthStore();
+      const authToken = authStore.getAuthToken;
+      const toastStore = useToastStore();
+
+      this.isLoading = true;
+            
+      try {
+        const response = await axios.put(
+          `${import.meta.env.VITE_PAVO_API_URL}/api/v2/admin/provider-blacklists/${id}`,
+          dataProviderBlacklist,
+          {
+            headers: {
+              Authorization: `Bearer ${authToken}`,
+            },
+          }
+        );
+        
+        if (response.status === 200) {
+          console.log("response.data: ", response.data)
+          toastStore.showToastNotification(
+            "Info",
+            "Provider updated to blacklist"
+          );
+          return response.data;
+        } else {          
+          console.warn(`Unexpected status code: ${response.status}`);
+        }
+      } catch (error) {        
+        console.error("Error updating user:", error); 
+        throw error; 
+      } finally {
+        this.isLoading = false;
+      }
+    },  
   },
 
   getters: {

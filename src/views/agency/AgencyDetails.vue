@@ -231,8 +231,7 @@ const handleSaveProvider = async (provider) => {
       await agencyDetailsStore.addAssignProviderToAgency(newProvider)
 
     } else if (provider.mode === "edit") {
-      console.log("id: provider.provider_agency_id: ", provider.provider_agency_id);
-      console.log("id: ", provider.id);
+      
       const updatedProvider = {        
         reference: provider.reference,
         username: provider.username,
@@ -261,12 +260,31 @@ const handleSaveProvider = async (provider) => {
 };
 // 
 const handleToggleProviderStatus = async (provider) => {
+  provider.approval_status = provider.approval_status_boolean ? "Approved" : "Not Approved";
+
   try {
-    await agencyDetailsStore.updateProviderToAgency(provider.provider_uid, {
-      deleted_at: provider.approval_status_boolean ? null : new Date().toISOString()
-    });
-  } catch (error) {
-    // revertir toggle si falla
+    if (provider.approval_status === "Not Approved") {
+      
+      if (!provider.blacklist_id) {
+        const request = {
+          provider_uid: provider.provider_uid,
+          agency_uid: agencyUid,
+          deleted_at: provider.deleted_at, 
+        };
+
+        await agencyDetailsStore.addProviderBlacklist(request);
+      }
+    } else {
+      if (provider.blacklist_id) {
+        const request = {          
+          deleted_at: provider.deleted_at, 
+        };
+
+        await agencyDetailsStore.updateProviderBlacklist(provider.blacklist_id, request);
+      }
+    }
+
+  } catch (error) {    
     provider.approval_status_boolean = !provider.approval_status_boolean;
     toastStore.showToastNotification('Error', 'Failed to update status');
   }
