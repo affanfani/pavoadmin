@@ -31,6 +31,10 @@ const id = route.params.id;
 // Get agency details from the store
 const agencyDetails = computed(() => agencyStore.agencyDetails);
 
+const availableProviders = computed(() => {
+    return agencyDetails.value.providers.filter(provider => provider.provider_agency_id === null);
+});
+
 watchEffect(() => {
   const agencyDetailsValue = agencyDetails.value;
   
@@ -544,7 +548,7 @@ const handleToggleProviderStatus = async (provider) => {
                 v-model:isVisible="showProviderModal" 
                 :mode="modalMode"
                 :providerData="selectedProvider"
-                :providers="agencyDetails.providers" 
+                :providers="availableProviders" 
                 :isLoading="isSavingProvider"
                 @save="handleSaveProvider"
                 @close="showProviderModal = false" />
