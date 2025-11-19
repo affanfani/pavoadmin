@@ -213,7 +213,6 @@ export const useAgencyDetailsStore = defineStore("agencyDetails", {
     },
     // Add assign a provider to agency
     async addAssignProviderToAgency(dataNewAssignProvider){
-      console.log("This is addAssignProviderToAgency")
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
       const toastStore = useToastStore();
@@ -278,8 +277,7 @@ export const useAgencyDetailsStore = defineStore("agencyDetails", {
       }
     },
     // Edit provider to agency
-    async updateProviderToAgency(id, dataProviderAgency){
-      console.log("This is updateProviderToAgency")
+    async updateProviderToAgency(id, dataProviderAgency){      
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
       const toastStore = useToastStore();
@@ -298,7 +296,11 @@ export const useAgencyDetailsStore = defineStore("agencyDetails", {
         );
         
         if (response.status === 200) {
-          console.log("response.data: ", response.data)     
+          console.log("response.data: ", response.data)
+          toastStore.showToastNotification(
+            "Info",
+            "Updated provider agency information"
+          );
           return response.data;
         } else {          
           console.warn(`Unexpected status code: ${response.status}`);

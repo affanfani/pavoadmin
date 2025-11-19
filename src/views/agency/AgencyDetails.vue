@@ -198,7 +198,7 @@ const openEditProviderModal = (provider) => {
   const statusValue = (provider.deleted_at || "").trim().toLowerCase() === "active" ? "true" : "false";
 
   selectedProvider.value = { 
-    //id: provider.provider_agency_id,
+    id: provider.provider_agency_id,
     provider_uid: provider.provider_uid,
     agency_uid: agencyUid,
     name: provider.name,
@@ -231,15 +231,18 @@ const handleSaveProvider = async (provider) => {
       await agencyDetailsStore.addAssignProviderToAgency(newProvider)
 
     } else if (provider.mode === "edit") {
-        console.log("id: provider.provider_agency_id: ", provider.provider_agency_id);
+      console.log("id: provider.provider_agency_id: ", provider.provider_agency_id);
+      console.log("id: ", provider.id);
       const updatedProvider = {        
-        references: provider.reference,
+        reference: provider.reference,
         username: provider.username,
         password: provider.password,
         finance_broker_fee_approval: provider.finance_broker_fee_approval,
         deleted_at: provider.deleted_at,
       };
-      const response = await agencyDetailsStore.updateProviderToAgency(provider.provider_agency_id, updatedProvider)
+      
+      const response = await agencyDetailsStore.updateProviderToAgency(provider.id, updatedProvider)
+      
       if (Array.isArray(agencyDetails.providers)) {
         const index = agencyDetails.providers.findIndex((u) => u.provider_uid === provider.provider_uid);
         if (index !== -1) {
