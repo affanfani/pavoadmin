@@ -66,9 +66,12 @@ const toggleProviderStatus = (provider) => {
                         </div>
                     </CTableDataCell>
                     <CTableDataCell class="text-center">
-                        <a href="#" 
+                        <a                             
+                            href="#"                             
                             class="text-primary text-decoration-underline" 
-                            @click.prevent="$emit('edit-provider', provider)">
+                            :class="{ 'text-muted': provider.reference === null, 'pointer-events-none': provider.reference === null }"
+                            @click.prevent="provider.reference !== null && $emit('edit-provider', provider)"
+                        >
                             Edit
                         </a>
                     </CTableDataCell>

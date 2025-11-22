@@ -275,7 +275,7 @@ export const useAgencyDetailsStore = defineStore("agencyDetails", {
       }
     },
     // Edit provider to agency
-    async updateProviderToAgency(id, dataProviderAgency){      
+    async updateProviderToAgency(id, dataProviderAgency){ 
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
       const toastStore = useToastStore();

@@ -214,18 +214,18 @@ const openEditProviderModal = (provider) => {
 // Save or update data agent
 const handleSaveProvider = async (provider) => {
   const agencyUid = agencyDetails.value?.agency_uid;
-
+  console.log("provider.id: ", provider.id)
   try {
     isSavingProvider.value = true;
 
-    if (provider.mode === "add") {
+    if (provider.mode === "add" || !(provider.id)) {
       const newProvider = {
         provider_uid: provider.provider_uid,
         agency_uid: agencyUid,
         reference: provider.reference,
         username: provider.username,
         password: provider.password,
-        finance_broker_fee_approval: provider.finance_broker_fee_approval,
+        finance_broker_fee_approval: provider.finance_broker_fee_approval ?? 0,
         deleted_at: provider.deleted_at, 
       };
       
@@ -260,14 +260,15 @@ const handleSaveProvider = async (provider) => {
   }   
 };
 // Handle toggle provider status
-const handleToggleProviderStatus = async (provider) => {
+const handleToggleProviderStatus = async (provider) => { console.log("Hola mundo")
   provider.approval_status = provider.approval_status_boolean 
     ? "Approved" 
     : "Not Approved";
 
-  try {
-    if (provider.approval_status === "Not Approved") {      
-      if (!provider.blacklist_id) { 
+  try { console.log("try")
+    if (provider.approval_status === "Not Approved") { 
+      console.log("if provider.blacklist_id: ", provider.blacklist_id)
+      if (!provider.blacklist_id) { console.log("Second if")
         const request = {
           provider_uid: provider.provider_uid,
           record_uid: agencyUid.value,
@@ -278,7 +279,14 @@ const handleToggleProviderStatus = async (provider) => {
         if (response && response.id) {
           provider.blacklist_id = response.id;
         }
-      }      
+      }
+      else{
+        const request = {          
+          deleted_at: provider.deleted_at, 
+        };
+
+        await agencyDetailsStore.updateProviderToAgency(provider.blacklist_id, request)  
+      }
     }    
     else { 
       if (provider.blacklist_id) {

@@ -31,7 +31,11 @@ watch(
     if (!visible) return;
 
     if (mode === "edit" && providerData && Object.keys(providerData).length) {
-      Object.assign(newProvider, providerData);
+      Object.assign(newProvider, {
+        ...providerData,
+        finance_broker_fee_approval: providerData.finance_broker_fee_approval ?? 0,
+        deleted_at: providerData.deleted_at ?? "true",
+      });
     } else if (mode === "add") {
       Object.assign(newProvider, {
         provider_uid: "",
