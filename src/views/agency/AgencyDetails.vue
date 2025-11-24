@@ -272,6 +272,7 @@ const handleToggleProviderStatus = async (provider) => { console.log("Hola mundo
         const request = {
           provider_uid: provider.provider_uid,
           record_uid: agencyUid.value,
+          base_table: "agencies"
         };
 
         const response = await agencyDetailsStore.addProviderBlacklist(request);
