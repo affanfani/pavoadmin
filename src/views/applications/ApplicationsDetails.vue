@@ -158,12 +158,12 @@ function handleConfirmation(isConfirmed) {
 // void application
 const voidingApplication = async () => {
   try {
-    console.log("Voiding application with ID:", applicationId.value);
+    console.log("Voiding application with ID:", application_uid);
     console.log("Store methods:", Object.keys(applicationStore));
     // Call the voidApplication method from the store
     updateLoading.value = true
     const voidApp = applicationStore.voidApplication.bind(applicationStore);
-    const response = await voidApp(applicationId.value);
+    const response = await voidApp(application_uid);
     console.log("Response from voidApplication:", response);
     if (response && response.status === 200) {
       toastStore.showToastNotification(

@@ -191,9 +191,9 @@ export const useApplicationStore = defineStore("application", {
         this.isLoading = false;
       }
     },
-    async voidApplication(id) {
+    async voidApplication(uid) {
       console.log("Application Store Void Application");
-      console.log(id);
+      console.log(uid);
       const authStore = useAuthStore();
       const authToken = authStore.getAuthToken;
       this.isLoading = true;
@@ -202,7 +202,7 @@ export const useApplicationStore = defineStore("application", {
         const response = await axios.patch(
           `${
             import.meta.env.VITE_PAVO_API_URL
-          }/api/v1/admin/applications/status/void/${id}`,
+          }/api/v1/admin/applications/status/void/${uid}`,
           {},
           {
             headers: {
