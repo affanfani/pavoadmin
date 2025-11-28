@@ -16,10 +16,12 @@ watch(
   () => props.providerData,
   (newVal) => {
     providers.length = 0; 
-    newVal.forEach(p => {
-      providers.push({
-        ...p,
-        approval_status_boolean: p.approval_status === "Not Approved"
+    newVal
+        .filter(p => p.reference)
+        .forEach(p => {
+        providers.push({
+            ...p,
+            approval_status_boolean: p.approval_status === "Not Approved"
       });
     });
   },
@@ -46,36 +48,46 @@ const toggleProviderStatus = (provider) => {
                 </CTableRow>
             </CTableHead>
             <CTableBody>
-                <CTableRow v-for="(provider, index) in providers" :key="provider.provider_uid">
-                    <CTableHeaderCell class="text-center" scope="row">{{ index + 1 }}</CTableHeaderCell>
-                    <CTableDataCell class="text-center">{{ provider.name }}</CTableDataCell>
-                    <CTableDataCell class="text-center">{{ provider.short_name }}</CTableDataCell>
-                    <CTableDataCell class="text-center">{{ provider.reference }}</CTableDataCell>
-                    <CTableDataCell class="text-center">
-                        <span
-                            :class="{ 'text-success': provider.approval_status === 'Approved', 'text-danger': provider.approval_status !== 'Approved' }">
-                            {{ provider.approval_status }}
-                        </span>
+                <template v-if="providers.length > 0">
+                    <CTableRow v-for="(provider, index) in providers" :key="provider.provider_uid">
+                        <CTableHeaderCell class="text-center" scope="row">{{ index + 1 }}</CTableHeaderCell>
+                        <CTableDataCell class="text-center">{{ provider.name }}</CTableDataCell>
+                        <CTableDataCell class="text-center">{{ provider.short_name }}</CTableDataCell>
+                        <CTableDataCell class="text-center">{{ provider.reference }}</CTableDataCell>
+                        <CTableDataCell class="text-center">
+                            <span
+                                :class="{ 'text-success': provider.approval_status === 'Approved', 'text-danger': provider.approval_status !== 'Approved' }">
+                                {{ provider.approval_status }}
+                            </span>
+                        </CTableDataCell>
+                        <CTableDataCell class="text-center">
+                            <div class="d-flex justify-content-center">
+                                <CFormSwitch 
+                                    v-model="provider.approval_status_boolean"
+                                    @change="toggleProviderStatus(provider)"
+                                />
+                            </div>
+                        </CTableDataCell>
+                        <CTableDataCell class="text-center">
+                            <a                             
+                                href="#"                             
+                                class="text-primary text-decoration-underline" 
+                                :class="{ 'text-muted': provider.reference === null, 'pointer-events-none': provider.reference === null }"
+                                @click.prevent="provider.reference !== null && $emit('edit-provider', provider)"
+                            >
+                                Edit
+                            </a>
+                        </CTableDataCell>
+                    </CTableRow>
+                </template>
+
+                <template v-else>
+                    <CTableRow>
+                    <CTableDataCell colspan="7" class="text-center text-muted py-3">
+                        No associated providers were found for this agency
                     </CTableDataCell>
-                    <CTableDataCell class="text-center">
-                        <div class="d-flex justify-content-center">
-                            <CFormSwitch 
-                                v-model="provider.approval_status_boolean"
-                                @change="toggleProviderStatus(provider)"
-                            />
-                        </div>
-                    </CTableDataCell>
-                    <CTableDataCell class="text-center">
-                        <a                             
-                            href="#"                             
-                            class="text-primary text-decoration-underline" 
-                            :class="{ 'text-muted': provider.reference === null, 'pointer-events-none': provider.reference === null }"
-                            @click.prevent="provider.reference !== null && $emit('edit-provider', provider)"
-                        >
-                            Edit
-                        </a>
-                    </CTableDataCell>
-                </CTableRow>
+                    </CTableRow>
+                </template>
             </CTableBody>
         </CTable>
     </div>
