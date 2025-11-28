@@ -177,10 +177,6 @@ const validateQuote = (quoteUid) => {
     return false
   }
   
-  if (!q.uploadFile) {    
-    return false
-  }
-
   return true
 }
 // Save Changes
