@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onBeforeMount, reactive, watch } from "vue";
+import { ref, computed, onBeforeMount, reactive, watch, watchEffect } from "vue";
 import { useRoute } from "vue-router";
 import { useAgencyStore } from "../../stores/agencyStore";
 import { useAgencyDetailsStore } from "../../stores/agencyDetailsStore";
@@ -8,6 +8,7 @@ import AgencyMembersTable from "../../components/Table/AgencyMembersTable.vue";
 import AgencyProviderTable from "../../components/Table/AgencyProviderTable.vue";
 import MainLoader from "../../components/Loader/MainLoader.vue";
 import AddUserPopup from "../../components/popup/AddUserPopup.vue";
+import AssignProviderPopup from "../../components/popup/AssignProviderPopup.vue";
 
 // Initialize route and stores
 const route = useRoute();
@@ -21,12 +22,27 @@ const showUserModal = ref(false);
 const modalMode = ref("add");
 const selectedUser = ref(null);
 const isSavingUser = ref(false);
+const showProviderModal = ref(false);
+const selectedProvider = ref(null);
+const isSavingProvider = ref(false);
+const agencyUid = ref(null);
 
 const id = route.params.id;
 
 // Get agency details from the store
 const agencyDetails = computed(() => agencyStore.agencyDetails);
 
+const availableProviders = computed(() => {
+    return agencyDetails.value.providers.filter(provider => provider.provider_agency_id === null);
+});
+
+watchEffect(() => {
+  const agencyDetailsValue = agencyDetails.value;
+  
+  if (agencyDetailsValue && agencyDetailsValue.agency_uid) {
+    agencyUid.value = agencyDetailsValue.agency_uid;    
+  } 
+});
 // Created a reactive editable form
 const form = reactive({
   name: "",
@@ -100,13 +116,13 @@ const cancelEdit = () => {
   }
   isEditing.value = false;
 };
-// Open Add Modal
+// Open Add User Modal
 const openAddModal = () => {
   modalMode.value = "add"; 
   selectedUser.value = {}; 
   showUserModal.value = true; 
 };
-// Open Edit Modal
+// Open Edit User Modal
 const openEditModal = (user) => {
   modalMode.value = "edit";
 
@@ -166,6 +182,129 @@ const handleSaveUser = async (user) => {
     isSavingUser.value = false; 
   }   
 };
+// Open Add Provider Modal
+const openAddProviderModal = () => {
+  modalMode.value = "add"; 
+  selectedProvider.value = {}; 
+  showProviderModal.value = true; 
+};
+// Open Edit Provider Modal
+const openEditProviderModal = (provider) => { 
+  console.log("Provider es: ", provider)
+  const agencyUid = agencyDetails.value?.agency_uid;
+  modalMode.value = "edit";
+
+  if (!selectedProvider.value) selectedProvider.value = {}; 
+  
+  const statusValue = (provider.deleted_at || "").trim().toLowerCase() === "active" ? "true" : "false";
+
+  selectedProvider.value = { 
+    id: provider.provider_agency_id,
+    provider_uid: provider.provider_uid,
+    agency_uid: agencyUid,
+    name: provider.name,
+    reference: provider.reference,
+    username: provider.username,
+    password: provider.password,
+    finance_broker_fee_approval: provider.finance_broker_fee_approval,
+    deleted_at: statusValue, 
+  };
+  showProviderModal.value = true;
+};
+// Save or update data agent
+const handleSaveProvider = async (provider) => {
+  const agencyUid = agencyDetails.value?.agency_uid;
+  console.log("provider.id: ", provider.id)
+  try {
+    isSavingProvider.value = true;
+
+    if (provider.mode === "add" || !(provider.id)) {
+      const newProvider = {
+        provider_uid: provider.provider_uid,
+        agency_uid: agencyUid,
+        reference: provider.reference,
+        username: provider.username,
+        password: provider.password,
+        finance_broker_fee_approval: provider.finance_broker_fee_approval ?? 0,
+        deleted_at: provider.deleted_at, 
+      };
+      
+      await agencyDetailsStore.addAssignProviderToAgency(newProvider)
+
+    } else if (provider.mode === "edit") {
+      
+      const updatedProvider = {        
+        reference: provider.reference,
+        username: provider.username,
+        password: provider.password,
+        finance_broker_fee_approval: provider.finance_broker_fee_approval,
+        deleted_at: provider.deleted_at,
+      };
+      
+      const response = await agencyDetailsStore.updateProviderToAgency(provider.id, updatedProvider)
+      
+      if (Array.isArray(agencyDetails.providers)) {
+        const index = agencyDetails.providers.findIndex((u) => u.provider_uid === provider.provider_uid);
+        if (index !== -1) {
+          agencyDetails.providers[index] = response.providers;
+        }
+      }
+    }
+    await agencyStore.fetchAgencyDetails(id)
+    showProviderModal.value = false;
+  } catch (error) {
+    const message = error?.response?.data?.detail || error.message || "Unknown error";
+    toastStore.showToastNotification("Error", `Error saving provider: ${message}`);
+  } finally {
+    isSavingProvider.value = false; 
+  }   
+};
+// Handle toggle provider status
+const handleToggleProviderStatus = async (provider) => { console.log("Hola mundo")
+  provider.approval_status = provider.approval_status_boolean 
+    ? "Approved" 
+    : "Not Approved";
+
+  try { console.log("try")
+    if (provider.approval_status === "Not Approved") { 
+      console.log("if provider.blacklist_id: ", provider.blacklist_id)
+      if (!provider.blacklist_id) { console.log("Second if")
+        const request = {
+          provider_uid: provider.provider_uid,
+          record_uid: agencyUid.value,
+          base_table: "agencies"
+        };
+
+        const response = await agencyDetailsStore.addProviderBlacklist(request);
+
+        if (response && response.id) {
+          provider.blacklist_id = response.id;
+        }
+      }
+      else{
+        const request = {          
+          deleted_at: provider.deleted_at, 
+        };
+
+        await agencyDetailsStore.updateProviderToAgency(provider.blacklist_id, request)  
+      }
+    }    
+    else { 
+      if (provider.blacklist_id) {
+        await agencyDetailsStore.delete_provider_blacklist_by_provider_uid(
+          provider.provider_uid, 
+          agencyUid.value
+        );
+
+        provider.blacklist_id = null;        
+      }
+    }
+  } catch (error) {    
+    provider.approval_status_boolean = !provider.approval_status_boolean;
+    toastStore.showToastNotification('Error', 'Failed to update status');
+  }
+};
+
 </script>
 
 <template>
@@ -424,9 +563,31 @@ const handleSaveUser = async (user) => {
                 @save="handleSaveUser"
                 @close="showUserModal = false" />
             </CRow>
-            <CRow>
-              <h3>Providers</h3>
-              <AgencyProviderTable :providerData="agencyDetails.providers" />
+            <CRow class="align-items-center">
+              <div class="d-flex align-items-center w-100">
+                <h3 class="mb-0 me-3">Providers</h3>
+                <button 
+                  class="btn btn-primary" 
+                  type="button" 
+                  @click="openAddProviderModal" 
+                  style="width: 150px;"> 
+                  Add 
+                </button>
+              </div>
+              <AgencyProviderTable 
+                :providerData="agencyDetails.providers"
+                @edit-provider="openEditProviderModal"
+                @toggle-status="handleToggleProviderStatus"
+              />
+              <!-- Modal Add a New Provider -->
+              <AssignProviderPopup 
+                v-model:isVisible="showProviderModal" 
+                :mode="modalMode"
+                :providerData="selectedProvider"
+                :providers="availableProviders" 
+                :isLoading="isSavingProvider"
+                @save="handleSaveProvider"
+                @close="showProviderModal = false" />
             </CRow>
           </CCardBody>
 
