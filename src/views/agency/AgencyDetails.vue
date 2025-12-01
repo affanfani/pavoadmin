@@ -7,6 +7,7 @@ import { useToastStore } from "../../stores/toastStore";
 import AgencyMembersTable from "../../components/Table/AgencyMembersTable.vue";
 import AgencyProviderTable from "../../components/Table/AgencyProviderTable.vue";
 import MainLoader from "../../components/Loader/MainLoader.vue";
+import AddUserPopup from "../../components/popup/AddUserPopup.vue";
 
 // Initialize route and stores
 const route = useRoute();
@@ -16,13 +17,17 @@ const toastStore = useToastStore();
 const isLoading = ref(true);
 const isEditing = ref(false);
 const isSubmitting = ref(false);
+const showUserModal = ref(false);
+const modalMode = ref("add");
+const selectedUser = ref(null);
+const isSavingUser = ref(false);
 
 const id = route.params.id;
 
 // Get agency details from the store
 const agencyDetails = computed(() => agencyStore.agencyDetails);
 
-// Creamos un formulario reactivo editable
+// Created a reactive editable form
 const form = reactive({
   name: "",
   license_number: "",
@@ -42,7 +47,7 @@ const form = reactive({
   broker_guarantee_form: "",
   broker_guarantee_form_capital: "",
 });
-// Sincronizamos el formulario con los datos originales
+// Synchronize the form with the original data
 watch(
   agencyDetails,
   (newVal) => {
@@ -60,7 +65,6 @@ onBeforeMount(async () => {
     isLoading.value = false;
   }
 });
-
 // Method to handle the approval switch change
 const handleApprovalChange = async (agencyId, isApproved) => {
   try {
@@ -69,12 +73,6 @@ const handleApprovalChange = async (agencyId, isApproved) => {
     toastStore.showToastNotification("Error while updating agency approval:", error);
   }
 };
-
-// Switch to edit mode
-const editAgency = () => {
-  isEditing.value = true;
-};
-
 // Save Changes
 const saveChanges = async () => {
   isSubmitting.value = true
@@ -85,7 +83,7 @@ const saveChanges = async () => {
     payload.approved =
       payload.approved === true || payload.approved === "true" ? 1 : 0;
 
-    const response = await agencyDetailsStore.updateAgencyDetails(id, payload);
+    await agencyDetailsStore.updateAgencyDetails(id, payload);
     
     toastStore.showToastNotification('Success', "Agency updated successfully");
     isEditing.value = false;
@@ -95,13 +93,78 @@ const saveChanges = async () => {
     isSubmitting.value = false
   }  
 };
-
 // Cancel editing and restore original values
 const cancelEdit = () => {
   if (agencyDetails.value) {
     Object.assign(form, agencyDetails.value);
   }
   isEditing.value = false;
+};
+// Open Add Modal
+const openAddModal = () => {
+  modalMode.value = "add"; 
+  selectedUser.value = {}; 
+  showUserModal.value = true; 
+};
+// Open Edit Modal
+const openEditModal = (user) => {
+  modalMode.value = "edit";
+
+  if (!selectedUser.value) selectedUser.value = {}; 
+  
+  const roleValue = user.user_role?.toUpperCase() === "AGENCY_ADMIN" ? "2" : "3";
+  
+  const statusValue = (user.user_status || "").trim().toLowerCase() === "active" ? "true" : "false";
+
+  selectedUser.value = { 
+    id: user.user_id,
+    name: user.user_name, 
+    email: user.user_email,
+    role: roleValue, 
+    status: statusValue, 
+  };
+  showUserModal.value = true;
+};
+// Save or update data agent
+const handleSaveUser = async (user) => {
+  try {
+    isSavingUser.value = true;
+
+    if (user.mode === "add") {
+      const newUser = {
+        name: user.name,
+        email: user.email,
+        role_id: parseInt(user.role),
+        agency_id: parseInt(id), 
+        deleted_at: user.status === "true" ? null : new Date().toISOString(), 
+      };
+      
+      await agencyDetailsStore.addUserToAgency(newUser)      
+      
+    } else if (user.mode === "edit") {
+       const updatedUser = {
+        name: user.name,
+        email: user.email,
+        role_id: parseInt(user.role),
+        agency_id: parseInt(id),
+        deleted_at: user.status === "true" ? null : new Date().toISOString(),
+      };
+      const response = await agencyDetailsStore.updateUserToAgency(user.id, updatedUser)
+      if (Array.isArray(agencyDetails.users)) {
+        const index = agencyDetails.users.findIndex((u) => u.id === user.id);
+        if (index !== -1) {
+          agencyDetails.users[index] = response.user;
+        }
+      }
+    }
+    await agencyStore.fetchAgencyDetails(id)
+    showUserModal.value = false;
+  } catch (error) {
+    const message = error?.response?.data?.detail || error.message || "Unknown error";
+    toastStore.showToastNotification("Error", `Error saving user: ${message}`);
+  } finally {
+    isSavingUser.value = false; 
+  }   
 };
 </script>
 
@@ -338,9 +401,28 @@ const cancelEdit = () => {
                 </p>
               </CCol>
             </CRow>
-            <CRow>
-              <h3>Agency Members</h3>
-              <AgencyMembersTable :users="agencyDetails.users" />
+            <CRow class="align-items-center">
+              <div class="d-flex align-items-center w-100">
+                <h3 class="mb-0 me-3">Agency Members</h3> 
+                <button 
+                  class="btn btn-primary" 
+                  type="button" 
+                  @click="openAddModal" 
+                  style="width: 150px;"> 
+                  Add 
+                </button>
+              </div>
+              <AgencyMembersTable 
+                :users="agencyDetails.users" 
+                @edit-user="openEditModal" />
+              <!-- Modal Add a New Agent -->
+              <AddUserPopup 
+                v-model:isVisible="showUserModal" 
+                :mode="modalMode"
+                :userData="selectedUser"
+                :isLoading="isSavingUser"
+                @save="handleSaveUser"
+                @close="showUserModal = false" />
             </CRow>
             <CRow>
               <h3>Providers</h3>

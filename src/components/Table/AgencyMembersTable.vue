@@ -7,14 +7,23 @@
             <CTableHeaderCell class="text-center" scope="col">User Name</CTableHeaderCell>
             <CTableHeaderCell class="text-center" scope="col">User Email</CTableHeaderCell>
             <CTableHeaderCell class="text-center" scope="col">User Role</CTableHeaderCell>
+            <CTableHeaderCell class="text-center" scope="col"></CTableHeaderCell>
           </CTableRow>
         </CTableHead>
         <CTableBody>
-          <CTableRow v-for="(user, index) in users" :key="user.id">
+          <CTableRow v-for="(user, index) in users" :key="user.user_id">
             <CTableHeaderCell class="text-center" scope="row">{{ index + 1 }}</CTableHeaderCell>
             <CTableDataCell class="text-center">{{ user.user_name }}</CTableDataCell>
             <CTableDataCell class="text-center">{{ user.user_email }}</CTableDataCell>
             <CTableDataCell class="text-center">{{ user.user_role }}</CTableDataCell>
+            <CTableDataCell class="text-center">              
+              <a href="#" 
+                class="text-primary text-decoration-underline" 
+                @click.prevent="$emit('edit-user', user)">
+                Edit
+              </a>
+
+            </CTableDataCell>
           </CTableRow>
         </CTableBody>
       </CTable>
