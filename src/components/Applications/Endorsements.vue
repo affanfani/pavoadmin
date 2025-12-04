@@ -190,10 +190,11 @@ watch(brokerFeeRaw, val => endorsementData.value.fees.brokerFee = val)
     <CRow v-if="groupedEndorsements && groupedEndorsements.length">    
       <CCol v-for="(endorsement, index) in groupedEndorsements" :key="endorsement.endorsementUid" xs="12" md="12" lg="12" class="mb-4">          
         <CCard>
-          <CCardHeader class="bg-primary text-white d-flex justify-content-between align-items-center">
-            <strong>Endorsement #{{ index + 1 }}</strong>
-            <CButton color="light" size="sm" @click="toggle(index)">
-              {{ open[index] ? 'Hide Policies' : 'View Policies' }}
+          <CCardHeader class="text-primary d-flex justify-content-between align-items-center">
+            <strong>Endorsement #{{ index + 1 }} - QN - 12345</strong>
+            <CButton color="transparent" size="sm" class="border-0 shadow-none p-0 arrow-btn" @click="toggle(index)">
+              <span v-if="open[index]">▲</span>
+              <span v-else>▼</span>
             </CButton>
           </CCardHeader>          
         </CCard>
@@ -338,3 +339,23 @@ watch(brokerFeeRaw, val => endorsementData.value.fees.brokerFee = val)
     </CModalFooter>
   </CModal>
 </template>
+
+<style>
+.arrow-btn span {
+  color: rgba(var(--cui-primary-rgb), var(--cui-text-opacity)) !important;
+  font-size: 1rem;
+  font-weight: bold;
+}
+
+.arrow-btn {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.arrow-btn:focus,
+.arrow-btn:active {
+  outline: none !important;
+  box-shadow: none !important;
+}
+</style>
