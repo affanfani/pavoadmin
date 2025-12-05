@@ -30,45 +30,33 @@ const props = defineProps({
     required: true
   }
 });
-
+// Change the value of a Boolean element within the array 
+// to display or hide the collapsible content
 const toggle = (index: number) => {
   open.value[index] = !open.value[index]
 }
 
-// 
+// Map endorsement data
 const groupedEndorsements = computed(() => {
-  const groups = {};
-
-  for (const item of props.endorsements) {
-    const id = item.endorsementUid;
-
-    if (!groups[id]) {      
-      groups[id] = {
-        endorsementUid: id,        
-        carrierName: item.carrierName,
-        lineOfBusinessName: item.lineOfBusinessName,
-        intermediaryName: item.intermediaryName,
-        effectiveDate: item.effectiveDate,
-        expirationDate: item.expirationDate,
-        premium: item.premium,
-        fees: item.fees,
-        daysToCancel: item.daysToCancel,
-        minimumEarnedPercent: item.minimumEarnedPercent,
-        hasShortRateTerms: item.hasShortRateTerms,
-        hasFilings: item.hasFilings,
-        auditablePolicy: item.auditablePolicy,
-        createdAt: item.createdAt,
-        updatedAt: item.updatedAt,
-        policies: []
-      };
-    }
-    
-    groups[id].policies.push({
-      policyUid: item.policyUid
-    });
-  }
-
-  return Object.values(groups);
+  return props.endorsements.map(e => ({
+    endorsementUid: e.endorsementUid,
+    effectiveDate: e.effectiveDate,
+    expirationDate: e.expirationDate,
+    premium: e.premium,
+    minimumEarnedPercent: e.minimumEarnedPercent,
+    daysToCancel: e.daysToCancel,
+    auditablePolicy: e.auditablePolicy,
+    hasFilings: e.hasFilings,
+    hasShortRateTerms: e.hasShortRateTerms,
+    carrier: e.carrier,
+    lineOfBusiness: e.lineOfBusiness,
+    intermediary: e.intermediary,
+    createdAt: e.createdAt,
+    updatedAt: e.updatedAt,
+    fees: e.fees ?? [],   
+    policies: e.policies ?? [],
+    quoteNumber: e.quoteNumber
+  }))  
 });
 
 const open = ref<boolean[]> ([])
@@ -76,7 +64,6 @@ const open = ref<boolean[]> ([])
 watch(groupedEndorsements, (newVal) => {
   open.value = newVal.map(() => false)
 }, { immediate: true })
-
 
 watch(
   () => props.appId,
@@ -191,7 +178,7 @@ watch(brokerFeeRaw, val => endorsementData.value.fees.brokerFee = val)
       <CCol v-for="(endorsement, index) in groupedEndorsements" :key="endorsement.endorsementUid" xs="12" md="12" lg="12" class="mb-4">          
         <CCard>
           <CCardHeader class="text-primary d-flex justify-content-between align-items-center">
-            <strong>Endorsement #{{ index + 1 }} - QN - 12345</strong>
+            <strong>Endorsement # {{ index + 1 }} - QN: {{ endorsement.quoteNumber }}</strong>
             <CButton color="transparent" size="sm" class="border-0 shadow-none p-0 arrow-btn" @click="toggle(index)">
               <span v-if="open[index]">▲</span>
               <span v-else>▼</span>
@@ -206,46 +193,46 @@ watch(brokerFeeRaw, val => endorsementData.value.fees.brokerFee = val)
                 <CCol v-for="(policy, pIndex) in endorsement.policies" :key="policy.policyUid" xs="12" sm="6" lg="4" class="mb-3">
                   <CCard>
                     <CCardHeader class="bg-primary text-white">
-                      <strong>Policy {{ pIndex + 1 }}</strong>
+                      <strong>Policy # {{ pIndex + 1 }}</strong>
                     </CCardHeader>
                     <CCardBody>  
                       <CListGroup flush>
-                        <CListGroupItem><strong>Policy ID:</strong> {{ endorsement.policies[0]?.policyUid || 'N/A' }}</CListGroupItem>
-                        <CListGroupItem><strong>Line of Business:</strong> {{ endorsement.lineOfBusinessName }}</CListGroupItem>
-                        <CListGroupItem><strong>Carrier:</strong> {{ endorsement.carrierName }}</CListGroupItem>
-                        <CListGroupItem><strong>Wholesaler/GA:</strong> {{ endorsement.intermediaryName }}</CListGroupItem>
-                        <CListGroupItem><strong>Effective Date:</strong> {{ formatDate(endorsement.effectiveDate) }}
+                        <CListGroupItem><strong>Policy ID:</strong> {{ policy.policyUid || 'N/A' }}</CListGroupItem>
+                        <CListGroupItem><strong>Line of Business:</strong> {{ policy.lineOfBusiness.name }}</CListGroupItem>
+                        <CListGroupItem><strong>Carrier:</strong> {{ policy.carrier.name }}</CListGroupItem>
+                        <CListGroupItem><strong>Wholesaler/GA:</strong> {{ policy.intermediary.name }}</CListGroupItem>
+                        <CListGroupItem><strong>Effective Date:</strong> {{ formatDate(policy.effectiveDate) }}
                         </CListGroupItem>
-                        <CListGroupItem><strong>Expiration Date:</strong> {{ formatDate(endorsement.expirationDate) }}
+                        <CListGroupItem><strong>Expiration Date:</strong> {{ formatDate(policy.expirationDate) }}
                         </CListGroupItem>
-                        <CListGroupItem><strong>Premium:</strong> {{ formatCurrency(endorsement.premium) }}</CListGroupItem>
-                        <CListGroupItem><strong>Taxes:</strong> {{ getFee(endorsement.fees, 'Tax or Stamp Fee') }}
+                        <CListGroupItem><strong>Premium:</strong> {{ formatCurrency(policy.premium) }}</CListGroupItem>
+                        <CListGroupItem><strong>Taxes:</strong> {{ getFee(policy.fees, 'Tax or Stamp Fee') }}
                         </CListGroupItem>
-                        <CListGroupItem><strong>Policy Fee:</strong> {{ getFee(endorsement.fees, 'Policy Fee') }}</CListGroupItem>
-                        <CListGroupItem><strong>Broker Fee:</strong> {{ getFee(endorsement.fees, 'Broker Fee') }}</CListGroupItem>
-                        <CListGroupItem><strong>Days to Cancel:</strong> {{ endorsement.daysToCancel }}</CListGroupItem>
-                        <CListGroupItem><strong>Minimum Earned Percent:</strong> {{ endorsement.minimumEarnedPercent }}%
+                        <CListGroupItem><strong>Policy Fee:</strong> {{ getFee(policy.fees, 'Policy Fee') }}</CListGroupItem>
+                        <CListGroupItem><strong>Broker Fee:</strong> {{ getFee(policy.fees, 'Broker Fee') }}</CListGroupItem>
+                        <CListGroupItem><strong>Days to Cancel:</strong> {{ policy.daysToCancel }}</CListGroupItem>
+                        <CListGroupItem><strong>Minimum Earned Percent:</strong> {{ policy.minimumEarnedPercent }}%
                         </CListGroupItem>
                         <CListGroupItem><strong>Short Rate Terms:</strong>
                           <CBadge class="mx-2" :color="endorsement.hasShortRateTerms ? 'success' : 'danger'">
-                            {{ endorsement.hasShortRateTerms ? '✓' : '✗' }}
+                            {{ policy.hasShortRateTerms ? '✓' : '✗' }}
                           </CBadge>
                         </CListGroupItem>
                         <CListGroupItem><strong>Has Filings:</strong>
-                          <CBadge class="mx-2" :color="endorsement.hasFilings ? 'success' : 'danger'">
-                            {{ endorsement.hasFilings ? '✓' : '✗' }}
+                          <CBadge class="mx-2" :color="policy.hasFilings ? 'success' : 'danger'">
+                            {{ policy.hasFilings ? '✓' : '✗' }}
                           </CBadge>
                         </CListGroupItem>
                         <CListGroupItem><strong>Auditable Policy:</strong>
-                          <CBadge class="mx-2" :color="endorsement.auditablePolicy ? 'success' : 'danger'">
-                            {{ endorsement.auditablePolicy ? '✓' : '✗' }}
+                          <CBadge class="mx-2" :color="policy.auditablePolicy ? 'success' : 'danger'">
+                            {{ policy.auditablePolicy ? '✓' : '✗' }}
                           </CBadge>
                         </CListGroupItem>
                       </CListGroup> 
                     </CCardBody>
                     <CCardFooter>
-                      <p><strong>Created At:</strong> {{ formatDateTime(endorsement.createdAt) }}</p>
-                      <p><strong>Updated At:</strong> {{ endorsement.updatedAt ? formatDateTime(endorsement.updatedAt) : 'N/A' }}
+                      <p><strong>Created At:</strong> {{ formatDateTime(policy.createdAt) }}</p>
+                      <p><strong>Updated At:</strong> {{ policy.updatedAt ? formatDateTime(policy.updatedAt) : 'N/A' }}
                       </p>
                     </CCardFooter>
                   </CCard>
