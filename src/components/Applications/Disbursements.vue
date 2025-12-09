@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed, watch } from "vue";
+import { ref, onMounted, computed, watch, nextTick } from "vue";
 import { useApplicationStore } from "../../stores/applicationStore";
 import { useRoute } from "vue-router";
 
@@ -9,7 +9,20 @@ const editingDisbursementId = ref(null);
 
 // Watch for changes in the coverage type select (policy or endorsement)
 watch(selectedPolicyUid, (val) => {
-  if (!val) return;
+  if (val === null || val === undefined) return;
+
+  /*if (val === "__placeholder") {
+    newDisbursement.value.policyUid = "";
+    selectedEndorsementUid.value = null;
+    return;
+  }*/
+
+  if (val === "__all") {
+    newDisbursement.value.policyUid = "";
+    selectedEndorsementUid.value = null;
+    return;
+  }
+
   try {
     const parsed = JSON.parse(val);
     newDisbursement.value.policyUid = parsed.policyUid;
@@ -102,21 +115,21 @@ const openAddModal = () => {
   selectedEndorsementUid.value = null;
 };
 
-const openEditModal = (disbursement) => {
+const openEditModal = async (disbursement) => {
   showAddModal.value = true;
   editingDisbursementId.value = disbursement.id;
 
-    const paymentDate = disbursement.payment_date
-      ? (function() {
-          const date = new Date(disbursement.payment_date);
-          
-          // Normalize the date to UTC and set the time to 00:00:00 for consistency
-          date.setMinutes(date.getMinutes() - date.getTimezoneOffset()); // Convert to UTC
+  const paymentDate = disbursement.payment_date
+    ? (function() {
+        const date = new Date(disbursement.payment_date);
+        
+        // Normalize the date to UTC and set the time to 00:00:00 for consistency
+        date.setMinutes(date.getMinutes() - date.getTimezoneOffset()); // Convert to UTC
 
-          // Format the date as YYYY-MM-DD (required by <input type="date">)
-          return date.toISOString().split('T')[0];
-        })()
-      : "";
+        // Format the date as YYYY-MM-DD (required by <input type="date">)
+        return date.toISOString().split('T')[0];
+      })()
+    : "";
 
   newDisbursement.value = {
     amount: disbursement.amount,
@@ -128,14 +141,19 @@ const openEditModal = (disbursement) => {
   };
   rawAmount.value = disbursement.amount.toString();
 
+  await nextTick();
+
   if (disbursement.endorsement_uid) {
     selectedPolicyUid.value = JSON.stringify({
       policyUid: disbursement.policy_uid,
       endorsementUid: disbursement.endorsement_uid,
     });
     selectedEndorsementUid.value = disbursement.endorsement_uid;
+  } else if (!disbursement.policy_uid) {
+    selectedPolicyUid.value = "__all"; 
+    selectedEndorsementUid.value = null;
   } else {
-    selectedPolicyUid.value = disbursement.policy_uid || "";
+    selectedPolicyUid.value = disbursement.policy_uid;
     selectedEndorsementUid.value = null;
   }
 };
@@ -242,8 +260,7 @@ const isFormValid = computed(() => {
   const amountNumber = parseFloat(rawAmount.value);
   return amountNumber > 0 && 
          newDisbursement.value.pay_to &&
-         newDisbursement.value.payment_sent_on /*&&
-         newDisbursement.value.policyUid*/;
+         newDisbursement.value.payment_sent_on;
 });
 
 // Parsing and formatting the amount
@@ -310,7 +327,7 @@ const isEditing = computed(() => editingDisbursementId.value !== null);
                       {{
                         disbursements.endorsement_uid
                           ? `${disbursements.coverage_type} (Endorsement)`
-                          : (disbursements.coverage_type || "Not Available")
+                          : (disbursements.coverage_type || "All Policies")
                       }}
                     </CCol>
                     <CCol class="text-center fixed-col-25">{{ disbursements.notes }}</CCol>
@@ -400,22 +417,19 @@ const isEditing = computed(() => editingDisbursementId.value !== null);
         </CFormSelect>
         <CFormSelect
           v-model="selectedPolicyUid"
+          :key="editingDisbursementId" 
           class="mt-2"
           :disabled="isSubmitting"
         >
-          <option value="" disabled :selected="editingDisbursementId === null">Coverage Type</option>
+          <option value="" disabled :selected="editingDisbursementId === null" v-if="!isEditing">Coverage Type</option>
+          <option value="__all" >All Policies</option>
           <option 
             v-for="policy in props.policies" 
             :key="'policy-' + policy.policyUid" 
             :value="policy.policyUid"
           >
             {{ policy.lineOfBusiness.name }}
-          </option>
-          <option             
-            value=""
-          >
-            All Policies
-          </option>
+          </option>          
           <option 
             v-for="endorsement in props.endorsements" 
             :key="'endorsement-' + endorsement.endorsementUid" 
