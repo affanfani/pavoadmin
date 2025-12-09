@@ -52,6 +52,7 @@ const isSubmitting = ref(false);
 // New disbursement data object
 const newDisbursement = ref({
   amount: "",
+  fees: "",
   pay_to: "",
   payment_sent_on: "",
   policyUid: "", 
@@ -90,6 +91,7 @@ const openAddModal = () => {
   editingDisbursementId.value = null;
   newDisbursement.value = {
     amount: "",
+    fees: "",
     pay_to: "",
     payment_sent_on: "",
     notes: "",
@@ -118,6 +120,7 @@ const openEditModal = (disbursement) => {
 
   newDisbursement.value = {
     amount: disbursement.amount,
+    fees: disbursement.fees,
     pay_to: disbursement.pay_to,
     payment_sent_on: paymentDate,
     notes: disbursement.notes || "",
@@ -141,6 +144,7 @@ const closeAddModal = () => {
   showAddModal.value = false;
   newDisbursement.value = {
     amount: "",
+    fees: "",
     pay_to: "",
     payment_sent_on: "",
     policyUid: "",
@@ -165,12 +169,20 @@ const closeDeleteModal = () => {
 // Save new disbursement
 const saveDisbursements = async () => {
   const cleanAmount = parseFloat(rawAmount.value);
+  const cleanFees = 
+    newDisbursement.value.fees === null ||
+    newDisbursement.value.fees === undefined ||
+    newDisbursement.value.fees === ""
+      ? 0
+      : parseFloat(newDisbursement.value.fees);
+
   if (!cleanAmount || isNaN(cleanAmount)) return;
   
   isSubmitting.value = true;
   await applicationStore.saveDisbursements(String(props.applicationId), {
     ...newDisbursement.value,
     amount: cleanAmount,
+    fees: cleanFees,
     endorsementUid: selectedEndorsementUid.value,
   });
   isSubmitting.value = false;
@@ -184,6 +196,13 @@ const updateDisbursements = async () => {
   if (!editingDisbursementId.value) return;
 
   const cleanAmount = parseFloat(rawAmount.value);
+  const cleanFees = 
+    newDisbursement.value.fees === null ||
+    newDisbursement.value.fees === undefined ||
+    newDisbursement.value.fees === ""
+      ? 0
+      : parseFloat(newDisbursement.value.fees);
+
   if (!cleanAmount || isNaN(cleanAmount)) return;
 
   isSubmitting.value = true;
@@ -193,6 +212,7 @@ const updateDisbursements = async () => {
     {
       ...newDisbursement.value,
       amount: cleanAmount,
+      fees: cleanFees,
       endorsementUid: selectedEndorsementUid.value,
     }
   );
@@ -220,10 +240,10 @@ const formatDate = (dateString) => {
 // Form validation check
 const isFormValid = computed(() => {
   const amountNumber = parseFloat(rawAmount.value);
-  return amountNumber > 0 &&
+  return amountNumber > 0 && 
          newDisbursement.value.pay_to &&
-         newDisbursement.value.payment_sent_on &&
-         newDisbursement.value.policyUid;
+         newDisbursement.value.payment_sent_on /*&&
+         newDisbursement.value.policyUid*/;
 });
 
 // Parsing and formatting the amount
@@ -351,6 +371,13 @@ const isEditing = computed(() => editingDisbursementId.value !== null);
           :disabled="isSubmitting"
           @blur="onAmountBlur"
         />
+        <CFormInput 
+          v-model="newDisbursement.fees"
+          class="mt-2"
+          placeholder="Fees"
+          type="text"
+          :disabled="isSubmitting"
+        />
         <CFormInput
           v-model="newDisbursement.payment_sent_on"
           class="mt-2"
@@ -383,6 +410,11 @@ const isEditing = computed(() => editingDisbursementId.value !== null);
             :value="policy.policyUid"
           >
             {{ policy.lineOfBusiness.name }}
+          </option>
+          <option             
+            value=""
+          >
+            All Policies
           </option>
           <option 
             v-for="endorsement in props.endorsements" 
