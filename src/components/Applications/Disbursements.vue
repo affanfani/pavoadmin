@@ -11,12 +11,6 @@ const editingDisbursementId = ref(null);
 watch(selectedPolicyUid, (val) => {
   if (val === null || val === undefined) return;
 
-  /*if (val === "__placeholder") {
-    newDisbursement.value.policyUid = "";
-    selectedEndorsementUid.value = null;
-    return;
-  }*/
-
   if (val === "__all") {
     newDisbursement.value.policyUid = "";
     selectedEndorsementUid.value = null;
@@ -82,6 +76,17 @@ const maskedAmount = computed({
     rawAmount.value = parseAmountInput(val);
   }
 });
+// Raw and formatted fees data
+const rawFees = ref("");
+const maskedFees = computed({
+  get() {
+    return formatAmount(rawFees.value);
+  },
+  set(val) {
+    rawFees.value = parseAmountInput(val);
+  }
+});
+
 
 // Load disbursements on mount
 onMounted(async () => {
@@ -111,6 +116,7 @@ const openAddModal = () => {
     policyUid: "",
   };
   rawAmount.value = "";
+  rawFees.value = "";
   selectedPolicyUid.value = "";
   selectedEndorsementUid.value = null;
 };
@@ -140,6 +146,7 @@ const openEditModal = async (disbursement) => {
     policyUid: disbursement.policy_uid || "",
   };
   rawAmount.value = disbursement.amount.toString();
+  rawFees.value = disbursement.fees.toString() || "";
 
   await nextTick();
 
@@ -187,12 +194,7 @@ const closeDeleteModal = () => {
 // Save new disbursement
 const saveDisbursements = async () => {
   const cleanAmount = parseFloat(rawAmount.value);
-  const cleanFees = 
-    newDisbursement.value.fees === null ||
-    newDisbursement.value.fees === undefined ||
-    newDisbursement.value.fees === ""
-      ? 0
-      : parseFloat(newDisbursement.value.fees);
+  const cleanFees = rawFees.value ? parseFloat(rawFees.value) : 0;
 
   if (!cleanAmount || isNaN(cleanAmount)) return;
   
@@ -214,12 +216,7 @@ const updateDisbursements = async () => {
   if (!editingDisbursementId.value) return;
 
   const cleanAmount = parseFloat(rawAmount.value);
-  const cleanFees = 
-    newDisbursement.value.fees === null ||
-    newDisbursement.value.fees === undefined ||
-    newDisbursement.value.fees === ""
-      ? 0
-      : parseFloat(newDisbursement.value.fees);
+  const cleanFees = rawFees.value ? parseFloat(rawFees.value) : 0;
 
   if (!cleanAmount || isNaN(cleanAmount)) return;
 
@@ -287,6 +284,17 @@ function onAmountBlur() {
   if (!rawAmount.value) return;
   rawAmount.value = Number(parseAmountInput(rawAmount.value)).toFixed(2);
 }
+
+// Fees field blur handler
+function onFeesBlur() {
+  if (!rawFees.value) return;
+  rawFees.value = Number(parseAmountInput(rawFees.value)).toFixed(2);
+  newDisbursement.value.fees = rawFees.value; 
+}
+
+watch(rawFees, (val) => {
+  newDisbursement.value.fees = val;
+});
 
 // Check if we are editing a disbursement
 const isEditing = computed(() => editingDisbursementId.value !== null);
@@ -389,11 +397,12 @@ const isEditing = computed(() => editingDisbursementId.value !== null);
           @blur="onAmountBlur"
         />
         <CFormInput 
-          v-model="newDisbursement.fees"
+          v-model="maskedFees"
           class="mt-2"
           placeholder="Fees"
           type="text"
           :disabled="isSubmitting"
+          @blur="onFeesBlur"
         />
         <CFormInput
           v-model="newDisbursement.payment_sent_on"
