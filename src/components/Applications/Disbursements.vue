@@ -314,21 +314,25 @@ const isEditing = computed(() => editingDisbursementId.value !== null);
                 <!-- Header Row -->
                 <CListGroupItem class="bg-light">
                   <CRow>
-                    <CCol class="text-center fixed-col-15"><strong>Date Payment Sent</strong></CCol>
+                    <CCol class="text-center fixed-col-10"><strong>Date Payment Sent</strong></CCol>
                     <CCol class="text-center fixed-col-10"><strong>Amount</strong></CCol>
+                    <CCol class="text-center fixed-col-10"><strong>Fees</strong></CCol>
                     <CCol class="text-center fixed-col-10"><strong>Paid To</strong></CCol>
                     <CCol class="text-center fixed-col-25"><strong>Coverage Type</strong></CCol>
                     <CCol class="text-center fixed-col-25"><strong>Notes</strong></CCol>
-                    <CCol class="text-center fixed-col-15"><strong>Action</strong></CCol>
+                    <CCol class="text-center fixed-col-10"><strong>Action</strong></CCol>
                   </CRow>
                 </CListGroupItem>
 
                 <!-- Data Rows -->
                 <CListGroupItem v-for="disbursements in applicationDisbursements" :key="disbursements.id">
                   <CRow class="no-wrap-row">
-                    <CCol class="text-center fixed-col-15">{{ formatDate(disbursements.payment_date) }}</CCol>
+                    <CCol class="text-center fixed-col-10">{{ formatDate(disbursements.payment_date) }}</CCol>
                     <CCol class="text-center fixed-col-10">
                       ${{ Number(disbursements.amount).toLocaleString(undefined, { minimumFractionDigits: 2 }) }}
+                    </CCol>
+                    <CCol class="text-center fixed-col-10">
+                      ${{ Number(disbursements.fees).toLocaleString(undefined, { minimumFractionDigits: 2 }) }}
                     </CCol>
                     <CCol class="text-center fixed-col-10">{{ disbursements.pay_to }}</CCol>
                     <CCol class="text-center fixed-col-25">
@@ -339,7 +343,7 @@ const isEditing = computed(() => editingDisbursementId.value !== null);
                       }}
                     </CCol>
                     <CCol class="text-center fixed-col-25">{{ disbursements.notes }}</CCol>
-                    <CCol class="text-center fixed-col-15">
+                    <CCol class="text-center fixed-col-10">
                       <CButton 
                         class="no-hover"
                         size="sm" 
