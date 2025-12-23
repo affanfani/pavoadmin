@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed, watch } from "vue";
+import { ref, onMounted, computed, watch, nextTick } from "vue";
 import { useApplicationStore } from "../../stores/applicationStore";
 import { useRoute } from "vue-router";
 
@@ -9,7 +9,14 @@ const editingDisbursementId = ref(null);
 
 // Watch for changes in the coverage type select (policy or endorsement)
 watch(selectedPolicyUid, (val) => {
-  if (!val) return;
+  if (val === null || val === undefined) return;
+
+  if (val === "__all") {
+    newDisbursement.value.policyUid = "";
+    selectedEndorsementUid.value = null;
+    return;
+  }
+
   try {
     const parsed = JSON.parse(val);
     newDisbursement.value.policyUid = parsed.policyUid;
@@ -52,6 +59,7 @@ const isSubmitting = ref(false);
 // New disbursement data object
 const newDisbursement = ref({
   amount: "",
+  fees: "",
   pay_to: "",
   payment_sent_on: "",
   policyUid: "", 
@@ -68,6 +76,17 @@ const maskedAmount = computed({
     rawAmount.value = parseAmountInput(val);
   }
 });
+// Raw and formatted fees data
+const rawFees = ref("");
+const maskedFees = computed({
+  get() {
+    return formatAmount(rawFees.value);
+  },
+  set(val) {
+    rawFees.value = parseAmountInput(val);
+  }
+});
+
 
 // Load disbursements on mount
 onMounted(async () => {
@@ -90,40 +109,46 @@ const openAddModal = () => {
   editingDisbursementId.value = null;
   newDisbursement.value = {
     amount: "",
+    fees: "",
     pay_to: "",
     payment_sent_on: "",
     notes: "",
     policyUid: "",
   };
   rawAmount.value = "";
+  rawFees.value = "";
   selectedPolicyUid.value = "";
   selectedEndorsementUid.value = null;
 };
 
-const openEditModal = (disbursement) => {
+const openEditModal = async (disbursement) => {
   showAddModal.value = true;
   editingDisbursementId.value = disbursement.id;
 
-    const paymentDate = disbursement.payment_date
-      ? (function() {
-          const date = new Date(disbursement.payment_date);
-          
-          // Normalize the date to UTC and set the time to 00:00:00 for consistency
-          date.setMinutes(date.getMinutes() - date.getTimezoneOffset()); // Convert to UTC
+  const paymentDate = disbursement.payment_date
+    ? (function() {
+        const date = new Date(disbursement.payment_date);
+        
+        // Normalize the date to UTC and set the time to 00:00:00 for consistency
+        date.setMinutes(date.getMinutes() - date.getTimezoneOffset()); // Convert to UTC
 
-          // Format the date as YYYY-MM-DD (required by <input type="date">)
-          return date.toISOString().split('T')[0];
-        })()
-      : "";
+        // Format the date as YYYY-MM-DD (required by <input type="date">)
+        return date.toISOString().split('T')[0];
+      })()
+    : "";
 
   newDisbursement.value = {
     amount: disbursement.amount,
+    fees: disbursement.fees,
     pay_to: disbursement.pay_to,
     payment_sent_on: paymentDate,
     notes: disbursement.notes || "",
     policyUid: disbursement.policy_uid || "",
   };
   rawAmount.value = disbursement.amount.toString();
+  rawFees.value = disbursement.fees.toString() || "";
+
+  await nextTick();
 
   if (disbursement.endorsement_uid) {
     selectedPolicyUid.value = JSON.stringify({
@@ -131,8 +156,11 @@ const openEditModal = (disbursement) => {
       endorsementUid: disbursement.endorsement_uid,
     });
     selectedEndorsementUid.value = disbursement.endorsement_uid;
+  } else if (!disbursement.policy_uid) {
+    selectedPolicyUid.value = "__all"; 
+    selectedEndorsementUid.value = null;
   } else {
-    selectedPolicyUid.value = disbursement.policy_uid || "";
+    selectedPolicyUid.value = disbursement.policy_uid;
     selectedEndorsementUid.value = null;
   }
 };
@@ -141,6 +169,7 @@ const closeAddModal = () => {
   showAddModal.value = false;
   newDisbursement.value = {
     amount: "",
+    fees: "",
     pay_to: "",
     payment_sent_on: "",
     policyUid: "",
@@ -165,12 +194,15 @@ const closeDeleteModal = () => {
 // Save new disbursement
 const saveDisbursements = async () => {
   const cleanAmount = parseFloat(rawAmount.value);
+  const cleanFees = rawFees.value ? parseFloat(rawFees.value) : 0;
+
   if (!cleanAmount || isNaN(cleanAmount)) return;
   
   isSubmitting.value = true;
   await applicationStore.saveDisbursements(String(props.applicationId), {
     ...newDisbursement.value,
     amount: cleanAmount,
+    fees: cleanFees,
     endorsementUid: selectedEndorsementUid.value,
   });
   isSubmitting.value = false;
@@ -184,6 +216,8 @@ const updateDisbursements = async () => {
   if (!editingDisbursementId.value) return;
 
   const cleanAmount = parseFloat(rawAmount.value);
+  const cleanFees = rawFees.value ? parseFloat(rawFees.value) : 0;
+
   if (!cleanAmount || isNaN(cleanAmount)) return;
 
   isSubmitting.value = true;
@@ -193,6 +227,7 @@ const updateDisbursements = async () => {
     {
       ...newDisbursement.value,
       amount: cleanAmount,
+      fees: cleanFees,
       endorsementUid: selectedEndorsementUid.value,
     }
   );
@@ -220,10 +255,9 @@ const formatDate = (dateString) => {
 // Form validation check
 const isFormValid = computed(() => {
   const amountNumber = parseFloat(rawAmount.value);
-  return amountNumber > 0 &&
+  return amountNumber > 0 && 
          newDisbursement.value.pay_to &&
-         newDisbursement.value.payment_sent_on &&
-         newDisbursement.value.policyUid;
+         newDisbursement.value.payment_sent_on;
 });
 
 // Parsing and formatting the amount
@@ -251,6 +285,17 @@ function onAmountBlur() {
   rawAmount.value = Number(parseAmountInput(rawAmount.value)).toFixed(2);
 }
 
+// Fees field blur handler
+function onFeesBlur() {
+  if (!rawFees.value) return;
+  rawFees.value = Number(parseAmountInput(rawFees.value)).toFixed(2);
+  newDisbursement.value.fees = rawFees.value; 
+}
+
+watch(rawFees, (val) => {
+  newDisbursement.value.fees = val;
+});
+
 // Check if we are editing a disbursement
 const isEditing = computed(() => editingDisbursementId.value !== null);
 </script>
@@ -269,32 +314,36 @@ const isEditing = computed(() => editingDisbursementId.value !== null);
                 <!-- Header Row -->
                 <CListGroupItem class="bg-light">
                   <CRow>
-                    <CCol class="text-center fixed-col-15"><strong>Date Payment Sent</strong></CCol>
+                    <CCol class="text-center fixed-col-10"><strong>Date Payment Sent</strong></CCol>
                     <CCol class="text-center fixed-col-10"><strong>Amount</strong></CCol>
+                    <CCol class="text-center fixed-col-10"><strong>Fees</strong></CCol>
                     <CCol class="text-center fixed-col-10"><strong>Paid To</strong></CCol>
                     <CCol class="text-center fixed-col-25"><strong>Coverage Type</strong></CCol>
                     <CCol class="text-center fixed-col-25"><strong>Notes</strong></CCol>
-                    <CCol class="text-center fixed-col-15"><strong>Action</strong></CCol>
+                    <CCol class="text-center fixed-col-10"><strong>Action</strong></CCol>
                   </CRow>
                 </CListGroupItem>
 
                 <!-- Data Rows -->
                 <CListGroupItem v-for="disbursements in applicationDisbursements" :key="disbursements.id">
                   <CRow class="no-wrap-row">
-                    <CCol class="text-center fixed-col-15">{{ formatDate(disbursements.payment_date) }}</CCol>
+                    <CCol class="text-center fixed-col-10">{{ formatDate(disbursements.payment_date) }}</CCol>
                     <CCol class="text-center fixed-col-10">
                       ${{ Number(disbursements.amount).toLocaleString(undefined, { minimumFractionDigits: 2 }) }}
+                    </CCol>
+                    <CCol class="text-center fixed-col-10">
+                      ${{ Number(disbursements.fees).toLocaleString(undefined, { minimumFractionDigits: 2 }) }}
                     </CCol>
                     <CCol class="text-center fixed-col-10">{{ disbursements.pay_to }}</CCol>
                     <CCol class="text-center fixed-col-25">
                       {{
                         disbursements.endorsement_uid
                           ? `${disbursements.coverage_type} (Endorsement)`
-                          : (disbursements.coverage_type || "Not Available")
+                          : (disbursements.coverage_type || "All Policies")
                       }}
                     </CCol>
                     <CCol class="text-center fixed-col-25">{{ disbursements.notes }}</CCol>
-                    <CCol class="text-center fixed-col-15">
+                    <CCol class="text-center fixed-col-10">
                       <CButton 
                         class="no-hover"
                         size="sm" 
@@ -351,6 +400,14 @@ const isEditing = computed(() => editingDisbursementId.value !== null);
           :disabled="isSubmitting"
           @blur="onAmountBlur"
         />
+        <CFormInput 
+          v-model="maskedFees"
+          class="mt-2"
+          placeholder="Fees"
+          type="text"
+          :disabled="isSubmitting"
+          @blur="onFeesBlur"
+        />
         <CFormInput
           v-model="newDisbursement.payment_sent_on"
           class="mt-2"
@@ -373,17 +430,19 @@ const isEditing = computed(() => editingDisbursementId.value !== null);
         </CFormSelect>
         <CFormSelect
           v-model="selectedPolicyUid"
+          :key="editingDisbursementId" 
           class="mt-2"
           :disabled="isSubmitting"
         >
-          <option value="" disabled :selected="editingDisbursementId === null">Coverage Type</option>
+          <option value="" disabled :selected="editingDisbursementId === null" v-if="!isEditing">Coverage Type</option>
+          <option value="__all" >All Policies</option>
           <option 
             v-for="policy in props.policies" 
             :key="'policy-' + policy.policyUid" 
             :value="policy.policyUid"
           >
             {{ policy.lineOfBusiness.name }}
-          </option>
+          </option>          
           <option 
             v-for="endorsement in props.endorsements" 
             :key="'endorsement-' + endorsement.endorsementUid" 
