@@ -393,6 +393,18 @@ watch(
                     Get latest terms
                     </a>
                 </CListGroupItem>
+                <CListGroupItem class="d-flex align-items-center">
+                  <strong>Endorsement: &nbsp;</strong>
+                  <CFormCheck
+                    class="ms-2 mb-0 d-flex align-items-center"
+                    :checked="!!quote.endorsementUid"
+                    disabled
+                  />
+                  <label class="form-check-label ms-1 endorsement-text">
+                    {{ quote.endorsementUid ? 'Yes' : 'No' }}
+                  </label>
+                </CListGroupItem>
+                
                 <!-- Status with Badge -->
                 <CListGroupItem>
                   <strong>Status:</strong>
@@ -674,3 +686,22 @@ watch(
   </CModal>
 
 </template>
+
+<style>
+.endorsement-text {
+  color: #252A36 !important;
+  opacity: 1 !important;
+}
+
+.form-check-input:disabled:not(:checked) {
+  border-color: #666;
+  border-width: 1px;
+  background-color: transparent;
+  opacity: 1;
+}
+
+.form-check-input:disabled {
+  opacity: 1;
+}
+/* rgba(37, 42.92, 54.02, 0.95); */
+</style>
